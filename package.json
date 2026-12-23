@@ -1,0 +1,41 @@
+{
+  "name": "tyr-coach",
+  "version": "1.0.0",
+  "description": "",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "check": "node scripts/tokens.mjs && node scripts/frontend.mjs check && prettier --check src tests index.html && tsc --noEmit && knip --include files,dependencies,unlisted,unresolved && node --test tests/*.test.ts && npm run build",
+    "verify": "npm run check && node --test scripts/*.test.mjs && python3 -B -m unittest discover -s offline",
+    "browser": "playwright test",
+    "generate": "node scripts/tokens.mjs --write && node scripts/frontend.mjs --write",
+    "private": "npm run build && node scripts/standalone.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "lucide-react": "1.96.0",
+    "react": "19.3.1",
+    "react-aria-components": "1.23.0",
+    "react-dom": "19.3.1",
+    "vite": "8.4.5"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "@typescript-eslint/typescript-estree": "8.77.0",
+    "knip": "6.57.0",
+    "postcss": "8.5.35",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3"
+  }
+}

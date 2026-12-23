@@ -1,0 +1,1 @@
+{"entry":["src/main.tsx","tests/*.test.ts","scripts/*.mjs","browser/*.ts","playwright.config.ts"],"project":["src/**/*.{ts,tsx}","tests/*.ts","scripts/*.mjs","browser/*.ts","playwright.config.ts"]}

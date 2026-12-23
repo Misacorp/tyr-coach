@@ -1,0 +1,15 @@
+# Working on Tyr Coach
+
+- Keep credentials, recordings, derived exports and real player identifiers outside the checkout. Use synthetic fixtures. Do not fetch or publish player data.
+- Read README.md and SECURITY.md before changes. Keep local hooks active. Never skip failing checks. Run `npm run verify` and inspect the staged diff and file list before committing. Check the latest security guidance when changing authentication, storage or deployment.
+- Work on main in small changes. Keep one production environment and keep external writes separate from local development. No staging, remote pushes or releases without owner direction.
+- Keep coaching deterministic. Every rule needs a version, evidence, missing-data behavior, positive and negative tests and a test for hindsight. Keep visual demo data out of real reports.
+- Review rendered changes at Discord panel widths. Use the user's feedback before settling on a direction. Prefer a single actionable moment over a wall of metrics.
+
+## Frontend
+
+- Read [the catalog](docs/catalog.md) before adding a component or hook. Reuse `src/ui` controls. Only that directory may import React Aria Components or render raw buttons, selects or inputs. Use documented variants. Parents own child spacing. Review placement flags and semantic duplication by hand.
+- Use [token roles](docs/tokens.md) in CSS Modules and SVG paint. For example, use `gap: var(--group)` or `fill={theme.friendly}`. Change tokens.json and regenerate outputs together. Keep map geometry separate from paint. Use src/messages.ts for visible and accessible text and Intl for formatting.
+- In src/ui and src/hooks, export one named function matching its file. Write `/** Use when choosing a tank. */` directly above it. Define component `type Props` locally and type hook parameters. Keep authored components within 220 formatted lines. Regenerate docs with `node scripts/frontend.mjs --write`.
+- Check a file with `node scripts/frontend.mjs check src/main.tsx`. Update rules, examples, diagnostics and tests together. A local exception must explain one finding immediately below it, for example `/* frontend-ignore token -- preserve calibrated map scale */`. Remove stale exceptions. Never suppress security checks.
+- Run `npm run browser` with Playwright Chromium installed. Review desktop and phone captures, keyboard interaction, reduced motion and contrast. Investigate every unexpected visual difference before changing a baseline.

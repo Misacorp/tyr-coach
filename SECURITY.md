@@ -1,0 +1,24 @@
+# Keeping the project private
+
+Use synthetic fixtures and demo screenshots. Keep real replays, derived match data, account links, log files, credentials and database snapshots outside the checkout. Avoid sharing these in issues and build logs. Use the private channel agreed with the owner for reporting security issues.
+
+## Set up each clone
+
+Install Node 24, Git and Gitleaks 8.30.1. Review the two hooks and the scripts they call, then run these commands from the repository root.
+
+```sh
+git config --local core.hooksPath .githooks
+git config --get core.hooksPath
+node --test scripts/security.test.mjs
+node scripts/security.mjs staged
+```
+
+The pre-commit hook reads the Git index. It checks paths, sizes, file modes, common private data formats and the decoder's output shape. It blocks unexpected binaries and files over 5 MiB. It also runs Gitleaks against staged changes. After scanning, the pre-commit hook runs `npm run verify` in a temporary copy of the index using this checkout’s installed dependencies. Keep dependencies synchronized with the lockfile. The pre-push hook checks the history reachable from pushed tips, including deleted files. Missing tools stop the hooks.
+
+Inspect staged changes before committing. Hooks are local and bypassable. Secret detection is heuristic. Images, metadata, disguised private data, commit messages and unfamiliar token formats can still reveal information. If a credential escapes, revoke or rotate it immediately, then remove the exposure and check usage.
+
+## GitHub setup before production
+
+The Checks workflow repeats history scans and runs tests, build and dependency audit on pull requests, main pushes and a weekly schedule. High or critical dependency findings fail the run. Review Dependabot updates before merging and review the pinned Gitleaks checksum when upgrading. The workflow has read-only repository access and requires no deployment secrets.
+
+When creating the remote, enable available secret scanning, push protection and branch rules blocking deletion and force pushes to main. A push workflow runs after publication. Gate production deployment on a successful verify job for that exact main revision. Keep production credentials in a protected GitHub environment, scope deployment permissions to this project, and keep Discord credentials in Worker secrets. Never expose a secret through a browser build variable.

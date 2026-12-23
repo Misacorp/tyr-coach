@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+node scripts/security.mjs push
+# Keep temporary repositories created by tests isolated from this worktree.
+unset $(git rev-parse --local-env-vars)
+exec npm run verify

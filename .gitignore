@@ -1,0 +1,54 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+.dev.vars*
+.npmrc
+.netrc
+.wrangler/
+.cloudflare/
+*.pem
+*.p12
+*.pfx
+*.key
+*.jks
+*credentials*.json
+*secrets*.json
+
+# Matches, generated data and local storage
+*.[Rr][Ee][Pp][Ll][Aa][Yy]*
+*.dem
+*.log*
+*.csv
+*.ndjson
+*.jsonl
+*.db*
+*.sqlite*
+*.sql.gz
+*.zip
+*.tar*
+*.gz
+data/
+demos/
+replays/
+uploads/
+private/
+exports/
+captures/
+
+# Build and editor state
+node_modules/
+dist/
+build/
+coverage/
+.cache/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.vscode/
+.idea/
+playwright-report/
+test-results/
+*.tyr.json
+After Action*.html

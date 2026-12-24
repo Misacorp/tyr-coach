@@ -121,6 +121,20 @@ These are links within ten matches, not proof of cause. Samples within a match a
 
 **Tested and left out.** Driving back to teammates after the first hit did not lower later losses. Being unspotted again within 10 s did: 12% of health lost in the next 30 s against 21%, and 10% died against 26% (79 and 194 cases). That is why the advice says to break line of sight first. Staying spotted longer did not raise the losses per ten seconds, so there is no advice about long exposure. Health left at the end is not judged, because six of the ten recordings stop before the match does.
 
+### Tips from directions, tried on 24 December 2026
+
+Hull and gun directions are new, so five ideas were tested on all players of the ten matches. Each compares what a tank lost after a moment, never before it. The ranges in brackets are 95% intervals from drawing players again at random.
+
+| Idea | Health lost | Died | Cases | Verdict |
+| --- | --- | --- | --- | --- |
+| The gun points more than 60° away when the first shell lands / within 30° | 25% / 19% (−1 to +13 points) | 24% / 14% (−1 to +21) | 68 / 178 | Most promising, not proven |
+| Tanks with a strong front: front to the shooter 5 s after the first shell / not | 13% / 14% (−10 to +8) | 5% / 21% (−34 to 0) | 62 / 29 | Supports "Turned toward the fire", few cases |
+| Falling back in reverse / after turning round | 11% / 15% (−17 to +8) | 27% / 32% | 30 / 19 | Too few cases |
+| Gun off every opponent within 120 m / on one of them, while spotted | 14% / 12% (−4 to +8) | 18% / 12% | 56 / 793 | No clear difference |
+| Strong fronts at an angle of 20 to 60° to the shell / 0 to 20° | 31% / 25% of shells blocked | | 127 / 89 | Within chance |
+
+About 30 comparisons were made, so one or two would look clear by luck alone. None became a tip. The first two are now part of the evidence page below and are measured again with every new match, with slightly different limits on the time window. Decide again at about 30 matches. "Keep your gun toward the place you expect trouble" would be the tip. It also needs a fair rule for a tank that is hit from an unknown place.
+
 ### Checking the tips again
 
 The table above holds the reasons. The numbers can be made again at any time, with the same rules the app uses:

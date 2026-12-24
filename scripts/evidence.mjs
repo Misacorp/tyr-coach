@@ -7,6 +7,7 @@ import { findings } from "../src/advice.ts";
 import { spacing } from "../src/analysis.ts";
 import { ourSide } from "../src/data.ts";
 import { spottedAt } from "../src/exposure.ts";
+import { headingAt } from "../src/headings.ts";
 import { extra, localOdds } from "../src/odds.ts";
 import { shellsAt, turn } from "../src/received.ts";
 import { parseReports } from "../src/report.ts";
@@ -120,7 +121,41 @@ const comparisons = {
     }
     return [front, other];
   },
+  // Candidates that use directions. Not tips yet: docs/replays.md.
+  "Gun away at the first shell: next 20 s, over 60° off / within 30°": (
+    all,
+  ) => {
+    const [away, ready] = [[], []];
+    for (const { p, shell, off } of surprises(all, "gun", 0)) {
+      if (off > 60) away.push(p.after(shell.t, shell.t + 20));
+      else if (off <= 30) ready.push(p.after(shell.t, shell.t + 20));
+    }
+    return [away, ready];
+  },
+  "Front to the shooter 5 s after the first shell, strong fronts: next 20 s, yes / no":
+    (all) => {
+      const [front, other] = [[], []];
+      const heavy = all.filter((p) => armored.includes(p.tank));
+      for (const { p, shell, off } of surprises(heavy, "hull", 5))
+        (off <= 60 ? front : other).push(p.after(shell.t + 5, shell.t + 25));
+      return [front, other];
+    },
 };
+
+/** Every first shell in 20 seconds, and how far hull or gun pointed away from
+ * where it came from, `later` seconds after it. */
+function surprises(all, part, later) {
+  return all.flatMap((p) =>
+    shellsAt(p.m, p.id).flatMap((shell, i, list) => {
+      const t = shell.t + later;
+      if (i && shell.t - list[i - 1].t < 20) return [];
+      if (p.death <= t || t + 20 > p.m.durationS) return [];
+      const pointed = headingAt(p.m, p.id, t);
+      if (!pointed) return [];
+      return { p, shell, off: turn(pointed[part], shell.heading + 180) };
+    }),
+  );
+}
 
 export function evidence(matches) {
   const usable = matches.filter((m) => m.hits && m.health);
@@ -189,7 +224,10 @@ export function page(result) {
   ].join("\n\n");
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
+) {
   const input = realpathSync(process.argv[2]);
   const text = page(evidence(parseReports(readFileSync(input, "utf8"))));
   if (process.argv[3] === "--save") {

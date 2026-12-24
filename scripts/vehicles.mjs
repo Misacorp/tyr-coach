@@ -1,0 +1,23 @@
+// The game's own codes for its tanks, and the names players know.
+export const vehicles = {
+  blink: "Alecto",
+  brawler: "Fortis",
+  burn: "Pyre",
+  bush: "Ark",
+  canopener: "Arbalest",
+  deadeye: "Parallax",
+  drone: "Kestrel",
+  healer: "Valor",
+  ram: "Maul",
+  ranger: "Ranger",
+  recall: "Tempest",
+  seeker: "Seeker",
+  sentinel: "Tricera",
+  slow: "Helio",
+  sonar: "Atlas",
+  stealth: "Phantom",
+  terrapin: "Terrapin",
+  vanguard: "Fuse",
+  vtol: "Ikarus",
+  wall: "Rook",
+};

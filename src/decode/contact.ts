@@ -1,6 +1,6 @@
 // Damage without a shell of its own: rams and Glom, the sticky charge of Fuse.
 import { distance, nearest, teamsOf, tracksOf } from "./combat.ts";
-import { spend } from "./python.ts";
+import { spend } from "./exact.ts";
 import { type State } from "./state.ts";
 import type { Hit, Loss, Player, Position } from "./types.ts";
 

@@ -26,7 +26,7 @@ function skipVersions(r: ByteReader) {
 function moment(low: number, high: number): string | undefined {
   // .NET ticks of 100 ns since year 1. The top two bits hold the clock kind.
   const ticks = ((BigInt(high) << 32n) | BigInt(low)) & 0x3fffffffffffffffn;
-  // Python divides to a double here, which is coarser than a microsecond and
+  // The reference divided to a double here, which is coarser than a microsecond and
   // can reach the next second. The extra bits round this division just once.
   const scaled = (ticks << 10n) / 10n;
   const exact = scaled * 10n === ticks << 10n;

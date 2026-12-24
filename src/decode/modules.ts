@@ -1,7 +1,7 @@
 // Broken modules: when they break, when they work again, who broke them.
 import { nearest, rivalShots, shooter, teamsOf, tracksOf } from "./combat.ts";
 import { followEffects, readTags, tagUpdates } from "./effects.ts";
-import { compareText, least, pushTo, spend } from "./python.ts";
+import { compareText, least, pushTo, spend } from "./exact.ts";
 import { recover } from "./reader.ts";
 import { near, tagNames } from "./sources.ts";
 import { type State } from "./state.ts";

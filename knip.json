@@ -7,6 +7,9 @@
     "playwright.config.ts",
     "platform/*.test.ts",
     "platform/receive.ts",
+    "platform/watch.ts",
+    "platform/convert.ts",
+    "platform/decode.worker.ts",
     "platform/upload.ts"
   ],
   "project": [

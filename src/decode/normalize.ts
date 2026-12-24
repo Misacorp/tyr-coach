@@ -1,11 +1,11 @@
-// From a decoded stream to the match report. Mirrors offline/replay.py.
+// From a decoded stream to the match report.
 import { aim, findBlocked } from "./aim.ts";
 import { distance, findHits, readHealth, readShots } from "./combat.ts";
 import { findContacts, FUSE, readCharges } from "./contact.ts";
 import { type Container } from "./container.ts";
 import { headings } from "./headings.ts";
 import { attribute, readModules } from "./modules.ts";
-import { addTo, after, pushTo, round, spend } from "./python.ts";
+import { addTo, after, pushTo, round, spend } from "./exact.ts";
 import {
   displayRoster,
   label,
@@ -44,7 +44,7 @@ export function vehicleCode(path: string | undefined) {
 }
 
 /** Locate deaths from the wreck left behind, only with one clear pair. */
-function wrecks(state: State, deaths: Death[]) {
+export function wrecks(state: State, deaths: Death[]) {
   const owners = new Map<number, string | undefined>();
   for (const row of players(state))
     if (row.kind === PLAYER_STATE && row.actor) owners.set(row.actor, row.name);
@@ -85,7 +85,7 @@ function wrecks(state: State, deaths: Death[]) {
 }
 
 /** Positions by player name, joined on actors because channels are reused. */
-function readTracks(state: State) {
+export function readTracks(state: State) {
   const owners = new Map<number, string>();
   const seen = new Set<string>();
   for (const { kind, actor, name } of state.identities.values()) {
@@ -151,7 +151,7 @@ function ordered<T extends { t: number }>(rows: T[], duration: number): T[] {
   return rows;
 }
 
-function outcomeOf(
+export function outcomeOf(
   scoreboard: string,
   health: DecodedMatch["teamHealth"],
   team: number,

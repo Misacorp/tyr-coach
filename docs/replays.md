@@ -1,23 +1,16 @@
 # Local replay import
 
-There are two ways to read a completed file, both on this computer. The app itself reads a `.replay` dropped into its window with the TypeScript decoder in `src/decode`, described [below](#the-decoder-in-the-browser). The Python tools on this page use the original decoder, which stays outside the repository. They convert whole folders and are the reference that the TypeScript decoder is checked against. No upload or account link takes place.
+Replays are read on this computer, by the TypeScript decoder in `src/decode`, described [below](#the-decoder). The app uses it for a `.replay` dropped into its window. Two commands use it for whole folders: [`npm run watch`](#feedback-on-every-new-match) and [`npm run convert`](#private-batch-review). No upload or account link takes place.
 
 ## Try it with a personal recording
 
 1. Enable replays in Tyr under Settings → Game. After the match ends, wait until the replay stops growing. Copy it out of `%LOCALAPPDATA%\Tyr\Saved\Demos` before Tyr rotates it. See [retention settings](https://www.playtyr.com/dev-blog/708904182867823583) and [folder details](https://www.tyrhq.com/guides/faq).
-2. Keep the replay and its output outside the checkout. Use only a trusted personal recording in a disposable, offline environment. The external decoder parses binary data with no sandbox or resource limit provided by this adapter. Confirm game rules before using real recordings.
-3. Use a reviewed copy of [tyr-replay-tools at 12a63f8](https://github.com/legomaster188/tyr-replay-tools/tree/12a63f83c9ddb229ad405d859e38f3f146e0c4de). Point Python at the directory containing the `tyr_replay` package. Example for macOS from the project root, assuming both the decoder checkout and recording are in a private folder.
-
-```sh
-umask 077
-PYTHONPATH="$HOME/Private/tyr-replay-tools" python3 -B offline/replay.py "$HOME/Private/match.replay" > "$HOME/Private/match.json"
-```
-
-Run `python3 -B -m unittest discover -s offline` for synthetic checks without a recording or external library. Treat any nonzero exit as a failed import.
+2. Keep the replay and its output outside the checkout. Confirm game rules before using real recordings.
+3. Run `npm run dev` and drop the replay into the window, or give its folder to the watcher.
 
 ## Local verification
 
-Ten private recordings on build 43444 passed decoding, normalization and JSON serialization in memory with Python 3.14. Four contained a scoreboard. The remaining six still yielded rosters, movement, death events and team health. Each roster had two teams of eight. Of 160 roster slots, 157 had at least one position. All 94 decoded deaths were retained. The decoder gave none a location, and the wreck match described below located all 94. This checks output structure and coverage. Accuracy against in-game playback still needs review.
+Ten private recordings on build 43444 could be read. Four contained a scoreboard. The remaining six still yielded rosters, movement, death events and team health. Each roster had two teams of eight. Of 160 roster slots, 157 had at least one position. All 94 decoded deaths were retained. The decoder gave none a location, and the wreck match described below located all 94. This checks output structure and coverage. Accuracy against in-game playback still needs review.
 
 Do not count a missing scoreboard as a win, loss or zero damage. A recording can stop before the match ends. Death maps must exclude unknown locations. A separate layer could show recent last observations with their age. Reject implausible movement jumps for speed analysis.
 
@@ -40,9 +33,9 @@ Validate the first matches against the scoreboard, time of deaths, team labels a
 
 The [upstream MIT license](https://github.com/legomaster188/tyr-replay-tools/blob/12a63f83c9ddb229ad405d859e38f3f146e0c4de/LICENSE) includes notices for legomaster188 and Shiqan. Preserve both if bundling the decoder. Game permissions are separate.
 
-## Local squad preview
+## Squad suggestion
 
-Pass a locally confirmed Steam account identifier as the optional host_id keyword to normalize. The default command omits squad data. For a known host, squadSuggestion contains only the host slot, member slots, source and a review flag. An unresolved or ambiguous host produces no suggestion. Never use a display name to grant access.
+`squadSuggestion` contains only the host slot, member slots, source and a review flag. An unresolved or ambiguous host stops the import. Never use a display name to grant access.
 
 A valid nonzero party identifier takes priority. Without one, the host's structured clan field suggests same-team members, even when the displayed name has no tag. Guests and separate parties can make this inference inaccurate. Prompt for review on clan fallback or disagreement. A missing clan leaves the host alone. Suggestions are local until the host accepts or corrects them. The Activity must handle sign-in separately.
 
@@ -52,19 +45,19 @@ A replay is recorded by one player's game client. The server sends an enemy tank
 
 A full view needs a recording of the same match from someone on the opposing team. Merging two recordings is not implemented. A view that placed hidden enemies at their nearest sighting was tried and removed on owner feedback. It suggested more than the data holds.
 
-A tank that stands still sends no updates. For the recording player's team all 257 pauses of more than a second started and ended at the same place, so the converter fills them (`hold` in `offline/replay.py`). It needs the host to know the team. Opponents are never filled.
+A tank that stands still sends no updates. For the recording player's team all 257 pauses of more than a second started and ended at the same place, so the converter fills them (`hold` in `src/decode/normalize.ts`). It needs the host to know the team. Opponents are never filled.
 
 ## Health, hits and shooters
 
 `health` lists each player's health over time. It rides the player state, so it covers hidden opponents for the whole match. Channel numbers are reused, so each reading is joined to the actor holding that channel at that time.
 
-`hits` holds one row per health loss with the victim, amount, and a shooter when known. The recording has no damage log. It does have the launch point, velocity and time of each visible shot. `offline/combat.py` names a shooter only if exactly one opponent's shot passes within 6 m of the victim and arrives between 0.12 s before and 0.45 s after the loss. Otherwise shooter and launch point are null. Hidden shooters, mines and simultaneous shots stay unnamed. The board also uses the recorded killer to name an unnamed final hit.
+`hits` holds one row per health loss with the victim, amount, and a shooter when known. The recording has no damage log. It does have the launch point, velocity and time of each visible shot. `src/decode/combat.ts` names a shooter only if exactly one opponent's shot passes within 6 m of the victim and arrives between 0.12 s before and 0.45 s after the loss. Otherwise shooter and launch point are null. Hidden shooters, mines and simultaneous shots stay unnamed. The board also uses the recorded killer to name an unnamed final hit.
 
 Across ten recordings on build 43444, the final hit and the game's own killer agreed in all 65 cases where both were known. The named share of damage was 49–94% per match. The killer is not used for matching, so this is an independent check. Shells fired at blocked armour cause no health loss and do not appear. Two hits between readings merge into one row.
 
 Distances of 650 attributed hits: median 110 m, 75% within 205 m, 90% within 325 m, and similar on all four maps. The spacing rule uses 200 m for this reason. Every hit also proves a clear line of fire between two points. Collecting these across matches is the planned route to sight lines.
 
-`source` says what caused the loss (`offline/sources.py`):
+`source` says what caused the loss (`src/decode/sources.ts`):
 
 | Source | Evidence | Share of damage |
 | --- | --- | --- |
@@ -76,7 +69,7 @@ Distances of 650 attributed hits: median 110 m, 75% within 205 m, 90% within 325
 | `crash` | a collision cue on this tank within 0.15 s and no shell impact | under 1% |
 | null | nothing fits | 3% |
 
-A crash can be a fall or a wall. Rams and Glom (`offline/contact.py`) replace an unnamed loss, and Glom also a shell that only matched by chance. Ten recordings hold 15 rams and 9 Glom losses. For two players the scoreboard total only fits with the ram included (498 and 498, 363 and 364). A charge also ends when the tank it sticks to is destroyed. Reading the last bit of health as Glom disagreed with the game's killer, so only full damage counts. Mines and burning ground stay unnamed. About one known shell hit in seven has no logged impact, so a null source can still be a shell. Shells also exist as actors with their own flight path. Tracing those back to a tank named 26 more hits but disagreed with the method above in about 5% of cases, so it is not used.
+A crash can be a fall or a wall. Rams and Glom (`src/decode/contact.ts`) replace an unnamed loss, and Glom also a shell that only matched by chance. Ten recordings hold 15 rams and 9 Glom losses. For two players the scoreboard total only fits with the ram included (498 and 498, 363 and 364). A charge also ends when the tank it sticks to is destroyed. Reading the last bit of health as Glom disagreed with the game's killer, so only full damage counts. Mines and burning ground stay unnamed. About one known shell hit in seven has no logged impact, so a null source can still be a shell. Shells also exist as actors with their own flight path. Tracing those back to a tank named 26 more hits but disagreed with the method above in about 5% of cases, so it is not used.
 
 ## Hit side
 
@@ -88,7 +81,7 @@ Shells within 60° of straight ahead were blocked 28% of the time on tanks with 
 
 ## Blocked shells
 
-`blocked` lists impacts on a tank that cost no health, broke nothing and were not covered by a healing of 50 or more (`offline/aim.py`). Shells from teammates are left out. The amount that was blocked is not known per shell.
+`blocked` lists impacts on a tank that cost no health, broke nothing and were not covered by a healing of 50 or more (`src/decode/aim.ts`). Shells from teammates are left out. The amount that was blocked is not known per shell.
 
 Four recordings hold official blocked totals. For 60 of 64 players both sources agree on whether the player blocked anything. Three have one shell here and an official zero, one has 230 blocked and no shell here. Ten recordings hold 109 blocked shells, 84 with a known shooter.
 
@@ -151,7 +144,7 @@ What players said about the tips, so that a rule does not go back:
 
 ## Broken modules
 
-`modules` lists every broken part with its start, end and, when known, the shooter (`offline/modules.py`). The game puts `Gameplay.Module.<name>.Damaged` in the same status tags as spotted status, for all 16 tanks. The recording player has effects named `GE_Module_<name>_Damaged` instead. The names are the game's own: ability, bonus, engine, fire, gun, track and turret. We do not know what the bonus module does. It lasts under a second.
+`modules` lists every broken part with its start, end and, when known, the shooter (`src/decode/modules.ts`). The game puts `Gameplay.Module.<name>.Damaged` in the same status tags as spotted status, for all 16 tanks. The recording player has effects named `GE_Module_<name>_Damaged` instead. The names are the game's own: ability, bonus, engine, fire, gun, track and turret. We do not know what the bonus module does. It lasts under a second.
 
 Ten recordings hold 145 broken modules, 80 of them tracks. A track is usually back after 5 seconds, most other parts after 8 to 10. All but 15 coincide with a health loss, nearly always in the same update. The shooter comes from that hit. The other 15 are tracks that stopped a shell without health loss, 14 of them with a logged impact. There the flight path names the shooter. A shooter is known for 105.
 
@@ -161,13 +154,13 @@ A gun that breaks with no hit and no impact is left out. This happened 42 times,
 
 ## Directions
 
-`headings` lists where hull and gun of each tank point, in whole degrees on the map, clockwise from its right edge. A row is added when either has turned 4 degrees or more (`offline/headings.py`, `src/decode/headings.ts`). The hull comes from the movement updates. The gun comes from `ReplicatedPitchAndYaw` of the turret: the lower 12 bits are its direction from the hull with the middle ahead, the upper 12 its elevation.
+`headings` lists where hull and gun of each tank point, in whole degrees on the map, clockwise from its right edge. A row is added when either has turned 4 degrees or more (`src/decode/headings.ts`). The hull comes from the movement updates. The gun comes from `ReplicatedPitchAndYaw` of the turret: the lower 12 bits are its direction from the hull with the middle ahead, the upper 12 its elevation.
 
-Checks over ten matches: at 1,018 shots the gun pointed along the shell's path within 0.4 to 0.7 degrees (median per match, 90% within 3). While a tank drove, its hull pointed along or against the way within 1.3 degrees (median of 74,349 samples). Both converters gave the same rows.
+Checks over ten matches: at 1,018 shots the gun pointed along the shell's path within 0.4 to 0.7 degrees (median per match, 90% within 3). While a tank drove, its hull pointed along or against the way within 1.3 degrees (median of 74,349 samples).
 
 ## Spotted status
 
-`spotted` lists when each player becomes spotted or unspotted, on both teams and for hidden opponents. Other players carry it as replicated effect tags (`Gameplay.Vision.Spotted` and `Gameplay.Vision.UnSpotted`). The recording player has a full effect list instead, so `offline/spotting.py` follows its additions and removals. `seen` is null when a reading does not say. If any update of the effect list fails to parse, that player gets no status. The board must never show unknown as unspotted.
+`spotted` lists when each player becomes spotted or unspotted, on both teams and for hidden opponents. Other players carry it as replicated effect tags (`Gameplay.Vision.Spotted` and `Gameplay.Vision.UnSpotted`). The recording player has a full effect list instead, so `src/decode/spotting.ts` follows its additions and removals. `seen` is null when a reading does not say. If any update of the effect list fails to parse, that player gets no status. The board must never show unknown as unspotted.
 
 All 16 players had a status in each of ten recordings on build 43444, with no unclear readings. An opponent's tank only appears in a recording while spotted, which gives an independent check: status and appearance agreed in 15,541 of 15,834 sampled seconds (98%).
 
@@ -194,36 +187,42 @@ All pictures come from the official repository of Stoke Games and are part of th
 ## Feedback on every new match
 
 ```sh
-PYTHONPATH="$HOME/Private/tyr-replay-tools" npm run watch -- "$HOME/Private/recordings"
+npm run watch -- "$HOME/Private/recordings"
 ```
 
-`offline/watch.py` looks at the folder every two seconds. Once a new recording stops growing it is converted, and the main page opens with that match on top. That took 5.5 seconds in a trial. Everything lands in `Feedback` inside the folder, readable by you only:
+`platform/watch.ts` looks at the folder every two seconds. Once a new recording stops growing it is converted, and the main page opens with that match on top. That takes a few seconds, most of them waiting for the file to rest. Everything lands in `Feedback` inside the folder, readable by you only:
 
 | File | Holds |
 | --- | --- |
 | `Tyr Coach.html` | The page. Replaced after each new match. |
 | `Evidence.md` | What all matches so far say about each tip |
-| `Roster.tyr.json` | The newest 50 matches, for **Open report** |
+| `Roster.tyr.json` | The newest 50 matches, or fewer when they are large, for **Open replay** |
 | `matches/` | One converted file per match. It stays when the recording is gone. |
 
 The date in the recording's header identifies a match. The game reuses file names, so a new match under an old name gets the next free number, and a copy of a known match replaces it. The date is the recording computer's own clock without a time zone. It decides which match is newest and only exists in the private export. An unreadable recording is skipped until its file changes. Changing the converter converts recordings again.
 
-Your display name comes from the matches already converted, or from the latest `Roster*.tyr.json` in the folder. Without either, the first run asks for it. Add `--once` to handle what is there and stop, and `--quiet` to leave the browser alone. The watcher runs the decoder on every file that lands there, so only use a folder that you alone fill.
+Your display name comes from the matches already converted, or from the latest `Roster*.tyr.json` in the folder. Without either, the first run asks for it. Add `--once` to handle what is there and stop, and `--quiet` to leave the browser alone. Each recording is read in a thread of its own, with at most half a gigabyte of memory and one minute.
 
-## The decoder in the browser
+## The decoder
 
-`src/decode` is a TypeScript port of the decoder and of the converter in `offline`. It needs no packages and adds about 15 kB (compressed) to the app. A worker runs it, so the page stays usable and can stop it after 60 seconds. It refuses compressed or encrypted files, checks every length and has a limit on its total work. The result passes the same checks as a saved report.
+`src/decode` is a TypeScript port of [tyr-replay-tools](https://github.com/legomaster188/tyr-replay-tools/tree/12a63f83c9ddb229ad405d859e38f3f146e0c4de) and of the converter that this project first wrote in Python. It needs no packages and adds about 15 kB (compressed) to the app. A worker runs it, so the page stays usable and can stop it after 60 seconds. It refuses compressed or encrypted files, checks every length and has a limit on its total work. The result passes the same checks as a saved report.
 
-On 24 December 2026 all ten private recordings gave exactly the same match as the Python tools, value for value, in about 0.05 seconds each instead of 2 to 4. Of 480 damaged copies, 479 were handled alike by both. The other one claims to be encrypted, which only the port refuses. Compare again whenever either side changes, because the Python tools still feed the watcher.
+Python left the project on 24 December 2026, on the owner's request. Before that, both gave exactly the same match, value for value, for ten private recordings seen by each of their 16 players, 160 comparisons in all. Of 480 damaged copies, 479 were handled alike. The other one claims to be encrypted, which only the port refuses. The Python code is in the Git history up to the tag `before-overnight`.
+
+After a change of the decoder, compare with a private report from before it. This names every match and field that differs:
+
+```sh
+npm run convert -- "$HOME/Private/recordings" --compare "$HOME/Private/Roster.tyr.json"
+```
 
 A replay does not say in words who recorded it, so the app asks once and then uses that name. In all ten recordings exactly one player carries an `Owner` property, and it was the recording player each time. All ten come from the same person, so this is not used yet. One recording from somebody else would show whether it can replace the question.
 
 ## Private batch review
 
-Use a folder outside the project with 1 to 50 numbered files such as `TyrReplay1.replay` and `TyrReplay10.replay`. Leave out other recordings. Run from the project root on a Mac with a reviewed decoder. Enter your confirmed in-game display name at the hidden prompt. The optional `--host` argument is visible in shell history and process listings.
+Use a folder outside the project with 1 to 50 numbered files such as `TyrReplay1.replay` and `TyrReplay10.replay`. Leave out other recordings. Run from the project root. Enter your confirmed in-game display name at the hidden prompt. The optional `--host` argument is visible in shell history and process listings.
 
 ```sh
-PYTHONPATH="$HOME/Private/tyr-replay-tools" python3.14 -B offline/batch.py "$HOME/Private/recordings"
+npm run convert -- "$HOME/Private/recordings"
 ```
 
 The converter checks that the name resolves to one consistent account across every recording. It stops on missing or conflicting host identity, duplicate file numbers, decoding failures, output at least 60 million bytes, or an existing review. It creates a private `Review.tyr.json` in the input folder. Keep the file private because movement patterns and squad membership can still identify people.
@@ -238,7 +237,7 @@ The private bundle has version 2. Each version 1 match gains a `roster` keyed by
 
 Use `roster[slot].tank` for display. The upstream scoreboard's legacy tank codes conflict with observed vehicles in build 43444. The converter follows player state → avatar → pawn class, then checks the vehicle tag if present. A tag can also resolve a missing class if it has an established one-to-one mapping for the build. Unknown builds, missing evidence and conflicting mappings yield null. The default export retains its legacy fields for compatibility.
 
-The build 43444 lookup in `offline/private_roster.py` combines [decoder class notes](https://github.com/legomaster188/tyr-replay-tools/blob/12a63f83c9ddb229ad405d859e38f3f146e0c4de/tyr_replay/decode.py), observed vehicle abilities, [official renames](https://www.playtyr.com/dev-blog/717919626870130090) and [vehicle updates](https://www.playtyr.com/dev-blog/667259208409809493). Across ten recordings, 136 roster slots had both a matching pawn class and tag, 23 had a class alone and one had a tag alone. These are checks on internal consistency. TyrStats lists the same display name for 19 of the 20 vehicle codes. It still shows Deadeye, which the official renames change to Parallax.
+The build 43444 lookup in `src/decode/roster.ts` combines [decoder class notes](https://github.com/legomaster188/tyr-replay-tools/blob/12a63f83c9ddb229ad405d859e38f3f146e0c4de/tyr_replay/decode.py), observed vehicle abilities, [official renames](https://www.playtyr.com/dev-blog/717919626870130090) and [vehicle updates](https://www.playtyr.com/dev-blog/667259208409809493). Across ten recordings, 136 roster slots had both a matching pawn class and tag, 23 had a class alone and one had a tag alone. These are checks on internal consistency. TyrStats lists the same display name for 19 of the 20 vehicle codes. It still shows Deadeye, which the official renames change to Parallax.
 
 ## Patterns
 

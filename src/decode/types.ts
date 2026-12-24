@@ -60,7 +60,7 @@ export type Squad = {
   needsReview: boolean;
 };
 
-/** The same object that offline/batch.py writes for one match. */
+/** One match of a private report. */
 export type DecodedMatch = {
   version: 1;
   scoreboard: "missing" | "present" | "partial";

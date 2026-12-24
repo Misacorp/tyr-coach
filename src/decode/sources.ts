@@ -1,6 +1,6 @@
 // What caused a health loss when no shooter is known. Unclear losses stay null.
 import { callFields } from "./combat.ts";
-import { pushTo, spend } from "./python.ts";
+import { pushTo, spend } from "./exact.ts";
 import { ABILITIES } from "./properties.ts";
 import { type BitReader, recover } from "./reader.ts";
 import { type State } from "./state.ts";

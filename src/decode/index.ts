@@ -1,6 +1,6 @@
 import { readContainer } from "./container.ts";
 import { normalize } from "./normalize.ts";
-import { casefold, compareText, refill, strip } from "./python.ts";
+import { casefold, compareText, refill, strip } from "./exact.ts";
 import { players } from "./roster.ts";
 import { type State } from "./state.ts";
 import { readStream } from "./stream.ts";
@@ -37,17 +37,24 @@ function findHost(state: State, host: string | undefined): string {
   return [...accounts][0];
 }
 
-/**
- * Read one finished .replay file. `host` is the display name of the player to
- * review. Errors never hold names, ids or paths, except HostUnknown.names.
- */
-export function decodeReplay(
-  bytes: Uint8Array,
-  options: { host?: string; number?: number },
-): DecodedMatch {
+type Options = { host?: string; number?: number };
+
+/** The match, and the account behind the name. The account must never leave
+ * the process: it only tells two players with one name apart. */
+export function decodeWithAccount(bytes: Uint8Array, options: Options) {
   refill();
   const container = readContainer(bytes);
   const state = readStream(container);
   const account = findHost(state, options.host);
-  return normalize(container, state, account, options.number ?? 1);
+  const match = normalize(container, state, account, options.number ?? 1);
+  return { account, match };
 }
+
+/**
+ * Read one finished .replay file. `host` is the display name of the player to
+ * review. Errors never hold names, ids or paths, except HostUnknown.names.
+ */
+export const decodeReplay = (
+  bytes: Uint8Array,
+  options: Options,
+): DecodedMatch => decodeWithAccount(bytes, options).match;

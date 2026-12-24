@@ -14,7 +14,7 @@ import {
   roundInt,
   spend,
   strip,
-} from "../src/decode/python.ts";
+} from "../src/decode/exact.ts";
 import { BitReader, padded } from "../src/decode/reader.ts";
 import {
   displayRoster,
@@ -27,8 +27,8 @@ import { readSpotting } from "../src/decode/spotting.ts";
 import { Groups, State, TagUpdates, Track } from "../src/decode/state.ts";
 import type { Hit, Player, Position, Shot } from "../src/decode/types.ts";
 
-// Expected values in the first tests come from Python itself.
-test("rounding matches Python, ties included", () => {
+// Expected values in the first tests come from Python, where the rules began.
+test("rounding goes to the even neighbour on a tie", () => {
   for (const [x, y] of [
     [0.0625, 0.062],
     [0.1875, 0.188],
@@ -64,7 +64,7 @@ test("rounding matches Python, ties included", () => {
     [350, 10, 0],
   );
 });
-test("names compare like in Python", () => {
+test("names compare without case and outer spaces", () => {
   assert.equal(strip("\x1c \u3000a b\x85\n"), "a b");
   assert.equal(strip("\ufeffa"), "\ufeffa");
   assert.equal(strip(" [TAG] ", /[ [\]]/), "TAG");

@@ -1,6 +1,6 @@
 // Ported from tyr_replay, MIT License. Copyright (c) 2026 legomaster188,
 // Copyright (c) 2019 Shiqan. The full notice is at the top of stream.ts.
-import { round, spend } from "./python.ts";
+import { round, spend } from "./exact.ts";
 import { type BitReader, type Vector } from "./reader.ts";
 import type { Turn } from "./types.ts";
 

@@ -1,5 +1,5 @@
 // Who played, in which team and tank, and who queued together.
-import { addTo, casefold, strip } from "./python.ts";
+import { addTo, casefold, strip } from "./exact.ts";
 import { type Row } from "./scoreboard.ts";
 import { type Link, PLAYER_RECORD, PLAYER_STATE, type State } from "./state.ts";
 import type { DecodedMatch, Squad } from "./types.ts";

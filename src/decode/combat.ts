@@ -1,5 +1,5 @@
 // Per-player health and shots. Names a shooter only when one flight path fits.
-import { after, least, pushTo, roundInt, spend } from "./python.ts";
+import { after, least, pushTo, roundInt, spend } from "./exact.ts";
 import { type BitReader, recover } from "./reader.ts";
 import { playerStates, type State } from "./state.ts";
 import type { Hit, Player, Position, Reading, Shot } from "./types.ts";

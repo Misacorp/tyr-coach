@@ -1,6 +1,6 @@
 // Ported from tyr_replay, MIT License. Copyright (c) 2026 legomaster188,
 // Copyright (c) 2019 Shiqan. The full notice is at the top of stream.ts.
-import { least, pushTo, round, spend } from "./python.ts";
+import { least, pushTo, round, spend } from "./exact.ts";
 import { type BitReader, recover, type Vector } from "./reader.ts";
 import { PLAYER_STATE, type State } from "./state.ts";
 

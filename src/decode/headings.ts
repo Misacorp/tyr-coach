@@ -1,5 +1,5 @@
-// Where hulls and guns point. Mirrors offline/headings.py.
-import { mod, roundInt, spend } from "./python.ts";
+// Where hulls and guns point.
+import { mod, roundInt, spend } from "./exact.ts";
 import type { Heading, Turn } from "./types.ts";
 
 const STEP = 4; // Degrees a hull or gun must turn before it counts.

@@ -23,7 +23,7 @@ The app keeps the matches a player opens in IndexedDB, in that browser only (`sr
 
 ## Uploaded replays
 
-The receiver listens on this computer only, unless started with `--network`. It checks the key, size, content hash and header of each upload, chooses the file name itself and saves files for the owner only. The key is in `.uploader-key` in the recordings folder. Delete that file and restart the receiver to make a new one. Do not give the key to others yet: the decoder has no sandbox. See [docs/uploader.md](docs/uploader.md).
+The receiver listens on this computer only, unless started with `--network`. It checks the key, size, content hash and header of each upload, chooses the file name itself and saves files for the owner only. The key is in `.uploader-key` in the recordings folder. Delete that file and restart the receiver to make a new one. Each file is read in a thread with limits on work, memory and time. Do not give the key to others yet, for the reasons in the uploader notes. See [docs/uploader.md](docs/uploader.md).
 
 ## GitHub setup before production
 

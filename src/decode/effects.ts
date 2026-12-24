@@ -1,6 +1,6 @@
 // Status effects of tanks: the tags that every player carries, and the full
 // effect list that only the recording player has.
-import { pushTo, spend } from "./python.ts";
+import { pushTo, spend } from "./exact.ts";
 import { ABILITIES } from "./properties.ts";
 import { type BitReader, fail, recover } from "./reader.ts";
 import { playerStates, type State } from "./state.ts";

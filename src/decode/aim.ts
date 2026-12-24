@@ -1,6 +1,6 @@
 // Which side of a tank a shell hit, and which shells its armor stopped.
 import { nearest, shooter, teamsOf, tracksOf } from "./combat.ts";
-import { after, least, mod, pushTo, roundInt, spend } from "./python.ts";
+import { after, least, mod, pushTo, roundInt, spend } from "./exact.ts";
 import { degrees } from "./sources.ts";
 import type {
   Blocked,

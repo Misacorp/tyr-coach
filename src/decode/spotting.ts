@@ -1,6 +1,6 @@
 // Spotted status for every player, hidden opponents included.
 import { followEffects, readTags, tagUpdates } from "./effects.ts";
-import { pushTo } from "./python.ts";
+import { pushTo } from "./exact.ts";
 import { recover } from "./reader.ts";
 import { tagNames } from "./sources.ts";
 import { type State } from "./state.ts";

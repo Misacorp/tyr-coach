@@ -6,7 +6,7 @@ Tyr saves each match in `%LOCALAPPDATA%\Tyr\Saved\Demos`, for example `C:\Users\
 | --- | --- | --- |
 | Uploader, in its own project [tyr-coach-uploader](https://github.com/Misacorp/tyr-coach-uploader) | The gaming PC | Sends every complete replay in that folder, then each new one |
 | Receiver, `platform/receive.ts` | This computer, for now | Saves replays into a private folder |
-| `offline/watch.py` | This computer | Turns that folder into feedback |
+| `platform/watch.ts` | This computer | Turns that folder into feedback |
 
 ## Try it at home
 
@@ -17,7 +17,7 @@ npm run receive -- "$HOME/Private/recordings" --network
 ```
 
 ```sh
-PYTHONPATH="$HOME/Private/tyr-replay-tools" npm run watch -- "$HOME/Private/recordings"
+npm run watch -- "$HOME/Private/recordings"
 ```
 
 The receiver prints an invite. Copy it on the PC, then right-click the uploader's icon next to the clock and choose **Connect with copied invite**. The Node program asks for the two halves instead: the address before `#` and the key after it. Both programs keep them in `%LOCALAPPDATA%\Tyr Coach\uploader.json`. Without `--network` only this computer can reach the receiver. With it, the key and the replays cross the home network without encryption, so do not use it on a shared network. The uploader accepts plain HTTP for private network addresses only, and needs HTTPS for everything else.
@@ -78,7 +78,8 @@ Both are safe to repeat. The uploader keeps no list of its own. After a restart 
 
 ## Before other people upload
 
-1. **Replace the decoder behind the watcher.** The Python one parses untrusted files without a sandbox, a memory limit or a time limit. The [TypeScript one](replays.md#the-decoder-in-the-browser) has work limits and runs in a browser worker, so files from others are safer to open there. A key only says who sent a file, not that it is safe.
-2. **One key per person**, stored as a hash, that can be withdrawn. The receiver has one key per folder.
-3. **Limits** on requests, files per day and total storage, and a time after which raw files are deleted.
-4. **Consent and terms.** A replay holds the names and account numbers of all players in the match. The uploader says so before its first upload. See the open question about Stoke's terms in the README.
+The [decoder](replays.md#the-decoder) behind the watcher runs each file in a thread with limits on work, memory and time. A key still only says who sent a file, not that it is safe.
+
+1. **One key per person**, stored as a hash, that can be withdrawn. The receiver has one key per folder.
+2. **Limits** on requests, files per day and total storage, and a time after which raw files are deleted.
+3. **Consent and terms.** A replay holds the names and account numbers of all players in the match. The uploader says so before its first upload. See the open question about Stoke's terms in the README.

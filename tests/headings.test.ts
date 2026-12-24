@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { headings } from "../src/decode/headings.ts";
-import { refill } from "../src/decode/python.ts";
+import { refill } from "../src/decode/exact.ts";
 import { example } from "../src/example.ts";
 import { headingAt } from "../src/headings.ts";
 import { tanks } from "../src/tanks.ts";

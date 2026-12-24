@@ -27,7 +27,7 @@ SOFTWARE.
 import { type Container } from "./container.ts";
 import { loadObject } from "./objects.ts";
 import { receiveProperties } from "./properties.ts";
-import { pushTo } from "./python.ts";
+import { pushTo } from "./exact.ts";
 import { BitReader, ByteReader, fail, recover, type Vector } from "./reader.ts";
 import { type Group, Groups, State } from "./state.ts";
 

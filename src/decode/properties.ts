@@ -1,7 +1,7 @@
 // Ported from tyr_replay, MIT License. Copyright (c) 2026 legomaster188,
 // Copyright (c) 2019 Shiqan. The full notice is at the top of stream.ts.
 import { loadObject } from "./objects.ts";
-import { round } from "./python.ts";
+import { round } from "./exact.ts";
 import { type BitReader, fail, recover } from "./reader.ts";
 import {
   type Action,

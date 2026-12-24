@@ -1,4 +1,5 @@
-// Python semantics that the match format depends on. JavaScript differs in each.
+// Exact rules that the match format depends on, taken from the Python decoder
+// this one replaced. Plain JavaScript differs in each.
 
 /** Compute allowance, so a hostile file ends in an error instead of a hang. */
 const WORK = 100_000_000; // A real match needs under a million.
@@ -55,7 +56,7 @@ export function strip(text: string, drop = blank): string {
   return text.slice(from, to);
 }
 
-/** Equal results exactly when Python's casefold() results are equal. */
+/** Equal results exactly when two names differ only in case. */
 export function casefold(text: string): string {
   let result = "";
   for (const c of text)

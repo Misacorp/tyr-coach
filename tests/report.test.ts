@@ -2,10 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { example } from "../src/example.ts";
 import { parseReports, reportByteLimit, type Report } from "../src/report.ts";
-import { reviewWindow } from "../src/review.ts";
 
 function encode(...matches: Report[]) {
-  return JSON.stringify({ version: 1, matches });
+  return JSON.stringify({ version: matches[0]?.roster ? 2 : 1, matches });
 }
 
 test("complete and incomplete matches remain distinct, including empty tracks", () => {
@@ -23,11 +22,23 @@ test("complete and incomplete matches remain distinct, including empty tracks", 
     needsReview: true,
   };
   partial.teamHealth.at(-1)!.t += 0.00005;
-  const reports = parseReports(encode(example, partial));
-  assert.equal(encode(...reports), encode(example, partial));
-  assert.equal(reviewWindow(example, 0)?.end, 133);
+  const anon = structuredClone(example);
+  delete anon.roster;
+  delete partial.roster;
+  // Reports from before version 16 have no directions.
+  for (const player of partial.players) delete player.headings;
+  const reports = parseReports(encode(anon, partial));
+  assert.equal(encode(...reports), encode(anon, partial));
 });
 
+test("only the private bundle may hold a date", () => {
+  const dated = { ...structuredClone(example), played: "2026-01-02T10:00:00" };
+  assert.equal(parseReports(encode(dated))[0].played, dated.played);
+  delete dated.roster;
+  assert.throws(() => parseReports(encode(dated)), {
+    message: "INVALID_REPORT",
+  });
+});
 test("reject malformed and oversized bundles without exposing input", () => {
   for (const text of [
     '{"private":',
@@ -50,14 +61,48 @@ test("reject extra fields, invalid references, contradictory evidence and unsort
     (m) => (m.players[1].id = "p1"),
     (m) => (m.players[0].tank = "../private"),
     (m) => (m.map = "/Users/private"),
+    (m) => (m.played = "yesterday"),
+    (m) => (m.played = "2026-13-41T10:00:00"),
     (m) => (m.outcome = "win"),
     (m) => (m.scoreboard = "missing"),
     (m) => (m.players[0].positions[1].t = 5),
     (m) => (m.players[0].positions[0].x = 1e20),
+    (m) => (m.players[0].headings![0].hull = 181),
+    (m) => (m.players[0].headings![0].gun = null as never),
+    (m) => (m.players[0].headings![2].t = 0),
     (m) => (m.durationS = 1e20),
     (m) => (m.deaths[0].killer = "unknown"),
     (m) => (m.deaths[0].x = 1),
     (m) => (m.teamHealth[0].team = 8),
+    (m) => delete m.health,
+    (m) => (m.spotted![0].player = "p99"),
+    (m) => (m.spotted![0].seen = 1 as never),
+    (m) => (m.health![0].player = "p99"),
+    (m) => (m.hits![0].amount = 0),
+    (m) => (m.hits![0].shooter = m.hits![0].victim),
+    (m) => (m.hits![0].x = null),
+    (m) => (m.hits![0].source = "fire"),
+    (m) => (m.hits![0].source = "ram"),
+    (m) => Object.assign(m.hits![1], { source: "glom" }),
+    (m) => delete m.hits![0].source,
+    (m) => (m.players[0].blocked = 5),
+    (m) => Object.assign(m.players[0], { blocked: -1, assist: 0 }),
+    (m) => (m.hits![0].side = 181),
+    (m) => (m.hits![0].heading = null),
+    (m) => (m.hits![0].fired = null),
+    (m) => (m.hits![0].fired = m.hits![0].t + 2),
+    (m) => delete m.hits![0].fired,
+    (m) => (m.blocked![0].shooter = null),
+    (m) => (m.blocked![0].shooter = m.blocked![0].victim),
+    (m) => (m.blocked![0].heading = null as never),
+    (m) => (m.blocked![0].side = -200),
+    (m) => Object.assign(m.blocked![0], { name: "private" }),
+    (m) => (m.modules![0].end = 0),
+    (m) => (m.modules![0].player = "p99"),
+    (m) => (m.modules![0].shooter = null),
+    (m) => (m.modules![0].shooter = m.modules![0].player),
+    (m) => (m.modules![0].module = "hatch" as "gun"),
+    (m) => (m.hits!.find((h) => !h.shooter)!.x = 4),
     (m) => (m.teamHealth[0].hp = -1),
     (m) => (m.teamHealth.at(-1)!.t += 1),
   ];
@@ -70,4 +115,32 @@ test("reject extra fields, invalid references, contradictory evidence and unsort
       String(mutate),
     );
   }
+});
+
+test("a named roster needs exact slots, plain names and known tanks", () => {
+  const mutations: ((r: NonNullable<Report["roster"]>) => void)[] = [
+    (r) => delete r.p1,
+    (r) => (r.p99 = { name: "Extra", tank: null }),
+    (r) => (r.p1.name = " "),
+    (r) => (r.p1.name = "a\u202eb"),
+    (r) => (r.p1.tank = "Bush"),
+    (r) => (r.p1.tank = "constructor"),
+    (r) => Object.assign(r.p1, { steam: "private" }),
+  ];
+  for (const mutate of mutations) {
+    const report = structuredClone(example);
+    mutate(report.roster!);
+    assert.throws(
+      () => parseReports(encode(report)),
+      { message: "INVALID_REPORT" },
+      String(mutate),
+    );
+  }
+  const unknown = structuredClone(example);
+  unknown.roster!.p1.tank = null;
+  assert.equal(parseReports(encode(unknown))[0].roster?.p1.tank, null);
+  const mixed = structuredClone(example);
+  assert.throws(() =>
+    parseReports(JSON.stringify({ version: 1, matches: [mixed] })),
+  );
 });

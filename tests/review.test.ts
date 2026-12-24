@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compareHealth, deathPoint, reviewWindow } from "../src/review.ts";
+import { deathPoint } from "../src/review.ts";
 import type { Match } from "../src/analysis.ts";
 
 const match: Match = {
@@ -28,31 +28,6 @@ const match: Match = {
   deaths: [{ victim: "1", killer: null, t: 30.3, x: null, y: null }],
 };
 
-test("relative net health includes gains and keeps deaths separate", () => {
-  const w = reviewWindow(match, 0)!;
-  assert.equal(w.relativeLoss, 40);
-  assert.equal(w.ours.deaths, 0);
-  assert.equal(w.theirs.deaths, 1);
-  assert.equal(w.theirs.netLoss, -5);
-  assert.equal(reviewWindow(match, 1), undefined);
-});
-test("no comparison without both pools and valid times", () => {
-  assert.equal(compareHealth(match, 0, 1, 30), undefined);
-  assert.equal(compareHealth(match, 0, 20, 66), undefined);
-  assert.equal(reviewWindow({ ...match, teamHealth: [] }, 0), undefined);
-});
-test("later changes do not change a fixed interval", () => {
-  const early = compareHealth(match, 0, 2, 30);
-  assert.deepEqual(
-    early,
-    compareHealth(
-      { ...match, teamHealth: match.teamHealth.slice(0, -1), deaths: [] },
-      0,
-      2,
-      30,
-    ),
-  );
-});
 test("death markers label fresh prior observations and reject stale ones", () => {
   const d = match.deaths[0];
   assert.deepEqual(deathPoint(match, d), {

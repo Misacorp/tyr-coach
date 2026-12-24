@@ -1,138 +1,335 @@
 export const msg = {
-  equalLoss: "Both sides lost the same health. Which team gained space?",
-  noKills:
-    "Neither side lost a tank. Which opponents could fire without taking much in return?",
-  trade:
-    "The tank count hides a health deficit. Where could we have traded together?",
+  unknownTank: "Tank unknown",
+  key: "What the symbols mean",
+  timelineKey:
+    "Timeline: team health and lost tanks. Faded tank: hidden from the enemy. Yellow icon: broken module. Dotted shell: unseen shooter.",
+  spotted: "Spotted",
+  until: "–",
+  views: {
+    hidden: "Fired while hidden and stayed hidden",
+    revealed: "This shot gave the position away",
+    spotted: "Fired while spotted",
+  },
+  blocked: "Blocked",
+  minus: "−",
+  sides: { front: "front", right: "right", rear: "rear", left: "left" },
+  hitSide: (side: string) => "Hit on the " + side,
+  summary: "Match summary",
+  dealt: "Dealt",
+  hiddenDealt: "Unspotted",
+  rammed: "Ramming",
+  glom: "Glom",
+  taken: "Taken",
+  assist: "Assist",
+  about: "~",
+  keep: "Keep doing this",
+  change: "Try next time",
+  watch: "Watch this moment",
+  shells: (hit: number, stopped: number) =>
+    hit + " shells did damage, " + stopped + " were blocked. Front is up.",
+  // Each entry says what happened first, then what to do with it.
+  advice: {
+    crossfire: (n: string) => ({
+      title: "Crossfire",
+      detail:
+        n +
+        " damage while shells came from two directions. Find a spot only one of them can see.",
+    }),
+    outnumbered: (n: string, of: string) => ({
+      title: "Outnumbered",
+      detail:
+        n +
+        " damage after " +
+        of +
+        " opponents came within 250 m. Break line of sight and fall back to teammates.",
+    }),
+    apart: (n: string, of: string) => ({
+      title: "Fought your own battle",
+      detail:
+        "In " +
+        n +
+        " of " +
+        of +
+        " exchanges no teammate hit the same tank. Pick fights they can join.",
+    }),
+    turned: (n: string) => ({
+      title: "Turned toward the fire",
+      detail:
+        "The first shell came from the side. The next " +
+        n +
+        " met your front.",
+    }),
+    alone: (n: string) => ({
+      title: "Fought alone",
+      detail:
+        n +
+        " damage with no teammate within 150 m. Let one catch up before you show yourself.",
+    }),
+    side: (n: string) => ({
+      title: "Side left open",
+      detail:
+        n +
+        " damage on the side after a first hit from there. Turn the front that way or back up.",
+    }),
+    unseen: (n: string) => ({
+      title: "Unseen shooters",
+      detail:
+        n +
+        " damage from tanks nobody had spotted. Get behind cover after the first hit.",
+    }),
+    front: (n: string, of: string) => ({
+      title: "Front to the enemy",
+      detail: n + " of " + of + " shells met the front, your strongest side.",
+    }),
+    hidden: (n: string, of: string) => ({
+      title: "Fired from hiding",
+      detail: n + " of " + of + " damage dealt without being spotted.",
+    }),
+    focus: (n: string, of: string) => ({
+      title: "Focused fire",
+      detail: n + " of " + of + " hits were on targets teammates also hit.",
+    }),
+    trade: (n: string, of: string) => ({
+      title: "Good trade",
+      detail: "Dealt " + n + " damage with a " + of + " health tank.",
+    }),
+    spotting: (n: string) => ({
+      title: "Eyes for the team",
+      detail: "Teammates dealt " + n + " damage to tanks you spotted.",
+    }),
+  },
+  feedback: "Match report",
+  recent: "Recent matches",
+  viewReplay: "View full replay",
+  actionReplay: "Action replay",
+  wholeMatch: "The whole match",
+  close: "Close",
+  justNow: "Just now",
+  times: "×",
+  drove: (tank: string, map: string) => tank + " on " + map,
+  usually: (n: string, tank: string) => "usually " + n + " in " + tank,
+  habit: (n: number, of: number, tank: string) =>
+    (n === 1 ? "Only this time" : "In " + n) +
+    (n === 1 ? " in your last " : " of your last ") +
+    [of, tank, "matches"].join(" "),
+  nothing: "Nothing stood out in this match.",
+  stage: "The moment on the map",
+  ground: "Good and bad ground",
+  goodGround: "We dealt more",
+  badGround: "We took more",
+  evidence: (n: number) => n + (n === 1 ? " match" : " matches"),
+  groundNote: "Where our team dealt or took more damage on this map",
+  // On a tank under the pointer, for what its looks already say.
+  unspotted: "Unspotted",
+  outOfOrder: {
+    ability: "Ability module",
+    bonus: "Crit module",
+    engine: "Engine",
+    fire: "On fire",
+    gun: "Gun module",
+    track: "Tracked",
+    turret: "Turret",
+  },
+  modules: {
+    ability: "Ability",
+    bonus: "Crit",
+    engine: "Engine",
+    fire: "Fire",
+    gun: "Gun",
+    track: "Track",
+    turret: "Turret",
+  },
+  broke: (name: string) => name + " broken",
+  distance: (n: string) => "Hit from " + n + " m",
+  noLoss: "No health lost",
+  unseenNote: "Shell from an enemy the recording does not show",
+  fireNote: "Burning",
+  crashNote: "Collision or fall",
+  unknownNote: "The recording does not show the cause",
+  zoomLevel: "Map zoom",
+  zoomTo: (level: number) => "Zoom " + level + "×",
+  unseen: "Unseen",
+  fire: "Fire",
+  crash: "Crash",
+  destroyed: "Destroyed",
+  damagedBy: "comes from",
+  damaged: "goes to",
+  fullLog: "Every hit",
+  noHits: "No damage taken or dealt",
+  unknownSource: "Unknown",
   zoom: "Follow selected tank",
-  spacing: "Your spacing",
-  isolated: "More than 100 m from any ally",
-  observations: "observed seconds",
-  check: "Watch the first sustained gap",
-  poor: "Too few observations",
-  same: "Even",
-  pool: "Team health",
-  unknownSpacing:
-    "Missing positions are excluded. Distance alone cannot show who could fire.",
-  title: "After Action",
+  title: "Tyr Coach",
+  menu: "Menu",
+  fold: "Show icons only",
+  unfold: "Show the menu",
+  home: "Last match",
+  patterns: "Patterns",
+  noResult: "The recording stopped before the result",
+  anyTank: "Any tank",
+  anyMap: "Any map",
+  tankFilter: "Tank",
+  mapFilter: "Map",
+  noneLike: "No matches with this tank on this map yet.",
+  skip: "Skip to the page",
+  replayOf: "Replay: ",
+  notLoaded: "That match is not loaded here, so this is the last one.",
+  explain: (name: string) => "About " + name,
+  recorded: "Recorded",
+  recordedOf: (n: string, usual?: string) =>
+    n + " recorded" + (usual ? ", usually " + usual : ""),
+  tally: (wins: number, losses: number, open: number) =>
+    [
+      wins + (wins === 1 ? " win" : " wins"),
+      losses + (losses === 1 ? " loss" : " losses"),
+      open && open + " without a result",
+    ]
+      .filter(Boolean)
+      .join(" · "),
+  noOutcome: "No result",
+  early: "Not enough matches yet to say more",
+  // One headline for each graph. It says what the matches show, not why.
+  stories: {
+    trade: {
+      name: "Trade",
+      ahead: (n: number, of: number, open: boolean) =>
+        "You dealt more than you took in " +
+        (open ? "at least " : "") +
+        n +
+        " of " +
+        msg.evidence(of),
+      note: (n: number) =>
+        n
+          ? "Recordings miss some of your hits. The outline adds what the scoreboard counted. " +
+            (n === 1 ? "1 match has" : n + " matches have") +
+            " no scoreboard, so stay until it shows."
+          : "Recordings miss some of your hits. The outline adds what the scoreboard counted.",
+      total: "Scoreboard total",
+      first: "Oldest",
+      last: "Latest",
+    },
+    range: {
+      name: "Range",
+      costly: (taken: string, dealt: string) =>
+        "Close fights cost you: " +
+        taken +
+        " taken and " +
+        dealt +
+        " dealt within 100\u00a0m",
+      strong: (dealt: string, taken: string) =>
+        "You win close fights: " +
+        dealt +
+        " dealt and " +
+        taken +
+        " taken within 100\u00a0m",
+      even: "Close fights are about even for you",
+      band: (from: number, to: number) =>
+        to === Infinity ? from + "+" : from + "–" + to,
+      unit: "Metres",
+      unseen: "Unseen",
+      note: "Damage by distance to the other tank. Unseen: the recording does not show who fired.",
+    },
+    rivals: {
+      name: "Opponents",
+      costly: (tank: string, taken: string, dealt: string) =>
+        tank +
+        " costs you the most: " +
+        taken +
+        " taken and " +
+        dealt +
+        " dealt",
+      even: "No opponent clearly has the better of you",
+      note: "The tanks you traded most damage with, worst trade first. Shells from unseen tanks are missing here.",
+    },
+    fall: {
+      name: "Survival",
+      first: (n: number, of: number) =>
+        "You were one of the first three to fall in " +
+        n +
+        " of " +
+        msg.evidence(of),
+      note: (n: string) =>
+        "Your place in the order your team fell. By chance the first three would hold about " +
+        n +
+        ".",
+      fell: "Fell",
+      place: (n: number) =>
+        n === 8 ? "Last or alive" : n + (["st", "nd", "rd"][n - 1] ?? "th"),
+    },
+    armor: {
+      name: "Armor",
+      front: (front: string, other: string) =>
+        "Your front stopped " +
+        front +
+        " of shells, your sides and rear " +
+        other,
+      none: (n: number) => "Your armor stopped none of " + n + " shells",
+      some: (n: number, of: number) =>
+        "Your armor stopped " + n + " of " + of + " shells",
+      note: "Where shells came from, seen from above with your front up.",
+      only: (tanks: string) =>
+        " Counts only your armored tanks: " + tanks + ".",
+      through: "Did damage",
+      figure: (front: string, other: string) =>
+        "Front " + front + ", sides and rear " + other,
+      facing: "Front",
+      rest: "Sides and rear",
+      count: (n: number, of: number) => n + " of " + of + " stopped",
+    },
+  },
+  drop: "Drop a replay to review it",
+  reading: "Reading the replay…",
+  whoAreYou: "Which player are you?",
   demo: "Demo",
-  open: "Open report",
-  loading: "Opening…",
-  bad: "Could not read the file. Choose a converted Tyr report.",
-  empty: "No matches in this report.",
-  example: "Use demo",
-  local: "Private review",
-  replay: "Match",
-  choose: "Change match",
+  open: "Open replay",
+  bad: "Could not read this file. Choose a finished Tyr replay or a saved report.",
+  victory: "Victory",
+  defeat: "Defeat",
   win: "Win",
   loss: "Loss",
-  unknown: "Result unknown",
   time: "Replay time",
   play: "Play",
   pause: "Pause",
   reset: "Back 10 seconds",
   speed: "Playback speed",
   map: "Replay positions in metres",
-  layers: "Layers",
   routes: "Routes",
-  deaths: "Last positions at death",
-  players: "Players",
-  focus: "Select player",
+  deaths: "Lost tanks",
   you: "You",
-  squad: "Squad",
-  team: "Allies",
   rivals: "Opponents",
-  jump: "Review this exchange",
-  review: "Team exchange",
-  teamHealth: "Team health",
-  lost: "Net health lost",
-  noWindow: "No clear swing in the recorded team health.",
-  fallback: "No reading",
-  distance: "Nearest ally",
-  damage: "Damage dealt",
-  last: "Last recorded position",
-  unseen: "Position unavailable",
-  out: "Tank lost",
-  inferred: "Clan estimate",
-  party: "Party",
-  self: "Solo",
-  missing: "No final scoreboard",
-  close: "Close",
-  start: "Opening",
-  swing: "Biggest swing",
-  available: "Visible in replay",
-  timeline: "Team health over time",
-  show: "Inspect",
-  follow: "Jump to last sighting",
-  clear: "Clear selection",
-  view: "Review",
-  history: "Compare",
-  mapHint: "Position grid · No terrain",
-  note: "Trails break when sightings stop.",
-  noLocation: "No recent position at death",
-  atDeath: "Last seen within 1 second of death",
-  squadHint: "Check the group before comparing.",
-  on: "On",
-  off: "Off",
-  noData: "Unavailable",
-  adjust: "Edit squad",
-  added: "Include in squad",
-  removed: "Remove from squad",
-  manual: "Edited group",
-  count: "Tanks lost",
-  question: "Who could return fire together?",
-  held: "What helped us hold here?",
-  period: "First exchange",
-  early: "1:00 – 1:30",
-  diff: "Extra health lost",
-  both: "Compare the same interval across games.",
   yourTeam: "Our team",
-  theirs: "Opposition",
-  fewer: "less",
-  more: "more",
-  there: "than the opposition",
-  choice: "Pick a replay",
-  noAccess: "No movement samples",
-  controls: "Playback",
-  focusHint: "Select a tank for detail.",
-  legend: "Map key",
   meters: "m",
-  marker: "×",
   separator: " · ",
   dash: "—",
-  filename: "Review.tyr.json",
-  full: "Whole match",
-  overview: "Overview",
-  filter: "Same map",
-  all: "All maps",
-  heal: "Net change includes healing.",
-  select: "Choose",
-  roster: "Roster",
   startOver: "Restart",
-  gap: "Health gap",
-  duration: "Duration",
-  matchList: "Match list",
-  after: "After",
-  before: "Before",
   next: "Forward 10 seconds",
-  openingNote: "First recorded minute may include setup.",
-  squadOnly: "Squad only",
-  pending: "Partial scoreboard",
-  private: "Local file only",
-  back: "Back",
-  compare: "Compare openings",
-  noReading: "No team health for this interval.",
-  alt: "Players and positions",
-  teamSize: "Squad size",
-  guide: "Time to review",
-  health: "Health",
-  mobile: "Actions",
 };
 export function clock(t: number) {
   return Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
 }
+// The recording computer's own clock, so this holds in the same time zone.
+export function when(
+  m: { played?: string; durationS: number },
+  now = new Date(),
+) {
+  if (!m.played) return;
+  const start = new Date(m.played);
+  const ago = (now.getTime() - start.getTime()) / 1000 - m.durationS;
+  if (ago > -60 && ago < 600) return msg.justNow;
+  const today = start.toDateString() === now.toDateString();
+  return new Intl.DateTimeFormat("en-GB", {
+    ...(today ? {} : { day: "numeric", month: "short" }),
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(start);
+}
 export const count = (n: number) =>
   new Intl.NumberFormat("en").format(Math.round(n));
+export const share = (n: number) =>
+  new Intl.NumberFormat("en", { style: "percent" }).format(n);
+export const signed = (n: number) =>
+  new Intl.NumberFormat("en", { signDisplay: "exceptZero" })
+    .format(Math.round(n))
+    .replace("-", msg.minus);
 export const mapName = (s: string) =>
   s
     .split("/")

@@ -13,73 +13,19 @@ body {
   outline: var(--ring) solid var(--primary);
   outline-offset: var(--tight);
 }
-.app {
-  margin: auto;
-  max-width: var(--content);
-  padding: var(--group) var(--page) var(--page);
-}
-.bar,
-.toolbar,
-.row,
-.legend,
-.brand,
-.foot,
-.comparison {
+.row {
   display: flex;
   align-items: center;
   gap: var(--control);
   justify-content: space-between;
 }
-header.bar {
-  border-bottom: var(--hair) solid var(--line);
-  padding-bottom: var(--group);
-}
-.brand {
-  margin: 0;
-  font-size: var(--body);
-  font-weight: var(--bold);
-  margin-right: auto;
-}
-.brand svg,
-.squad {
+.you {
   color: var(--primary);
 }
 small,
-.small,
-.foot {
+.small {
   color: var(--muted);
   font-size: var(--caption);
-}
-.toolbar {
-  padding: var(--group) 0;
-}
-.toolbar select {
-  font-size: var(--body);
-  background: var(--canvas);
-  padding-left: 0;
-}
-.layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--sidebar);
-  gap: var(--group);
-  align-items: start;
-}
-.stage,
-.stack {
-  border: var(--hair) solid var(--guide);
-  border-radius: var(--frame);
-  overflow: hidden;
-  background: var(--panel);
-}
-.stage {
-  background: var(--surface);
-}
-.stage .bar {
-  padding: var(--control) var(--group);
-}
-.legend {
-  font-size: var(--caption);
-  gap: var(--group);
 }
 .friendly {
   color: var(--friendly);
@@ -87,30 +33,176 @@ small,
 .opponent {
   color: var(--opponent);
 }
-.plot {
-  display: block;
-  width: 100%;
-  height: clamp(var(--narrow), 44vh, var(--plot));
-}
-.plot g[transform] {
-  cursor: pointer;
-}
-.plot g[transform]:hover {
-  filter: brightness(1.35);
-}
-.tag,
 .slot {
   font-family: var(--mono);
   font-weight: var(--bold);
   font-size: var(--micro);
   fill: var(--ink);
 }
-.tag {
+.plot .tag {
+  pointer-events: none;
+}
+.unit {
+  cursor: pointer;
+  transition: opacity var(--quick);
+}
+.dimmed {
+  opacity: 0.12;
+}
+.unit:hover {
+  filter: brightness(1.25);
+}
+.plate,
+.combat {
+  pointer-events: none;
+}
+.tag,
+.owner,
+.popup {
+  font-size: var(--heading);
+  font-weight: var(--bold);
   fill: var(--text);
-  font-size: var(--body);
   stroke: var(--canvas);
   stroke-width: var(--control);
+  stroke-linejoin: round;
   paint-order: stroke;
+}
+.owner {
+  font-size: var(--body);
+  font-weight: var(--normal);
+}
+.back {
+  color: var(--canvas);
+}
+/* Damage numbers. On opponents by who dealt it, on our team by who took it. */
+.popup {
+  fill: currentColor;
+}
+.scored {
+  color: var(--primary);
+}
+.mateScored {
+  color: var(--friendly);
+}
+.mateHurt {
+  color: var(--amber);
+}
+.hurt {
+  color: var(--harm);
+}
+.crit svg {
+  fill: currentColor;
+  stroke: var(--canvas);
+}
+.team {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tight);
+  min-width: 0;
+}
+.team h2 {
+  font-size: var(--body);
+}
+.portrait,
+.lost {
+  display: flex;
+}
+.unseen {
+  display: flex;
+  opacity: 0.55;
+}
+.lost {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+.icon {
+  width: var(--touch);
+  height: var(--section);
+  object-fit: contain;
+  flex: none;
+}
+.who {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.who b,
+.who small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.who small {
+  color: var(--muted);
+  font-weight: var(--normal);
+}
+.hp {
+  color: var(--text);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.life {
+  display: block;
+  width: 100%;
+  height: var(--tight);
+}
+.hits {
+  padding: var(--control) 0;
+  color: var(--text);
+}
+.flow {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--control);
+}
+.payload {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--tight);
+}
+.cause {
+  display: flex;
+  align-items: center;
+  gap: var(--tight);
+}
+.cause svg {
+  flex: none;
+}
+.broken {
+  display: flex;
+  color: var(--highlight);
+}
+.ahead .flow {
+  color: var(--text);
+  opacity: 0.5;
+}
+.ahead .broken {
+  color: inherit;
+}
+.ahead .portrait {
+  filter: grayscale(1);
+}
+.next {
+  border-top: var(--ring) solid var(--primary);
+}
+.now {
+  background: var(--raised);
+}
+.pannable {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.chart {
+  width: 100%;
+  height: var(--chart);
+  display: block;
+  pointer-events: none;
 }
 .measure {
   font-size: var(--caption);
@@ -120,26 +212,6 @@ small,
 .foot {
   padding: var(--control) var(--group);
   font-size: var(--micro);
-}
-.details,
-.stack,
-.metric {
-  display: flex;
-  flex-direction: column;
-  gap: var(--group);
-}
-.stack {
-  padding: var(--section);
-  font-size: var(--caption);
-}
-.metric {
-  gap: var(--control);
-}
-.metric svg {
-  width: 100%;
-}
-.metric b {
-  font-size: var(--body);
 }
 .window {
   color: var(--highlight);
@@ -151,132 +223,597 @@ h2 {
   line-height: var(--dense);
   margin: 0;
 }
-.playback {
-  padding: var(--group) var(--section);
-  border-top: var(--hair) solid var(--guide);
-  background: var(--panel);
-  font-size: var(--caption);
-}
-.playback .row {
-  justify-content: center;
-}
-.playback strong {
-  margin-right: auto;
-}
-.chart {
-  margin-top: var(--control);
-  width: 100%;
-  height: var(--chart);
-  display: block;
-}
-.band {
-  fill: var(--highlight);
-  opacity: 0.14;
-}
 .mono {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
 }
-.comparison {
-  border-top: var(--hair) solid var(--line);
-  padding-top: var(--control);
-}
-@media (max-width: 940px) {
-  .app {
-    padding: var(--control);
-  }
-  .layout {
-    grid-template-columns: 100%;
-  }
-  .details {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-  }
-  .plot {
-    height: auto;
-  }
-}
-@media (max-width: 600px) {
-  .details {
-    display: flex;
-    align-items: stretch;
-  }
-  .foot span {
-    display: none;
-  }
-  .legend {
-    gap: var(--control);
-    font-size: var(--micro);
-  }
-  .toolbar {
-    flex-wrap: wrap;
-    padding: var(--control) 0;
-  }
-  .toolbar select {
-    width: 100%;
-  }
-  .toolbar .row {
-    width: 100%;
-  }
-  .playback,
-  .stack {
-    padding: var(--group);
-  }
-  .playback .row,
-  .comparison {
-    font-size: var(--micro);
-    gap: var(--tight);
-    flex-wrap: wrap;
-  }
-  .stage .bar {
-    padding: var(--tight) var(--control);
-  }
-  .playback {
-    padding: var(--control);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .app * {
+  .app.app * {
     transition: none;
   }
 }
-@media (max-width: 600px) {
-  .bar small {
-    font-size: var(--micro);
-  }
-  .brand {
-    font-size: var(--caption);
-  }
+.app {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 100dvh;
 }
-@media (max-width: 400px) {
-  header.bar {
-    flex-wrap: wrap;
-  }
-}
-.spark {
+.page {
+  position: relative;
   flex: 1;
-  max-width: 45%;
-  height: var(--group);
+  min-width: 0;
 }
-.comparison b {
-  min-width: 16%;
-  text-align: right;
+.contents {
+  display: contents;
 }
-@media (min-width: 800px) {
-  .comparison button {
-    width: 32%;
-    justify-content: start;
+/* The first stop of the tab key. Out of sight until it has the focus. */
+.skip {
+  position: fixed;
+  top: var(--control);
+  left: var(--control);
+  z-index: 3;
+  transform: translateY(-200%);
+}
+.skip:focus-within {
+  transform: none;
+}
+.alert {
+  margin: 0;
+  padding: var(--group) var(--section);
+  color: var(--harm);
+}
+.name {
+  position: absolute;
+  width: var(--hair);
+  height: var(--hair);
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* A column of icons. With text it takes more room, or lies over the page. */
+.menu {
+  flex: none;
+  width: var(--dock);
+}
+.beside,
+.unfolded {
+  width: var(--roster);
+}
+.items {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 100dvh;
+  padding: var(--control);
+  display: flex;
+  flex-direction: column;
+  gap: var(--tight);
+  background: var(--panel);
+}
+.above {
+  box-shadow: var(--float);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  color: var(--primary);
+}
+.title {
+  display: flex;
+  align-items: center;
+  min-height: var(--page);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--caption);
+}
+/* Covers the page while a file is held over it or being read. */
+.drop {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-content: center;
+  background: var(--veil);
+  font-size: var(--heading);
+  font-weight: var(--bold);
+}
+.notes {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--tight);
+}
+.notes[data-edge="left"] {
+  align-items: start;
+}
+.notes[data-edge="right"] {
+  align-items: end;
+}
+.notes span {
+  display: flex;
+  align-items: center;
+  gap: var(--tight);
+  height: var(--section);
+  padding: 0 var(--control);
+  background: var(--veil);
+  color: var(--highlight);
+  font-size: var(--caption);
+  font-weight: var(--bold);
+}
+/* The square map takes the full height. Team lists share what is left. */
+.layout {
+  display: grid;
+  height: 100dvh;
+  grid-template-columns:
+    minmax(0, 1fr)
+    min(100dvh - var(--dock), 100vw - var(--dock) - 2 * var(--roster))
+    minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) var(--dock);
+}
+.ours,
+.rivals {
+  min-width: 0;
+  max-width: var(--menu);
+  width: 100%;
+  overflow-y: auto;
+  padding: 0 var(--control);
+  display: flex;
+  flex-direction: column;
+}
+.ours {
+  justify-self: end;
+}
+.map {
+  position: relative;
+  align-self: center;
+  aspect-ratio: 1;
+  background: var(--surface);
+}
+.plot {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.zoom,
+.ground,
+.legend {
+  position: absolute;
+  background: var(--veil);
+}
+.zoom {
+  top: var(--control);
+  right: var(--control);
+  display: flex;
+  align-items: center;
+}
+.zoom > svg {
+  margin-left: var(--control);
+  color: var(--muted);
+}
+.ground {
+  top: var(--control);
+  left: var(--control);
+}
+.ground {
+  max-width: 72%;
+}
+.key {
+  display: flex;
+  gap: var(--control);
+  margin: 0;
+  padding: 0 var(--control) var(--tight);
+  font-size: var(--micro);
+  color: var(--muted);
+}
+.gain {
+  color: var(--gain);
+}
+.harm {
+  color: var(--harm);
+}
+.legend {
+  right: var(--control);
+  bottom: var(--control);
+  margin: 0;
+  max-width: 60%;
+  padding: var(--control);
+  font-size: var(--micro);
+}
+.plain {
+  filter: grayscale(0.85) brightness(0.6);
+}
+/* Half a row shows at the edge, and the bar stays visible: there is more. */
+.scroll {
+  position: relative;
+  max-height: var(--log);
+  overflow-y: scroll;
+}
+.scroll::-webkit-scrollbar {
+  width: var(--control);
+}
+.scroll::-webkit-scrollbar-thumb {
+  background: var(--guide);
+}
+.stretch {
+  display: flex;
+  align-items: center;
+  gap: var(--tight);
+  margin: 0;
+  color: var(--highlight);
+  font-family: var(--mono);
+  font-size: var(--micro);
+  line-height: var(--readable);
+}
+.spotted,
+.unspotted {
+  border-left: var(--ring) solid transparent;
+  padding-left: var(--tight);
+}
+.spotted {
+  border-color: var(--highlight);
+  margin: var(--tight) 0;
+}
+.summary {
+  display: grid;
+  gap: var(--control);
+  padding-bottom: var(--control);
+  color: var(--text);
+}
+.totals {
+  display: flex;
+  align-items: center;
+  gap: var(--control);
+}
+.totals dl {
+  flex: 1;
+  margin: 0;
+  font-size: var(--caption);
+}
+.totals dl div {
+  display: flex;
+  gap: var(--tight);
+  justify-content: space-between;
+}
+.totals dt {
+  color: var(--muted);
+}
+.totals dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-weight: var(--bold);
+}
+.part {
+  padding-left: var(--control);
+}
+.hull {
+  width: var(--hull);
+  flex: none;
+  fill: none;
+}
+.rim {
+  stroke: var(--guide);
+}
+.tank {
+  fill: var(--text);
+}
+.pierced {
+  stroke: var(--highlight);
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+.stopped {
+  stroke: var(--muted);
+  stroke-width: var(--ring);
+}
+.keep,
+.change {
+  border-left: var(--ring) solid var(--gain);
+  padding-left: var(--control);
+}
+.change {
+  border-color: var(--highlight);
+}
+.keep svg {
+  color: var(--gain);
+}
+.change svg {
+  color: var(--highlight);
+}
+.advice h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--control);
+  margin: 0;
+  font-size: var(--caption);
+}
+.advice h3 button {
+  margin-left: auto;
+}
+.advice p {
+  margin: 0;
+  font-size: var(--caption);
+  line-height: var(--readable);
+  color: var(--muted);
+}
+/* The main page. One match, and the moments that made it. */
+.home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(
+      var(--plot),
+      50%,
+      100dvh - 2 * var(--dock)
+    );
+  gap: var(--section) var(--page);
+  align-items: start;
+  max-width: var(--content);
+  margin: 0 auto;
+  padding: var(--section);
+}
+.lesson,
+.tips {
+  display: grid;
+  gap: var(--group);
+}
+.tips {
+  gap: var(--control);
+}
+/* A small Discord panel still holds two long tips without scrolling. */
+@media (max-height: 640px) {
+  .home {
+    padding-block: var(--group);
+  }
+  .lesson {
+    gap: var(--control);
+  }
+}
+.lesson .advice {
+  position: relative;
+  padding: var(--control) var(--group);
+  background: var(--panel);
+}
+.large {
+  width: var(--portrait);
+  flex: none;
+}
+.lesson h3 button {
+  margin-left: 0;
+}
+.lesson h3 {
+  font-size: var(--heading);
+  line-height: var(--dense);
+}
+.lesson p {
+  font-size: var(--body);
+  padding-top: var(--tight);
+}
+.lesson .advice:has(button):hover,
+.lesson .chosenTip {
+  background: var(--raised);
+}
+/* A tip leads to its moment on the map beside it. */
+.lesson .advice:has(.more) {
+  padding-right: var(--page);
+}
+.more {
+  position: absolute;
+  top: 50%;
+  right: var(--control);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.lesson .advice .more {
+  color: var(--muted);
+}
+.lesson .chosenTip .more,
+.lesson .advice:hover .more {
+  color: var(--text);
+}
+/* What the small map shows, and the way to the whole match. */
+.preview {
+  position: relative;
+}
+.billing {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: var(--control);
+  padding: var(--control);
+  pointer-events: none;
+}
+.billing a {
+  pointer-events: auto;
+}
+.billing p {
+  display: grid;
+  margin: 0;
+  padding: var(--tight) var(--control);
+  line-height: var(--dense);
+  background: var(--veil);
+}
+.billing strong {
+  font-family: var(--mono);
+  font-size: var(--micro);
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+}
+.billing span {
+  color: var(--muted);
+  font-size: var(--caption);
+}
+/* A tip in a list of matches stays in the background. */
+.aside {
+  display: flex;
+  align-items: center;
+  gap: var(--tight);
+  color: var(--muted);
+  font-size: var(--caption);
+  font-weight: var(--normal);
+}
+.stage {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  background: var(--surface);
+  cursor: pointer;
+}
+.paused {
+  pointer-events: none;
+}
+.paused circle {
+  fill: var(--veil);
+}
+.paused path {
+  fill: var(--text);
+}
+.controls {
+  display: flex;
+  align-items: center;
+  gap: var(--control);
+  margin-top: var(--control);
+  padding: 0 var(--control);
+  border: var(--hair) solid var(--line);
+  background: var(--panel);
+}
+.moments {
+  flex: 1;
+  min-width: 0;
+  height: var(--touch);
+}
+.moments g {
+  cursor: pointer;
+}
+.rail {
+  fill: var(--guide);
+}
+.gainArea {
+  fill: var(--gain);
+}
+.leadArea {
+  fill: var(--highlight);
+}
+.other .gainArea,
+.other .leadArea {
+  opacity: 0.45;
+}
+.other:hover .gainArea,
+.other:hover .leadArea {
+  opacity: 0.8;
+}
+.playhead {
+  fill: var(--text);
+  pointer-events: none;
+}
+.habit {
+  display: flex;
+  align-items: center;
+  gap: var(--control);
+  padding-top: var(--control);
+}
+.habit svg {
+  height: var(--inset);
+}
+.yes {
+  fill: var(--highlight);
+}
+.no {
+  fill: var(--line);
+}
+.lead {
+  color: var(--highlight);
+}
+.playback {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--group);
+  padding: 0 var(--control);
+  border-top: var(--hair) solid var(--guide);
+  background: var(--panel);
+  font-size: var(--caption);
+  white-space: nowrap;
+}
+.group {
+  display: flex;
+}
+/* Squarer windows put both teams beside the map. */
+@media (max-aspect-ratio: 3/2) {
+  .layout {
+    grid-template-columns:
+      min(100dvh - var(--dock), 100vw - var(--dock) - var(--roster))
+      minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) var(--dock);
+  }
+  .map {
+    grid-column: 1;
+    grid-row: 1 / 3;
+  }
+  .ours,
+  .rivals {
+    grid-column: 2;
+    justify-self: start;
+  }
+  /* The open tank gets most of the shared column. */
+  .layout:has(.ours .hits) {
+    grid-template-rows: minmax(0, 3fr) minmax(0, 1fr) var(--dock);
+  }
+  .layout:has(.rivals .hits) {
+    grid-template-rows: minmax(0, 1fr) minmax(0, 3fr) var(--dock);
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .layout {
+    height: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto;
+  }
+  .map {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .playback {
+    grid-row: 2;
+    flex-wrap: wrap;
+    padding: var(--control);
+  }
+  .ours,
+  .rivals {
+    grid-column: auto;
+    overflow: visible;
   }
 }
 @media (max-width: 600px) {
-  .spark {
+  .app {
+    display: block;
+  }
+  .menu,
+  .items {
+    width: 100%;
+    height: auto;
+  }
+  .items {
+    position: static;
+    flex-direction: row;
+  }
+  .items span {
     display: none;
   }
-  .stage .bar {
-    flex-wrap: wrap;
+  .home {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .stage .bar .row {
-    gap: 0;
+  .team .icon {
+    display: none;
   }
+}
+/* Drawn behind everything. It must stay dark enough for text on top. */
+.scenery {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }

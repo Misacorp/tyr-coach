@@ -1,0 +1,36 @@
+export type Route =
+  | { page: "match"; match?: number }
+  | { page: "replay"; match?: number; at?: number }
+  | { page: "patterns"; tank?: string; map?: string };
+
+/** The address of a page. It lives behind the #, so it also works offline. */
+export function hrefOf(route: Route) {
+  if (route.page === "patterns") {
+    const query = new URLSearchParams();
+    if (route.tank) query.set("tank", route.tank);
+    if (route.map) query.set("map", route.map);
+    return "#/patterns" + (query.size ? "?" + query : "");
+  }
+  const match = route.match === undefined ? "" : "match/" + route.match;
+  if (route.page === "match") return "#/" + match;
+  const at = route.at ? "?t=" + Math.floor(route.at) : "";
+  return "#/" + (match && match + "/") + "replay" + at;
+}
+
+/** The page behind an address. Anything unknown leads to the last match. */
+export function routeOf(hash: string): Route {
+  const [path, search] = hash.replace(/^#\/?/, "").split("?");
+  const query = new URLSearchParams(search);
+  if (path === "patterns")
+    return {
+      page: "patterns",
+      tank: query.get("tank") ?? undefined,
+      map: query.get("map") ?? undefined,
+    };
+  const found = /^(?:match\/(\d{1,9})(?:\/|$))?(replay)?$/.exec(path);
+  if (!found) return { page: "match" };
+  const match = found[1] === undefined ? undefined : Number(found[1]);
+  if (!found[2]) return { page: "match", match };
+  const at = Number(query.get("t"));
+  return { page: "replay", match, at: at > 0 ? at : undefined };
+}

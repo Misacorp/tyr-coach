@@ -1,0 +1,122 @@
+/* The last match: its result, two lessons, the trade and the replay. */
+.result {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: var(--section);
+  padding: var(--group);
+  border: var(--hair) solid var(--line);
+  background: var(--panel);
+}
+.result > * {
+  position: relative;
+}
+/* The picture fades out before the words. The bands of the result tint it. */
+.result .banner {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 55%;
+  height: 100%;
+  object-fit: cover;
+  mask-image: linear-gradient(to right, transparent 30%, currentColor);
+}
+.result .bands {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+.won {
+  color: var(--gain);
+}
+.lost {
+  color: var(--harm);
+}
+.result h2 {
+  color: var(--text);
+}
+.result .verdict {
+  display: flex;
+  align-items: center;
+  gap: var(--control);
+  margin: 0;
+  font-size: var(--figure);
+  font-weight: var(--bold);
+  letter-spacing: var(--tracking);
+  line-height: var(--dense);
+  text-transform: uppercase;
+}
+.duel {
+  display: grid;
+  gap: var(--control);
+  padding: var(--group);
+  border: var(--hair) solid var(--line);
+  background: var(--panel);
+}
+.duel dl {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+}
+.duel dl div:last-child {
+  text-align: right;
+}
+.duel dt {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--micro);
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+}
+.duel dd {
+  margin: 0;
+}
+.duel dd small {
+  display: block;
+}
+.duel b {
+  font-size: var(--figure);
+  line-height: var(--dense);
+}
+.duel svg {
+  width: 100%;
+  height: var(--section);
+}
+.dealt {
+  fill: var(--friendly);
+}
+.taken {
+  fill: var(--ember);
+}
+.even {
+  fill: var(--canvas);
+}
+.wide {
+  display: grid;
+}
+/* Each group arrives a little after the one before it. */
+.group {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--enter) ease,
+    transform var(--enter) ease;
+}
+.group:nth-child(2) {
+  transition-delay: var(--second);
+}
+.group:nth-child(3) {
+  transition-delay: var(--third);
+}
+.group:nth-child(4) {
+  transition-delay: var(--fourth);
+}
+@starting-style {
+  .group {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}

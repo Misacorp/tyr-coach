@@ -5,6 +5,7 @@ export default defineConfig({
     baseURL: "http://127.0.0.1:5189",
     channel: process.platform === "darwin" ? "chrome" : undefined,
     reducedMotion: "reduce",
+    actionTimeout: 5000,
   },
   webServer: {
     command:
@@ -12,5 +13,7 @@ export default defineConfig({
     url: "http://127.0.0.1:5189",
     reuseExistingServer: false,
   },
-  workers: 1,
+  // Every test has its own page and only reads the built files.
+  fullyParallel: true,
+  workers: 3,
 });

@@ -8,8 +8,19 @@ import styles from "./ui.module.css";
 type Props = {
   children: ReactNode;
   label?: string;
+  tip?: string;
   action: () => void;
-  variant?: "primary" | "quiet" | "regular";
+  variant?:
+    | "primary"
+    | "quiet"
+    | "regular"
+    | "row"
+    | "dense"
+    | "small"
+    | "cover"
+    | "nav"
+    | "column"
+    | "brand";
   pressed?: boolean;
   disabled?: boolean;
 };
@@ -17,6 +28,7 @@ type Props = {
 export function Button({
   children,
   label,
+  tip = label,
   action,
   variant = "regular",
   pressed,
@@ -33,10 +45,10 @@ export function Button({
       {children}
     </Primitive>
   );
-  return label ? (
+  return tip ? (
     <TooltipTrigger delay={350}>
       {button}
-      <Tooltip className={styles.tip}>{label}</Tooltip>
+      <Tooltip className={styles.tip}>{tip}</Tooltip>
     </TooltipTrigger>
   ) : (
     button

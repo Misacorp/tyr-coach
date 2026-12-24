@@ -1,0 +1,37 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { hrefOf, routeOf, type Route } from "../src/routes.ts";
+
+test("every page survives its own address", () => {
+  const pages: Route[] = [
+    { page: "match", match: undefined },
+    { page: "match", match: 0 },
+    { page: "match", match: 12 },
+    { page: "replay", match: 12, at: 141 },
+    { page: "replay", match: 12, at: undefined },
+    { page: "replay", match: undefined, at: 5 },
+    { page: "patterns", tank: undefined, map: undefined },
+    { page: "patterns", tank: "Helio", map: "Wind Valley & more" },
+  ];
+  for (const page of pages) assert.deepEqual(routeOf(hrefOf(page)), page);
+  assert.equal(hrefOf({ page: "match" }), "#/");
+});
+test("an unknown address leads to the last match", () => {
+  for (const hash of [
+    "",
+    "#",
+    "#/",
+    "#/x",
+    "#/match/",
+    "#/match/a",
+    "#/match/1/x",
+  ])
+    assert.deepEqual(
+      { match: undefined, ...routeOf(hash) },
+      { page: "match", match: undefined },
+      hash,
+    );
+  const replay = routeOf("#/match/3/replay?t=-4");
+  assert.deepEqual(replay, { page: "replay", match: 3, at: undefined });
+  assert.deepEqual(routeOf("#/match/3/replay?t=x"), replay);
+});

@@ -1,7 +1,11 @@
-import type { Match } from "./analysis.ts";
+import { moduleNames, type Match } from "./analysis.ts";
 
+import { isTank } from "./tanks.ts";
 export type Report = Match & {
+  roster?: Record<string, { name: string; tank: string | null }>;
   number: number;
+  // The clock of the recording computer when the match began. No time zone.
+  played?: string;
   scoreboard: "missing" | "present" | "partial";
   outcome: "win" | "loss" | null;
   squadSuggestion: {
@@ -54,6 +58,15 @@ function location(x: unknown, y: unknown) {
   return bounded(x, 100000, -100000) && bounded(y, 100000, -100000);
 }
 
+const angle = (x: unknown) => bounded(x, 180, -180);
+const moment = (value: unknown) =>
+  typeof value === "string" &&
+  /^20\d\d-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(value) &&
+  !Number.isNaN(Date.parse(value));
+// Impacts and shots are logged separately, so allow a small overlap.
+const launched = (fired: unknown, t: unknown) =>
+  bounded(fired, (t as number) + 1);
+
 function series(
   value: unknown,
   keys: string,
@@ -71,15 +84,26 @@ function series(
   }
 }
 
-function validateMatch(m: unknown): asserts m is Report {
+function validateMatch(
+  m: unknown,
+  privateRoster: boolean,
+): asserts m is Report {
   fields(
     m,
-    "version number build map durationS scoreboard outcome squadSuggestion players deaths teamHealth",
+    "version number build map durationS scoreboard outcome squadSuggestion players deaths teamHealth" +
+      (privateRoster ? " roster" : "") +
+      // A date can identify a match, so only the private bundle may hold one.
+      (privateRoster && Object.hasOwn(Object(m), "played") ? " played" : "") +
+      (Object.hasOwn(Object(m), "hits") ? " health hits" : "") +
+      (Object.hasOwn(Object(m), "spotted") ? " spotted" : "") +
+      (Object.hasOwn(Object(m), "modules") ? " modules" : "") +
+      (Object.hasOwn(Object(m), "blocked") ? " blocked" : ""),
   );
   check(
     m.version === 1 && natural(m.number) && natural(m.build) && mapLabel(m.map),
   );
   check(bounded(m.durationS, 3600, 0.001));
+  check(m.played === undefined || moment(m.played));
   check(
     m.scoreboard === "missing" ||
       m.scoreboard === "partial" ||
@@ -90,7 +114,18 @@ function validateMatch(m: unknown): asserts m is Report {
   const roster = new Map<unknown, number>();
   list(m.players, 16, 2);
   for (const player of m.players) {
-    fields(player, "id team tank damage positions");
+    fields(
+      player,
+      "id team tank damage positions" +
+        (Object.hasOwn(Object(player), "blocked") ? " blocked assist" : "") +
+        (Object.hasOwn(Object(player), "headings") ? " headings" : ""),
+    );
+    for (const total of [player.blocked, player.assist])
+      check(
+        total === undefined ||
+          total === null ||
+          (natural(total) && m.scoreboard !== "missing"),
+      );
     check(
       player.id === "p" + (roster.size + 1) &&
         (player.team === 0 || player.team === 1),
@@ -109,6 +144,23 @@ function validateMatch(m: unknown): asserts m is Report {
     series(player.positions, "t x y", 10000, m.durationS, (p) =>
       check(location(p.x, p.y)),
     );
+    if (player.headings !== undefined)
+      series(player.headings, "t hull gun", 10000, m.durationS, (h) =>
+        check(angle(h.hull) && angle(h.gun)),
+      );
+  }
+  if (privateRoster) {
+    fields(m.roster, [...roster.keys()].join(" "));
+    for (const entry of Object.values(m.roster)) {
+      fields(entry, "name tank");
+      check(
+        typeof entry.name === "string" &&
+          entry.name.trim().length > 0 &&
+          entry.name.length <= 128 &&
+          !/[\p{Cc}\p{Bidi_Control}]/u.test(entry.name),
+      );
+      check(entry.tank === null || isTank(entry.tank));
+    }
   }
   const teams = new Set(roster.values());
   check(teams.size === 2);
@@ -140,6 +192,91 @@ function validateMatch(m: unknown): asserts m is Report {
     );
     final.set(h.team, h.hp);
   });
+  if (m.hits !== undefined) {
+    series(m.health, "t player hp", 10000, m.durationS, (h) =>
+      check(roster.has(h.player) && bounded(h.hp, 100000)),
+    );
+    list(m.hits, 10000);
+    const sourced = m.hits.some((h) => Object.hasOwn(Object(h), "source"));
+    const aimed = m.hits.some((h) => Object.hasOwn(Object(h), "side"));
+    const keys =
+      "t victim amount shooter x y" +
+      (sourced ? " source" : "") +
+      (aimed ? " fired heading side" : "");
+    series(m.hits, keys, 10000, m.durationS, (h) => {
+      check(roster.has(h.victim) && natural(h.amount) && h.amount > 0);
+      check(
+        h.shooter === null
+          ? h.x === null && h.y === null
+          : roster.has(h.shooter) &&
+              roster.get(h.shooter) !== roster.get(h.victim) &&
+              location(h.x, h.y),
+      );
+      if (sourced)
+        check(
+          h.source === "shell" ||
+            ((h.source === "ram" || h.source === "glom") &&
+              h.shooter !== null) ||
+            (h.shooter === null &&
+              (h.source === null ||
+                h.source === "fire" ||
+                h.source === "crash")),
+        );
+      if (aimed) {
+        // A ram has no launch, and the launch of a Glom charge can be unseen.
+        check(
+          h.shooter === null || h.source === "ram"
+            ? h.fired === null
+            : (h.source === "glom" && h.fired === null) ||
+                launched(h.fired, h.t),
+        );
+        check(h.heading === null ? h.side === null : angle(h.heading));
+        check(h.side === null || angle(h.side));
+      }
+    });
+  }
+  if (m.blocked !== undefined)
+    series(
+      m.blocked,
+      "t victim shooter x y fired heading side",
+      10000,
+      m.durationS,
+      (b) => {
+        check(roster.has(b.victim) && angle(b.heading));
+        check(b.side === null || angle(b.side));
+        check(
+          b.shooter === null
+            ? b.x === null && b.y === null && b.fired === null
+            : roster.has(b.shooter) &&
+                roster.get(b.shooter) !== roster.get(b.victim) &&
+                location(b.x, b.y) &&
+                launched(b.fired, b.t),
+        );
+      },
+    );
+  if (m.spotted !== undefined)
+    series(m.spotted, "t player seen", 10000, m.durationS, (s) =>
+      check(
+        roster.has(s.player) &&
+          (s.seen === null || typeof s.seen === "boolean"),
+      ),
+    );
+  if (m.modules !== undefined) {
+    const known: readonly unknown[] = moduleNames;
+    const keys = "t end player module shooter x y";
+    series(m.modules, keys, 10000, m.durationS, (b) =>
+      check(
+        roster.has(b.player) &&
+          known.includes(b.module) &&
+          bounded(b.end, m.durationS as number, b.t as number) &&
+          (b.shooter === null
+            ? b.x === null && b.y === null
+            : roster.has(b.shooter) &&
+              roster.get(b.shooter) !== roster.get(b.player) &&
+              location(b.x, b.y)),
+      ),
+    );
+  }
   if (m.outcome !== null) {
     const hostTeam = roster.get(squad.host)!;
     check(m.scoreboard === "present" && final.size === 2);
@@ -160,12 +297,12 @@ export function parseReports(text: string): Report[] {
     throw new Error("INVALID_REPORT");
   }
   fields(bundle, "version matches");
-  check(bundle.version === 1);
+  check(bundle.version === 1 || bundle.version === 2);
   list(bundle.matches, 50, 1);
   const matches: Report[] = [];
   const numbers = new Set<number>();
   for (const match of bundle.matches) {
-    validateMatch(match);
+    validateMatch(match, bundle.version === 2);
     check(!numbers.has(match.number));
     numbers.add(match.number);
     matches.push(match);

@@ -4,9 +4,17 @@ A private post-match review tool for friends. Pick one decision worth discussing
 
 ## What runs today
 
-The React board opens a fictional match by default. Choose **Open report** to read a local Review.tyr.json produced by the [batch converter](docs/replays.md). Select a tank or use the roster picker to inspect it. Squad edits last until reload or the next import. The opening comparison uses replay seconds 60–90. Time spent over 100 metres from every living ally excludes seconds without fresh positions for all living allies. No terrain, cover or sight lines are inferred. Times include any recorded setup.
+The main page is **Last match**: how your newest match ended, at most one thing to try and one to repeat, and the damage you dealt against the damage you took, next to what is usual for you in that tank. The damage you dealt comes from the scoreboard when the recording reached it, because recordings miss some hits. When the recording stopped before the scoreboard, the result is unknown and the page says so. Beside them a small map plays the moment behind the chosen tip in a loop, at double speed. Choose the other tip, or its window on the timeline, to watch that one. Click the map or press space to pause. From five matches in the same tank on, the page also shows how often the thing to try came up before. Only earlier matches in the same tank count. **View full replay** opens the full replay at that moment. The logo and **Last match** lead back to the newest match. The menu also holds **Recent matches**, **Patterns** and **Open replay** on every page. It folds to icons and remembers that. Over the replay it always starts folded and opens on top, so the map keeps its size.
 
-For a portable single file, run `npm run private -- /absolute/path/to/Review.tyr.json`. This writes After Action.html next to the report without overwriting existing files. It contains match data and should stay private. It opens offline without a server. Real recordings and derived files never belong under the project root. Discord and Cloudflare are still planned.
+Drag a finished `.replay` file into the window, or several at once. A worker inside the browser reads it, so nothing is uploaded and no Python is needed. The first time it asks which player you are. Added matches stay until the page closes. New matches can also arrive from a Windows PC on their own. See [uploading replays](docs/uploader.md).
+
+**Patterns** looks at all loaded matches, for any tank or map. Five graphs each answer one question: what your matches cost and bring, at which range you lose, which opponents beat you, how early you fall and which side of your tank holds. The answer stands above its graph, once there are enough matches. Point at the icon beside a name for what the graph counts, and at a match for its numbers. Press a match to open it. [How they count](docs/replays.md#patterns).
+
+Every page has an address behind the `#`: `#/` for the last match, `#/match/3`, `#/match/3/replay?t=141` and `#/patterns?tank=Helio&map=Ravine`. Back and forward return to the filter, the scroll position and the replay time that were left, and links open in new tabs. A dropped replay is gone after a reload, so its address then leads to the last match and says so.
+
+It shows a fictional match by default. **Open replay** also takes a report made by the [batch converter](docs/replays.md). Or let the [watcher](docs/replays.md#feedback-on-every-new-match) do everything. In the replay, the square map takes the full window height, with the teams beside it and one playback bar below. It is built for a small desktop window such as a Discord panel. Narrower windows put both teams on one side. Shells and damage numbers appear as they happen. A faded tank is not spotted. A grey tank with a cross is destroyed. The bright part of an outline is the health left. Click a tank on the map or in a list to see its exchanges around the playhead. This tank is on the left and the other one on the right. The arrow points at the tank that was hit. Hover for names, distance and time. Exchanges below the green line are still to come. Click an exchange to jump to it and see only its two tanks, its shell and its angle. Click it again, press Escape or press anywhere else to see everything again. When the playhead is already there, pointing at the row is enough. Yellow icons are broken modules, in the lists and beside the tank on the map until they are repaired. A yellow rail marks the exchanges while the tank was spotted, with start and end time. A crossed eye marks a shot that kept the tank hidden, a yellow eye the shot that gave it away, a shield a blocked shell. A match opens on your own tank with a short summary: the angle of every shell, the totals, and at most one thing to repeat and one to try, each with the moment to watch. The list under it holds every exchange and every spotted period, and follows the playhead. A hammer marks a ram, a bomb a Glom charge. Point at a tank on the map to read its name and, in words, that it is unspotted or which module is broken. A shell that cost no health says Blocked, or names the module it broke. Space plays and pauses, whatever has the focus. Zoom the map to 2× or 4×, then drag it or follow the selected tank. **Good and bad ground** is one switch. It colors where our team dealt or took more damage in every loaded match on this map. Click empty map to clear the selection. Drag anywhere on the timeline to scrub.
+
+For a portable single file, run `npm run private -- /absolute/path/to/Review.tyr.json`. This writes Tyr Coach.html next to the report without overwriting existing files. It contains match data and should stay private. It opens offline without a server. Real recordings and derived files never belong under the project root. Discord and Cloudflare are still planned.
 
 Use Node 24.12+, npm, Python 3.10+ and Gitleaks. Follow [security setup](SECURITY.md) for a new clone. Run `npm ci --ignore-scripts`, `npm run verify`, then `npm run dev`. Use `npm run generate` after token or shared API changes. The [catalog](docs/catalog.md) and [role reference](docs/tokens.md) are generated.
 
@@ -15,6 +23,18 @@ Run `npm run browser` after building. macOS uses installed Chrome. On Linux inst
 ## Product choices
 
 [Scope.gg](https://scope.gg/guides/cs2-stats-match-analysis/) ties an event timeline to a 2D replay. [WOTInspector](https://wotinspector.com/en/mods/heatmaps/) separates map layers by the question a player asks. [Tyr Tools](https://tyr.tools/) describes the limits of reconstructing individual matches from leaderboard movements. Use completed matches and let each observation lead back to its moment.
+
+Owner feedback, 23 December 2026:
+
+- Every element must answer a question a player has while reviewing. Remove it otherwise.
+- The tank matters more than the player's name. Show it first.
+- Prefer sight lines to distance. Distance is a stand-in until lines of fire can be measured.
+- Never fill gaps in a recording with a guess, even a labelled one.
+- Revisit chases of weak opponents when about 50 recordings are available. See docs/replays.md.
+- Start with few controls. Add a switch only when players ask for it.
+- Do not blame the last tanks of a losing team.
+- Square corners, contour lines, five graphs with one story each, and more choices since: [design direction](docs/design.md).
+- Leave squads out until every squad in a match can be shown reliably. Party data exists only in recordings with a final scoreboard.
 
 | Direction | First question | Tradeoff |
 | --- | --- | --- |
@@ -26,13 +46,15 @@ The [approved frontend plan](docs/frontend-plan.md) supersedes the three design 
 
 ## Delivery plan
 
+Next up: collect proven lines of fire across matches as the first sight-line evidence, then use them in place of the 200 m rule. The private Discord room (step 4) follows.
+
 | Step | Work and completion check |
 | --- | --- |
 | 1. Local foundation, implemented | Git hooks, read-only GitHub checks, offline adapter, synthetic rule tests and three previews. Hosted checks await a remote. |
 | 2. Agree on the review flow | The owner approved the plan. Desktop, panel and mobile layouts are covered by browser tests. Review the first board with the owner. |
 | 3. Connect the local pipeline | The batch converter, validated local import and file picker are in place. Add per-file decoder resource isolation before accepting untrusted recordings. On the first personal replays check at least three deaths, two spawn points and the scoreboard against playback. Reject partial data per feature. Record build and decoder revision. Fix incompatibilities when observed. |
 | 4. Build the private room | Use synthetic reports first. Implement the [Discord and Cloudflare design](docs/platform.md). Test two accounts, duplicate uploads, disputed claims, leaving, deletion and a second isolated room. |
-| 5. Add evidence across matches | Enable death and exposure layers per calibrated map. Add long-term opt-in player history, anonymous aggregates for both teams and rule review. Only ship damage layers with validated sources. |
+| 5. Add evidence across matches | Map pictures and per-hit damage are in place. Enable death and exposure layers per calibrated map. Add long-term opt-in player history, anonymous aggregates for both teams and rule review. Only ship damage layers with validated sources. |
 | 6. Release to friends | Private GitHub repository, main protections, hosted verification, deployment from one approved main revision, health check and rollback drill. One production target. Invite testers only after access and retention tests pass. |
 
 Workstreams remain separate for replay correctness, coaching and interface design, platform identity, and release security. Each change gets a second review against its acceptance cases. Keep an individual commit small enough to revert.
@@ -41,7 +63,7 @@ Workstreams remain separate for replay correctness, coaching and interface desig
 
 | As a… | I want to… | I know it works when… |
 | --- | --- | --- |
-| Host | Drop one completed replay locally | I can inspect the sanitized report, share once and retry without adding a duplicate. Raw files stay on my computer. |
+| Host | Drop one completed replay locally | I can inspect the sanitized report, share once and retry without adding a duplicate. Raw files stay on my computer, or go only where I set the uploader to send them. |
 | Friend | Join from Discord and confirm my slot | My private report opens for my tank. Ambiguous choices need confirmation, and I can unlink. |
 | Player | Revisit a decision | A click rewinds to the lead-up and shows only known evidence, a timestamp and one possible next move. |
 | Squad member | Follow the host or explore alone | I can jump to the same moment without moving everyone else's playhead. |
@@ -60,7 +82,7 @@ Keep three kinds of evidence separate.
 2. **Before this match.** Count distinct prior matches with reliable coverage of a location and time window. Match map revision, mode, spawn side and phase. Account for differing visibility. The prototype requires 20 known observations. Example wording for hypothetical data is “Opponents used this bush in 7 of 24 comparable openings. Check the approach before crossing.” Suppress estimates with biased or unknown coverage. Calibrate thresholds on later held-out matches.
 3. **Afterwards.** Show outcomes separately. Never let a hidden enemy, a later death or a future match change a decision judgment. Apply the same rules to every recorded player from their team's perspective where coverage allows. Keep opponents as per-match aliases. Avoid persistent dossiers.
 
-For recurrence, start with five or more eligible games, three or more hits and at least half the opportunities. Count a match once. Show the denominator. The proposed importer must supply a verified group-scoped deduplication key and reliable match time before history can run. The current adapter has neither. Track version and evidence with each result. A repeated event is a review candidate until context supports a recommendation.
+For recurrence, start with five or more eligible games, three or more hits and at least half the opportunities. Count a match once. Show the denominator. Private exports carry the match time, and the watcher uses it to count a match once. A shared room still needs a verified group-scoped key. Track version and evidence with each result. A repeated event is a review candidate until context supports a recommendation.
 
 For maps, store world coordinates in metres and calibrate orientation, origin and scale against independent landmarks per revision. Begin on a neutral grid. Count deaths with known positions in fixed cells. Divide by observed tank-minutes in the same cells before comparing risk. Avoid interpolating across missing spans, teleports or deaths. Keep smoothing visual only. Show sample size and suppress thin cells. Sum measured health decreases separately from healing. Require reliable actor attribution for outgoing damage. Never place scoreboard totals at death points. See [decoder constraints](docs/replays.md).
 

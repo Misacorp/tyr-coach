@@ -1,16 +1,45 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { example } from "../src/example";
-for (const width of [1280, 720, 390]) {
+import { match } from "../tests/recording";
+// The main page comes first. Most tests are about the replay behind it.
+async function replay(page: Page) {
+  await page.goto("/");
+  await page.getByRole("link", { name: "View full replay" }).first().click();
+  // It opens at the moment of the tip. The tests start at the beginning.
+  await page.getByRole("button", { name: "Restart" }).click();
+  await page.mouse.move(0, 0);
+}
+const clean = async (page: Page, part = "html") => {
+  const axe = new AxeBuilder({ page }).include(part);
+  const issues = (await axe.analyze()).violations;
+  expect(issues.map((x) => [x.id, x.nodes.map((n) => n.target)])).toEqual([]);
+};
+const sizes = [
+  [1280, 720],
+  [1024, 600],
+  [390, 844],
+];
+for (const [width, height] of sizes) {
   test("Board " + width, async ({ page }) => {
-    await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
-    await page.goto("/");
+    await page.setViewportSize({ width, height });
+    await replay(page);
     const slider = page.getByRole("slider");
     await expect(slider).toBeVisible();
-    await expect(page.getByText("Net health lost")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Our team" })).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(width);
+    // Beside the bar, the map gets all the height a desktop panel has.
+    const plot = (await page
+      .getByRole("img", { name: "Replay positions in metres" })
+      .boundingBox())!;
+    if (width > height) {
+      expect(plot.height).toBe(height - 56);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollHeight),
+      ).toBe(height);
+    } else expect(plot.width).toBe(width);
     await page.screenshot({
       path: "test-results/board-" + width + ".png",
       fullPage: true,
@@ -20,8 +49,7 @@ for (const width of [1280, 720, 390]) {
         fullPage: true,
         animations: "disabled",
       });
-    const issues = (await new AxeBuilder({ page }).analyze()).violations;
-    expect(issues.map((x) => [x.id, x.nodes.map((n) => n.target)])).toEqual([]);
+    await clean(page);
     const zoom = page.getByRole("button", { name: "Follow selected tank" });
     await zoom.click();
     await expect(zoom).toHaveAttribute("aria-pressed", "true");
@@ -31,38 +59,660 @@ for (const width of [1280, 720, 390]) {
     await expect(page.getByRole("button", { name: "Restart" })).toBeDisabled();
     await slider.press("ArrowRight");
     await expect(slider).toHaveValue("1");
-    await page.getByLabel("Select player").selectOption("p2");
-    await page.getByRole("button", { name: "Remove from squad" }).click();
-    await expect(page.getByText("Edited group")).toBeVisible();
     await page.getByRole("button", { name: "Play", exact: true }).click();
     await page.getByRole("button", { name: "Pause" }).click();
-    await page.getByRole("button", { name: "Compare" }).click();
-    await page.getByRole("button", { name: "Your spacing" }).click();
-    await expect(page.getByText(/Missing positions/)).toBeVisible();
-    await page.getByRole("button", { name: /Northbank/ }).click();
-    await expect(page.getByText("1:00 – 1:30")).toBeVisible();
   });
 }
-test("errors and recovery", async ({ page }) => {
-  await page.goto("/");
-  const input = page.locator("input[type=file]");
-  for (const [text, pattern] of [
-    ["", /No matches/],
-    ["{}", /Could not read/],
-  ] as const) {
-    await input.setInputFiles({
-      name: "invalid.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(text),
+test("select, deselect, scrub and inspect hits", async ({ page }) => {
+  await replay(page);
+  const map = page.getByRole("img", { name: "Replay positions in metres" });
+  const slider = page.getByRole("slider");
+  // Drag from the top of the chart, away from the handle.
+  const box = (await slider
+    .locator("xpath=ancestor::*[@role='group']")
+    .boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.25, box.y + 6);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.5, box.y + 6, { steps: 4 });
+  await page.mouse.up();
+  expect(Math.abs(Number(await slider.inputValue()) - 117)).toBeLessThan(4);
+
+  const enemy = page.locator('[data-player="p15"]');
+  await enemy.hover();
+  await expect(map.getByText("Ikarus", { exact: true })).toBeVisible();
+  await expect(map.getByText("Leaf", { exact: true })).toBeVisible();
+  await enemy.click();
+  const row = page.getByRole("button", { name: /Ikarus.*Leaf/ });
+  await expect(row).toHaveAttribute("aria-pressed", "true");
+  // One hit row jumps to its exact time and names both tanks on the map.
+  await page
+    .getByRole("button", { name: /comes from/ })
+    .first()
+    .click();
+  await expect(slider).toHaveValue("162");
+  await expect(map.getByText("Parallax", { exact: true })).toBeVisible();
+  await clean(page);
+  // The first press on the empty map ends the focus on that hit, the next one
+  // lets go of the tank.
+  await map.click({ position: { x: 12, y: 200 } });
+  await expect(row).toHaveAttribute("aria-pressed", "true");
+  await map.click({ position: { x: 12, y: 200 } });
+  await expect(row).toHaveAttribute("aria-pressed", "false");
+});
+test("the hit list holds everything and follows the playhead", async ({
+  page,
+}) => {
+  await replay(page);
+  // Your own tank is open from the start, with its summary.
+  await expect(
+    page.getByRole("region", { name: "Match summary" }),
+  ).toBeVisible();
+  const log = page.getByRole("group", { name: "Every hit" });
+  const place = () => log.evaluate((box) => box.scrollTop);
+  await expect(log).toBeVisible();
+  expect(await place()).toBe(0);
+  const slider = page.getByRole("slider");
+  await slider.press("End");
+  await expect(slider).toHaveValue("234");
+  const [height, all] = await log.evaluate((box) => [
+    box.clientHeight,
+    box.scrollHeight,
+  ]);
+  expect(all).toBeGreaterThan(height);
+  await expect.poll(place).toBeGreaterThan(0);
+  // A row in view stays where it is when it is chosen.
+  await slider.press("Home");
+  await expect.poll(place).toBe(0);
+  await log.getByRole("button").nth(1).click();
+  await expect(slider).not.toHaveValue("0");
+  expect(await place()).toBe(0);
+  await clean(page);
+});
+test("good and bad ground is one switch over the replay", async ({ page }) => {
+  await replay(page);
+  const map = page.getByRole("img", { name: "Replay positions in metres" });
+  const colors = map.locator("[data-ground]");
+  const tanks = map.locator("[data-player]");
+  const before = await tanks.count();
+  const button = page.getByRole("button", { name: "Good and bad ground" });
+  await expect(colors).toHaveCount(0);
+  await button.click();
+  await expect(colors).toBeVisible();
+  await expect(page.getByText("1 match")).toBeVisible();
+  await expect(tanks).toHaveCount(before);
+  await clean(page);
+  await button.click();
+  await expect(colors).toHaveCount(0);
+});
+const season = () => {
+  const other = structuredClone(dated(4, "2026-01-04T10:00:00", "Newport"));
+  other.roster!.p1.tank = "Maul";
+  return [
+    {
+      ...dated(1, "2026-01-01T10:00:00", "Newport"),
+      outcome: "win",
+      teamHealth: example.teamHealth.map((h) => ({ ...h, team: 1 - h.team })),
+    },
+    dated(2, "2026-01-02T10:00:00", "Oldham"),
+    { ...dated(3, "2026-01-03T10:00:00", "Oldham"), outcome: null },
+    other,
+  ];
+};
+test("patterns answers five questions and filters by tank and map", async ({
+  page,
+}) => {
+  await load(page, season());
+  await page.getByRole("link", { name: "Patterns" }).click();
+  const view = page.getByRole("region", { name: "Patterns" });
+  await expect(view.getByRole("heading", { level: 3 })).toHaveCount(5);
+  await expect(
+    view.getByRole("img", { name: /^1 win · 2 losses · 1 without/ }),
+  ).toBeVisible();
+  await expect(view.getByText(/^You dealt more than you took/)).toBeVisible();
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+    await clean(page);
+    await page.screenshot({
+      path: "test-results/patterns-" + width + ".png",
+      fullPage: true,
     });
-    await expect(page.getByRole("alert")).toHaveText(pattern);
   }
-  const long = { ...example, map: "Northbank".repeat(10) };
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const bars = view.getByRole("link", { name: /Dealt/ });
+  // The explanation waits behind its icon, for a pointer and for a press.
+  const why = page.getByRole("tooltip");
+  await view.getByRole("button", { name: "About Range" }).hover();
+  await expect(why).toContainText("Damage by distance");
+  await page.keyboard.press("Escape");
+  await expect(why).toHaveCount(0);
+  await view.getByRole("button", { name: "About Armor" }).click();
+  await expect(why).toContainText("Where shells came from");
+  await bars.first().hover();
+  await expect(why).toContainText("Ranger on Newport");
+  await expect(why.getByRole("definition").last()).toHaveText(/\d/);
+  await page.mouse.move(0, 0);
+  await expect(bars).toHaveCount(4);
+  await view.getByLabel("Map").selectOption("Oldham");
+  await expect(bars).toHaveCount(2);
+  await view.getByLabel("Tank").selectOption("Maul");
+  await expect(view.getByText(/No matches with this tank/)).toBeVisible();
+  await view.getByLabel("Tank").selectOption("");
+  // One bar is one match, and leads to it.
+  await bars.first().click();
+  await expect(
+    page.getByRole("heading", { name: "Ranger on Oldham", level: 2 }),
+  ).toBeVisible();
+  await expect(page.getByText("Defeat")).toBeVisible();
+});
+test("back returns to what was left, with its filter, place and time", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await load(page, season());
+  const title = page.getByRole("heading", { level: 1 });
+  await expect(title).toHaveText("Maul on Newport");
+  await page.getByRole("link", { name: "Patterns" }).click();
+  await expect(page).toHaveTitle("Patterns · Tyr Coach");
+  // Whoever cannot see the page hears where they are.
+  await expect(title).toBeFocused();
+  await expect(page.getByRole("link", { name: "Patterns" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await page.getByLabel("Map").selectOption("Oldham");
+  await expect(page).toHaveURL(/#\/patterns\?map=Oldham$/);
+  await page.evaluate(() => scrollTo(0, 300));
+  await page.getByRole("link", { name: /Dealt/ }).last().click();
+  await expect(title).toHaveText("Ranger on Oldham");
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await page.getByRole("link", { name: "View full replay" }).first().click();
+  const slider = page.getByRole("slider");
+  const start = Number(await slider.inputValue());
+  await page.getByRole("button", { name: "Forward 10 seconds" }).click();
+  await page.getByRole("link", { name: "Match report" }).click();
+  await expect(title).toHaveText("Ranger on Oldham");
+  await page.goBack();
+  await expect(slider).toHaveValue(String(start + 10));
+  await page.goBack();
+  await page.goBack();
+  // The filter was one page, so one step back leaves it.
+  await expect(page.getByLabel("Map")).toHaveValue("Oldham");
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(300);
+  await page.goBack();
+  await expect(title).toHaveText("Maul on Newport");
+  await page.goForward();
+  await expect(page.getByLabel("Map")).toHaveValue("Oldham");
+});
+test("an address opens its page, and says when a match is missing", async ({
+  page,
+}) => {
+  await page.goto("/#/patterns?map=Northbank");
+  await expect(page.getByLabel("Map")).toHaveValue("Northbank");
+  await page.goto("/#/match/" + example.number + "/replay?t=100");
+  await expect(page.getByRole("slider")).toHaveValue("100");
+  await page.goto("/#/match/987");
+  await expect(page.getByText(/That match is not loaded/)).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "View full replay" }).first(),
+  ).toBeVisible();
+  await page.goto("/#/nonsense");
+  await expect(
+    page.getByRole("link", { name: "View full replay" }).first(),
+  ).toBeVisible();
+  // The first tab stop skips the menu.
+  await page.reload();
+  await expect(
+    page.getByRole("link", { name: "View full replay" }).first(),
+  ).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("button", { name: "Skip to the page" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+});
+test("the logo leads back to the last match", async ({ page }) => {
+  await load(page, [
+    dated(1, "2026-01-03T10:00:00", "Newport"),
+    dated(2, "2026-01-01T10:00:00", "Oldham"),
+  ]);
+  await page.getByRole("button", { name: "Recent matches" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("link", { name: /Oldham/ })
+    .click();
+  const title = page.getByRole("heading", { level: 2 });
+  await expect(title).toHaveText("Ranger on Oldham");
+  await page.getByRole("link", { name: "Tyr Coach" }).click();
+  await expect(title).toHaveText("Ranger on Newport");
+});
+test("zoom levels, dragging and following", async ({ page }) => {
+  await replay(page);
+  const map = page.getByRole("img", { name: "Replay positions in metres" });
+  const tank = map.locator('[data-player="p15"]');
+  const place = () => tank.getAttribute("transform");
+  const start = await place();
+  await page.getByRole("button", { name: "2×" }).click();
+  const zoomed = await place();
+  expect(zoomed).not.toBe(start);
+  const box = (await map.boundingBox())!;
+  const x = box.x + 40,
+    y = box.y + box.height - 40;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 60, y - 60, { steps: 3 });
+  await page.mouse.up();
+  expect(await place()).not.toBe(zoomed);
+  await page.getByRole("button", { name: "1×" }).first().click();
+  expect(await place()).toBe(start);
+});
+test("errors and recovery", async ({ page }) => {
+  await replay(page);
+  const input = page.locator("input[type=file]");
+  for (const name of ["empty.json", "broken.json", "broken.replay"]) {
+    await input.setInputFiles({
+      name,
+      mimeType: "application/octet-stream",
+      buffer: Buffer.from(name === "empty.json" ? "" : "{}"),
+    });
+    await expect(page.getByRole("status")).toHaveCount(0);
+    await expect(page.getByRole("alert")).toHaveText(/Could not read/);
+    // What was open stays open.
+    await expect(page.getByRole("slider")).toBeVisible();
+    await page.reload();
+    await replay(page);
+  }
+  const { roster: _, ...anonymous } = example;
+  const long = { ...anonymous, map: "Northbank".repeat(10) };
   await input.setInputFiles({
     name: "review.json",
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify({ version: 1, matches: [long] })),
   });
-  await expect(page.getByText("Private review")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /Northbank/, level: 2 }),
+  ).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
+});
+test("a summary finding opens its moment", async ({ page }) => {
+  await replay(page);
+  const summary = page.getByRole("region", { name: "Match summary" });
+  await expect(summary.getByRole("img", { name: /shells/ })).toBeVisible();
+  await summary.getByRole("button").first().click();
+  await expect(page.getByRole("slider")).not.toHaveValue("0");
+  await clean(page);
+});
+test("one chosen hit stands out until something else is pressed", async ({
+  page,
+}) => {
+  await replay(page);
+  const map = page.getByRole("img", { name: "Replay positions in metres" });
+  const log = page.getByRole("group", { name: "Every hit" });
+  const strong = () =>
+    map
+      .locator("[data-player]")
+      .evaluateAll(
+        (all) => all.filter((x) => getComputedStyle(x).opacity === "1").length,
+      );
+  const everyone = await strong();
+  expect(everyone).toBeGreaterThan(10);
+  const hit = log.getByRole("button").first();
+  // Pointing at a row does nothing while the playhead is elsewhere.
+  await hit.hover();
+  expect(await strong()).toBe(everyone);
+  await hit.click();
+  await expect.poll(strong).toBe(2);
+  await expect(hit).toHaveAttribute("aria-pressed", "true");
+  await clean(page);
+  // A second press lets go, although the pointer is still there.
+  await hit.click();
+  await expect.poll(strong).toBeGreaterThan(2);
+  // Now the playhead is there, so pointing is enough.
+  await page.mouse.move(600, 300);
+  await hit.hover();
+  await expect.poll(strong).toBe(2);
+  await page.mouse.move(600, 300);
+  await expect.poll(strong).toBeGreaterThan(2);
+  const undo = [
+    () => page.keyboard.press("Escape"),
+    () => map.click({ position: { x: 12, y: 200 } }),
+    () => page.getByRole("button", { name: "Lost tanks" }).click(),
+    () => page.getByRole("button", { name: "Play", exact: true }).click(),
+  ];
+  for (const act of undo) {
+    await hit.click();
+    await expect.poll(strong).toBe(2);
+    await act();
+    await page.mouse.move(600, 300);
+    await expect.poll(strong).toBeGreaterThan(2);
+  }
+});
+const dated = (number: number, played: string, map: string) => ({
+  ...example,
+  number,
+  played,
+  map,
+});
+async function load(page: Page, matches: object[]) {
+  await page.goto("/");
+  await page.locator("input[type=file]").setInputFiles({
+    name: "review.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ version: 2, matches })),
+  });
+}
+test("the main page leads with the newest match", async ({ page }) => {
+  await load(page, [
+    dated(1, "2026-01-03T10:00:00", "Newport"),
+    dated(2, "2026-01-01T10:00:00", "Oldham"),
+    dated(3, "2026-01-02T10:00:00", "Midway"),
+  ]);
+  const top = page.getByRole("region", { name: "Match report" });
+  const title = top.getByRole("heading", { level: 2 });
+  await expect(title).toHaveText("Ranger on Newport");
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+    // A desktop panel holds the whole page without scrolling.
+    if (width > height)
+      expect(
+        await page.evaluate(() => document.documentElement.scrollHeight),
+      ).toBe(height);
+    await clean(page);
+    await page.screenshot({
+      path: "test-results/home-" + width + ".png",
+      fullPage: true,
+    });
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.getByRole("button", { name: "Recent matches" }).click();
+  const drawer = page.getByRole("dialog", { name: "Recent matches" });
+  await expect(drawer.getByRole("link", { name: /day|Jan/ })).toHaveCount(3);
+  // The page behind an open drawer is hidden on purpose.
+  await clean(page, "[role=dialog]");
+  await drawer.getByRole("link", { name: /Oldham/ }).click();
+  await expect(drawer).toHaveCount(0);
+  await expect(title).toHaveText("Ranger on Oldham");
+  // On the replay the same drawer leads to the next replay.
+  await top.getByRole("link", { name: "View full replay" }).first().click();
+  await expect(page.getByRole("slider")).not.toHaveValue("0");
+  await page.getByRole("button", { name: "Recent matches" }).click();
+  await drawer.getByRole("link", { name: /Midway/ }).click();
+  await expect(page.getByRole("slider")).toBeVisible();
+  await expect(page.getByText("Replay: Ranger on Midway")).toBeVisible();
+  // The last match is always the newest one.
+  await page.getByRole("link", { name: "Last match" }).click();
+  await expect(title).toHaveText("Ranger on Newport");
+});
+test("a tip plays its own moment in a loop", async ({ page }) => {
+  // A second player gives this match a tip to try as well as one to keep.
+  const m = structuredClone(dated(1, "2026-01-03T10:00:00", "Newport"));
+  m.hits = m.hits!.concat(
+    [60, 62, 64].map((t) => ({
+      ...m.hits![0],
+      t,
+      victim: "p1",
+      shooter: null,
+      x: null,
+      y: null,
+      fired: null,
+      source: "shell" as const,
+      amount: 200,
+    })),
+  );
+  m.hits.sort((a, b) => a.t - b.t);
+  await load(page, [m]);
+  const top = page.getByRole("region", { name: "Match report" });
+  const time = top.getByText(/^\d:\d\d$/);
+  const [first, second] = [
+    top.getByRole("button", { name: "Unseen shooters" }),
+    top.getByRole("button", { name: "Fired from hiding" }),
+  ];
+  await expect(first).toHaveAttribute("aria-pressed", "true");
+  await expect(time).toHaveText("0:58");
+  // Reduced motion waits for the player. Space, the button and the map all play.
+  const pause = top.getByRole("button", { name: "Pause" });
+  const play = top.getByRole("button", { name: "Play", exact: true });
+  await play.click();
+  await expect(time).not.toHaveText("0:58");
+  await second.focus();
+  await page.keyboard.press("Space");
+  await expect(play).toBeVisible();
+  // Space did not press the focused tip.
+  await expect(second).toHaveAttribute("aria-pressed", "false");
+  await second.click();
+  await expect(second).toHaveAttribute("aria-pressed", "true");
+  await expect(time).toHaveText("2:04");
+  await top.locator('[data-scene="0"]').click();
+  await expect(first).toHaveAttribute("aria-pressed", "true");
+  await expect(pause).toBeVisible();
+  await top.getByRole("img", { name: "The moment on the map" }).click();
+  await expect(play).toBeVisible();
+  // Four times as fast, 14 seconds pass in 3.5, then the loop starts over.
+  await top.getByRole("button", { name: "Playback speed 2×" }).click();
+  await play.click();
+  await expect(time).toHaveText("1:09", { timeout: 4000 });
+  await expect(time).toHaveText("0:58", { timeout: 4000 });
+  await top.getByRole("button", { name: "Playback speed 4×" }).click();
+  await expect(
+    top.getByRole("button", { name: "Playback speed 1×" }),
+  ).toBeVisible();
+});
+test("space plays and pauses the replay whatever has the focus", async ({
+  page,
+}) => {
+  await replay(page);
+  const routes = page.getByRole("button", { name: "Routes" });
+  const pause = page.getByRole("button", { name: "Pause" });
+  for (const place of [
+    routes,
+    page.getByRole("slider"),
+    page.locator("body"),
+  ]) {
+    await place.focus();
+    await page.keyboard.press("Space");
+    await expect(pause).toBeVisible();
+    await page.keyboard.press("Space");
+    await expect(pause).toHaveCount(0);
+  }
+  await expect(routes).toHaveAttribute("aria-pressed", "false");
+});
+test("pointing at a tank says what its looks mean", async ({ page }) => {
+  await replay(page);
+  const map = page.getByRole("img", { name: "Replay positions in metres" });
+  await expect(map.getByText("Unspotted")).toHaveCount(0);
+  await map.locator('[data-player="p5"]').hover();
+  await expect(map.getByText("Unspotted")).toBeVisible();
+  // p13 takes a hit at 0:58 that breaks its track for six seconds.
+  const slider = page.getByRole("slider");
+  await slider.press("Home");
+  for (let i = 0; i < 6; i++)
+    await page.getByRole("button", { name: "Forward 10 seconds" }).click();
+  // Its left edge, since a neighbour covers the rest.
+  await map
+    .locator('[data-player="p13"] > g > circle')
+    .first()
+    .hover({ position: { x: 2, y: 24 } });
+  await expect(map.getByText("Tracked")).toBeVisible();
+  await clean(page);
+});
+test("a file can be dropped anywhere", async ({ page }) => {
+  await page.goto("/");
+  const text = JSON.stringify({
+    version: 2,
+    matches: [{ ...example, map: "Oldham" }],
+  });
+  const data = await page.evaluateHandle((text) => {
+    const data = new DataTransfer();
+    data.items.add(new File([text], "review.json"));
+    return data;
+  }, text);
+  await page.dispatchEvent("body", "dragenter", { dataTransfer: data });
+  await expect(page.getByRole("status")).toHaveText(
+    "Drop a replay to review it",
+  );
+  await page.dispatchEvent("body", "drop", { dataTransfer: data });
+  await expect(page.getByRole("status")).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Ranger on Oldham", level: 2 }),
+  ).toBeVisible();
+});
+test("a replay is read in the browser", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("input[type=file]").setInputFiles({
+    name: "TyrReplay1.replay",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from(match()),
+  });
+  // Nobody is known yet, so it asks once.
+  const who = page.getByRole("dialog", { name: "Which player are you?" });
+  await expect(who).toBeVisible();
+  await clean(page, "[role=dialog]");
+  await who.getByRole("button", { name: "Bea", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: / on /, level: 2 }),
+  ).toBeVisible();
+  await expect(page.getByText(/2 Jan/)).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+test("the menu folds to icons and stays that way", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  const menu = page.getByRole("navigation", { name: "Menu" });
+  const label = menu.getByText("Patterns");
+  await expect(label).toBeVisible();
+  await menu.getByRole("button", { name: "Show icons only" }).click();
+  await expect(label).toHaveCount(0);
+  await page.reload();
+  await expect(menu.getByRole("link", { name: "Patterns" })).toBeVisible();
+  await expect(label).toHaveCount(0);
+  await clean(page);
+  // Over the map it opens on top and leaves the map its size.
+  await page.getByRole("link", { name: "View full replay" }).first().click();
+  const map = page.getByRole("img", { name: "Replay positions in metres" });
+  const before = await map.boundingBox();
+  await menu.getByRole("button", { name: "Show the menu" }).click();
+  await expect(label).toBeVisible();
+  expect(await map.boundingBox()).toEqual(before);
+  await clean(page);
+  await map.click({ position: { x: 300, y: 300 } });
+  await expect(label).toHaveCount(0);
+});
+test("a match shows the picture of its map, and does without for a new map", async ({
+  page,
+}) => {
+  await load(page, [
+    dated(1, "2026-01-01T10:00:00", "WindValley"),
+    dated(2, "2026-01-02T10:00:00", "Brandnew"),
+  ]);
+  await page.getByRole("button", { name: "Recent matches" }).click();
+  const drawer = page.getByRole("dialog");
+  const picture = drawer
+    .getByRole("link", { name: /Wind Valley/ })
+    .locator("img[src*=banners]");
+  await expect(picture).toHaveAttribute("src", /windvalley\.webp$/);
+  await expect
+    .poll(() => picture.evaluate((i: HTMLImageElement) => i.naturalWidth))
+    .toBe(640);
+  await expect(
+    drawer.getByRole("link", { name: /Brandnew/ }).locator("img[src*=banners]"),
+  ).toHaveCount(0);
+});
+test("the report shows its map, and tips lead to their moment", async ({
+  page,
+}) => {
+  await load(page, [dated(1, "2026-01-01T10:00:00", "WindValley")]);
+  const top = page.getByRole("region", { name: "Match report" });
+  const loaded = (name: string) =>
+    expect
+      .poll(() =>
+        page
+          .locator("img[src*=" + name + "]")
+          .first()
+          .evaluate((i: HTMLImageElement) => i.naturalWidth),
+      )
+      .toBeGreaterThan(100);
+  await loaded("banners");
+  await loaded("tanks");
+  await expect(top.locator("image[href*='maps/windvalley']")).toHaveCount(1);
+  await expect(top.getByText("Action replay")).toBeVisible();
+  // One below the lesson and one on the map, both to the same moment.
+  const ways = top.getByRole("link", { name: "View full replay" });
+  await expect(ways).toHaveCount(2);
+  const [below, above] = await ways.evaluateAll((all) =>
+    all.map((x) => x.getAttribute("href")),
+  );
+  expect(below).toBe(above);
+  const tip = top.getByRole("button", { name: "Fired from hiding" });
+  await expect(top.getByText("Fired from hiding")).toHaveCount(2);
+  const card = tip.locator("xpath=ancestor::div[1]");
+  await expect(card.locator("svg").last()).toBeVisible();
+});
+test("tanks turn on the map, and numbers show who dealt and who took", async ({
+  page,
+}) => {
+  const m = structuredClone(dated(1, "2026-01-01T10:00:00", "WindValley"));
+  const [shot] = m.hits!;
+  const p1 = m.players[0];
+  p1.headings = [{ t: 0, hull: 30, gun: 75 }];
+  const hit = (victim: string, shooter: string, amount: number) => ({
+    ...shot,
+    t: 20,
+    fired: 19.5,
+    x: 0,
+    y: 0,
+    victim,
+    shooter,
+    amount,
+  });
+  m.hits = [
+    hit("p9", "p1", 111),
+    hit("p10", "p2", 122),
+    hit("p3", "p11", 133),
+    hit("p1", "p12", 144),
+  ];
+  m.modules = [
+    {
+      t: 20,
+      end: 21,
+      player: "p1",
+      module: "bonus",
+      shooter: "p12",
+      x: 0,
+      y: 0,
+    },
+  ];
+  await load(page, [m]);
+  await page.goto("/#/match/1/replay?t=20.2");
+  const map = page.getByRole("img", { name: "Replay positions in metres" });
+  const parts = map.locator("[data-player=p1] image");
+  await expect(parts).toHaveCount(2);
+  await expect(parts.first()).toHaveAttribute("transform", "rotate(30)");
+  await expect(parts.last()).toHaveAttribute("transform", /rotate\(45 /);
+  const number = (n: number) => map.locator("text", { hasText: "−" + n });
+  const colors = await Promise.all(
+    [111, 122, 133, 144].map((n) =>
+      number(n).evaluate((x) => getComputedStyle(x).fill),
+    ),
+  );
+  expect(new Set(colors).size).toBe(4);
+  // Only the hit on the crit module has a symbol in front.
+  await expect(number(144).locator("xpath=../*")).toHaveCount(2);
+  await expect(number(111).locator("xpath=../*")).toHaveCount(1);
+});
+test("the scoreboard's damage leads, next to what was recorded", async ({
+  page,
+}) => {
+  const m = dated(1, "2026-01-01T10:00:00", "Newport");
+  const me = m.players.find((p) => p.id === m.squadSuggestion.host)!;
+  me.damage = 4321;
+  await load(page, [m]);
+  const top = page.getByRole("region", { name: "Match report" });
+  await expect(top.getByText("4,321", { exact: true })).toBeVisible();
+  await expect(top.getByText(/^[\d,]+ recorded$/)).toBeVisible();
 });

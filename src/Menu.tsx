@@ -1,0 +1,86 @@
+import {
+  ChartNoAxesCombined,
+  FolderOpen,
+  House,
+  List,
+  type LucideIcon,
+  Menu as Lines,
+} from "lucide-react";
+import { Logo } from "./Logo";
+import { Button } from "./ui/Button";
+import { Import } from "./ui/Import";
+import { Link } from "./ui/Link";
+import { hrefOf } from "./routes";
+import { msg } from "./messages";
+import s from "./board.module.css";
+type Props = {
+  // Icons with text, or only icons.
+  wide: boolean;
+  // Open over the page instead of beside it, so that a map keeps its size.
+  over: boolean;
+  toggle: () => void;
+  // The menu entry of the page on screen, if it has one.
+  here?: "home" | "patterns";
+  matches: () => void;
+  open: (files: File[]) => void;
+};
+/** Use when moving between the parts of the app, on every page. */
+export function Menu(props: Props) {
+  const { wide, over, toggle, here } = props;
+  const home = hrefOf({ page: "match" });
+  const inside = (Icon: LucideIcon, label: string) => (
+    <>
+      <Icon size={20} />
+      {wide && <span>{label}</span>}
+    </>
+  );
+  const shown = (label: string) => ({ label, tip: wide ? "" : label });
+  return (
+    <nav
+      aria-label={msg.menu}
+      className={[s.menu, wide && !over && s.beside].filter(Boolean).join(" ")}
+    >
+      <div
+        className={[s.items, wide && s.unfolded, wide && over && s.above]
+          .filter(Boolean)
+          .join(" ")}
+      >
+        <div className={s.brand}>
+          <Button
+            variant="nav"
+            label={wide ? msg.fold : msg.unfold}
+            action={toggle}
+          >
+            <Lines size={20} />
+          </Button>
+          {wide && (
+            <Link variant="brand" href={home}>
+              <Logo size={26} />
+              {msg.title}
+            </Link>
+          )}
+        </div>
+        <Link
+          variant="nav"
+          {...shown(msg.home)}
+          href={home}
+          current={here === "home"}
+        >
+          {inside(House, msg.home)}
+        </Link>
+        <Button variant="nav" {...shown(msg.recent)} action={props.matches}>
+          {inside(List, msg.recent)}
+        </Button>
+        <Link
+          variant="nav"
+          {...shown(msg.patterns)}
+          href={hrefOf({ page: "patterns" })}
+          current={here === "patterns"}
+        >
+          {inside(ChartNoAxesCombined, msg.patterns)}
+        </Link>
+        <Import label={msg.open} wide={wide} open={props.open} />
+      </div>
+    </nav>
+  );
+}

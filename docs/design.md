@@ -1,0 +1,137 @@
+# Design direction
+
+Read this before changing a screen. It holds what the owner chose, why, and what was tried and dropped, as of 24 December 2026 (version 16). If the owner asks for something else, do that and update this page in the same change. Values live in [tokens](tokens.md), controls in the [catalog](catalog.md), calculations in [replays](replays.md).
+
+## What the app is for
+
+A player finishes a match and wants to know one thing to repeat and one to try. The home page answers that in ten seconds. The replay is for looking closer, and Patterns is for patterns over many matches. The window is usually a small desktop panel in Discord, so the map gets the space. Phones must work, but do not design for them first.
+
+## Rules that decide most questions
+
+1. **Every element answers a question a player has.** If you cannot name the question, leave it out.
+2. **Show before you tell.** A color, shape, picture or position beats a word. Words that explain wait behind an info icon.
+3. **One story per graph.** Two graphs with the same story distract.
+4. **Say the finding, not the topic.** "Arbalest costs you the most" instead of "Damage by opponent".
+5. **Never guess.** Missing data is shown as unknown, or left out. Too few matches means no headline.
+6. **Be fair.** Advice must hold up for the tank and the situation. Side damage on an armored tank is not a mistake in itself.
+7. **Few controls.** Add a switch only when a player asks for it.
+
+## Look
+
+The look is inspired by the game's own site, [playtyr.com](https://www.playtyr.com/), and does not copy it.
+
+| Element | Our choice | Why |
+|---|---|---|
+| Corners | Square everywhere. `var(--round)` is for real circles, such as the handle of the timeline | Tyr's site has no rounded corners. The owner asked for this |
+| Panels | Dark, with a hairline border, over the background | Clear edges without shadows |
+| Labels | Short, in monospaced capitals with a little letter spacing: menu, main button, names of graphs | Borrowed from Tyr. Sentences stay in the normal font |
+| Accent | Lime, for the player, the logo and the main action | Our own. Tyr uses cyan |
+| Place in the menu | A lime line on the left edge | More than a shade, so it does not depend on color |
+| Background | Contour lines in petrol, `src/Scenery.tsx` | Chosen from four drafts. The others were removed |
+| Slanted bands | Mark how a match ended: green for a win, red for a loss. On the home page they tint the picture of the map | The owner loves the win and loss coloring. Keep it |
+| Logo | A speech bubble with two chevrons, square | "Coach's advice", chosen from several rounds |
+
+Colors keep one meaning on every screen. Blue is damage dealt and the own team, orange is damage taken, salmon is opponents, green is good or a win, red is bad or a loss, yellow is something to look at. Damage numbers on the map have their own rule. On opponents the color says who dealt it, on our team it says who took it:
+
+| Number | Color | Token |
+|---|---|---|
+| You dealt it | Lime, as everything else that is yours | `--primary` |
+| A teammate dealt it, or nobody knows who | Blue | `--friendly` |
+| A teammate took it | Amber | `--amber` |
+| You took it | Red | `--harm` |
+
+These four were tested for color blindness and against each other. `--ember` was too close to red. A burst in front of a number is a hit on the crit module.
+
+A loss or win also has a word or a shape: a triangle up is a win, down is a loss, and a small square is an unknown result.
+
+Groups on the home page appear one after the other, once, in under half a second. Nothing moves with reduced motion.
+
+## Words
+
+- Short, plain sentences. No jargon that the game does not use.
+- A header holds a title and, at most, numbers with a symbol. "2 wins · 2 losses · 6 without a result" became three symbols with a number. The full sentence stays for screen readers.
+- An explanation of a graph goes into `src/ui/Info.tsx` beside its name. It opens on hover, focus and press. Nothing a player needs in order to read the graph may exist only there.
+- A popup has a layout. For a match use `src/MatchCard.tsx`: picture, tank, map and result on top, then one row per number with the number on the right. Do not join facts into lines of text.
+- A tip in a list of matches is an icon and muted text of normal weight. Bold, colored tips made the list read like a list of failures.
+- Lists of matches use `src/MatchHead.tsx`. The map picture fades out before the text begins, because text on a picture is hard to read.
+
+## Pages
+
+| Page | Question | Holds |
+|---|---|---|
+| Last match | How did it go, and what now? | Result, one tip to try and one to repeat, dealt against taken, an action replay of the moment |
+| Replay | What exactly happened there? | The map as large as possible, both teams, exchanges in step with the timeline |
+| Patterns | What keeps happening? | Five graphs, for any tank and map |
+| Recent matches | Which match was that? | A drawer, not a page. Map picture, tank, result, date and the main tip |
+
+## The small map on the home page
+
+It plays the highlight behind the chosen tip. The upper left corner says so in words, "Action replay" and the name of the tip. "View full replay" is there twice, and the owner wants both: in the upper right corner of the map, next to what it opens, and at the end of the left column, where a reader arrives after the lesson. Do not remove one as a duplicate. The page must fit 1280×720 and 1024×600 without scrolling. A tip has a chevron on its right side, because it leads to its moment on that map.
+
+## Tanks on the map
+
+Tanks are seen from above. The hull turns with the hull and the gun with the gun, so "Turned toward the fire" can be seen without another indicator. Do not add arrows or cones for direction. Tanks are drawn far larger than the map's scale but keep their sizes to each other. The outline carries the side (lime, blue, salmon) and its bright part the health, from left to right on the screen. A report from before version 16 has no directions and shows the pictures from the side.
+
+## Patterns: five graphs
+
+Trade, Range, Opponents, Survival and Armor. What each one asks, its thresholds and the evidence are in [replays](replays.md#patterns). Choose the type of graph by the question:
+
+| Question | Type |
+|---|---|
+| Two amounts for each match | Bars up and down from one line |
+| Two amounts for each step of a scale | Bars to the left and right of the scale |
+| The gap between two amounts, by name | Two marks on a line, sorted by the gap |
+| Where single matches land | One mark for each match |
+| Directions around the tank | Slices around it. The area counts, not the length |
+
+The page was called Progress until 24 December 2026. The owner chose Patterns, because the page shows what keeps happening and does not compare early matches with late ones.
+
+Tried and dropped. Do not bring these back without new evidence:
+
+- **Small cards with a number and a line.** The owner: they "say pretty much nothing useful" at first glance. Ten matches in several tanks do not make a trend.
+- **Compare**. It mixed damage from hiding, team health and spacing on one page and answered no question.
+- **Lists by map or tank.** The filters answer that.
+- **Damage per minute**, **win rate**, **assist** and **time near teammates**. The reasons are in [replays](replays.md#patterns).
+- **A picker for backgrounds**, and the label "Private · Names visible".
+
+Before adding a sixth graph: name its question, calculate it from real matches, check that the answer is not already on the page, and decide which of the five it replaces.
+
+## Navigation
+
+- A press that leads to another page is a real link (`src/ui/Link.tsx`), never a button. Then back, forward, middle click and copying the address work.
+- Every page has an address in `src/routes.ts`. A new page needs one, with a test.
+- Back returns to the filter, scroll position and replay time that were left (`src/hooks/useRoute.ts`).
+- A filter replaces the address. It must not add a step to the history.
+- A new page moves the focus to its `h1` and changes the title of the window. The first page does not take the focus.
+- An address that leads nowhere opens the last match, and says so when a match is missing.
+- Addresses use `#`, because the app must also work as a single file without a server.
+
+Sources: [Primer](https://primer.style/accessibility/design-guidance/app-like-web-experiences/), [Orange accessibility guidelines](https://a11y-guidelines.orange.com/en/articles/single-page-app/), [University of Arizona](https://accessibility.arizona.edu/web-apps/focus-management), [React Aria links](https://react-aria.adobe.com/Link).
+
+## Facts about the data that shape the design
+
+- **Recordings miss some of the damage a player deals.** Four matches with a scoreboard hold 82% of it. Where the scoreboard is known, lead with its total and name the recorded amount beside it. The replay lists only recorded hits. "Usually" and the tips compare recorded amounts with recorded amounts. Never compare a scoreboard total with a recorded one.
+- **Many recordings stop before the result.** Six of the first ten. Unknown is a state of its own, not a loss.
+- **Some shooters are never shown.** Their shells have no distance and no name. Give them their own row or say that they are missing.
+- **Tanks differ too much to mix.** "Usually" looks only at earlier matches in the same tank, and never at later ones.
+
+## Pictures
+
+Banners, maps, tanks and tanks from above are in `public/stoke`, with the license of Stoke Games, and every user sees them. Read [its rules](../public/stoke/README.md) before adding more. The same official source also has icons of abilities, talents, ammunition and ranks. Add them once a screen needs them. It has no picture of Dunes and no icons of modules. Pictures from other fan sites stay out of Git.
+
+## Traps we fell into
+
+- The disk of a Mac ignores case. `Patterns.tsx` and `patterns.ts` are the same file there.
+- React Aria's select is a native one here, so browser tests use `selectOption`.
+- The rule for reduced motion needs a higher specificity than the animations it stops.
+- `scripts/standalone.mjs` puts everything into one file. A new asset needs to be added there, or it is missing offline.
+- A picture behind text passes the automatic contrast test, because that test cannot see pictures. Look at it yourself.
+- Synthetic matches hide problems. Look at new screens with real matches too, outside the checkout.
+
+## How to work on a screen
+
+1. Look at real matches first, and check that the idea has an answer.
+2. Build it with the controls and tokens that exist.
+3. Capture 1280×720 and 1024×600, with one match, with many and with an empty filter. Look at the captures.
+4. Test keyboard, reduced motion, and back and forward.
+5. Show the owner a file to open, with one question at most.

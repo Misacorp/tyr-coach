@@ -1,9 +1,11 @@
 # Working on Tyr Coach
 
-- Keep credentials, recordings, derived exports and real player identifiers outside the checkout. Use synthetic fixtures. Do not fetch or publish player data.
+- Keep credentials, recordings, derived exports and real player identifiers outside the checkout. Game pictures may enter only from the official Stoke Games repository, under [its license](public/stoke/README.md). Use synthetic fixtures. Do not fetch or publish player data.
 - Read README.md and SECURITY.md before changes. Keep local hooks active. Never skip failing checks. Run `npm run verify` and inspect the staged diff and file list before committing. Check the latest security guidance when changing authentication, storage or deployment.
 - Work on main in small changes. Keep one production environment and keep external writes separate from local development. No staging, remote pushes or releases without owner direction.
 - Keep coaching deterministic. Every rule needs a version, evidence, missing-data behavior, positive and negative tests and a test for hindsight. Keep visual demo data out of real reports.
+- Read [the design direction](docs/design.md) before changing a screen, graph, popup or page address. It records what the owner chose and what was dropped. Do not undo those choices without the owner. When the owner decides something new, update it in the same change.
+- Read [how replays are counted](docs/replays.md) before changing a rule, threshold or number. It records the evidence and the rejected ideas.
 - Review rendered changes at Discord panel widths. Use the user's feedback before settling on a direction. Prefer a single actionable moment over a wall of metrics.
 
 ## Frontend

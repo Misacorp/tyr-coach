@@ -1,162 +1,195 @@
-import { useMemo } from "react";
+import { useState } from "react";
 import { position } from "./analysis";
 import { deathPoint } from "./review";
 import type { Report } from "./report";
-import { playerLabel, projection, trail, ourSide } from "./data";
+import { trail, ourSide } from "./data";
+import type { View } from "./camera";
+import type { useCamera } from "./hooks/useCamera";
+import { roleOf, sideOf } from "./role";
+import { healthAt } from "./combat";
+import { headingAt } from "./headings";
+import { spottedAt } from "./exposure";
+import { Outlines } from "./Outlines";
+import { Incoming } from "./Incoming";
+import { Plate } from "./Plate";
+import { Marker } from "./Marker";
+import { ModuleIcon } from "./ModuleIcon";
+import { Backdrop } from "./Backdrop";
+import { Shells } from "./Shells";
+import { GroundLayer } from "./GroundLayer";
+import type { Cell } from "./ground";
+import type { Spot } from "./hooks/useSpotlight";
+import { brokenAt, linked } from "./interactions";
 import { theme } from "./theme";
 import { msg } from "./messages";
 import s from "./board.module.css";
 type Props = {
   m: Report;
   time: number;
-  members: string[];
+  speed: number;
   focus: string;
   select: (id: string) => void;
-  zoom: boolean;
+  view: View;
+  drag: ReturnType<typeof useCamera>["drag"];
+  pannable: boolean;
   routes: boolean;
   deaths: boolean;
+  cells: Cell[];
+  spot: Spot | null;
 };
 export function Plot({
   m,
   time,
-  members,
+  speed,
   focus,
   select,
-  zoom,
+  view,
+  drag,
+  pannable,
   routes,
   deaths,
+  cells,
+  spot,
 }: Props) {
-  const full = useMemo(() => projection(m), [m]);
-  const selected = m.players.find(
-    (p) => p.id === (focus || m.squadSuggestion.host),
-  );
-  const center = selected?.positions.findLast((sample) => sample.t <= time);
-  const view =
-    zoom && center
-      ? {
-          scale: 1.55,
-          x: (x: number) => 440 + (x - center.x) * 1.55,
-          y: (y: number) => 280 + (y - center.y) * 1.55,
-        }
-      : full;
+  const [hover, setHover] = useState("");
+  const host = m.squadSuggestion.host;
   const side = ourSide(m);
-  const tracks = [...m.players].sort(
-    (a, b) => Number(members.includes(a.id)) - Number(members.includes(b.id)),
+  // Wrecks go below. The selected tank and whoever it trades with go on top.
+  const partners = spot
+    ? [spot.row.other]
+    : focus
+      ? linked(m, focus, time, 0.25 * speed, 1.6 * speed)
+      : [];
+  const gone = new Set(
+    m.deaths.filter((d) => d.t <= time).map((d) => d.victim),
   );
-  const paths = tracks.map((p) => {
-    const lost = m.deaths.find((d) => d.victim === p.id && d.t <= time);
-    const pt = lost ? undefined : position(p.positions, time);
-    const friend = p.team === side;
-    const squad = members.includes(p.id);
-    const role = squad ? s.squad : friend ? s.friendly : s.opponent;
-    const desc = playerLabel(m, p.id, members);
-    const active = focus === p.id;
-    const isHost = p.id === m.squadSuggestion.host;
-    const mark = lost && deaths ? deathPoint(m, lost) : undefined;
-    return {
-      id: p.id,
-      route: (
-        <path
-          key={p.id}
-          className={role}
-          d={trail(p.positions, time, view, routes ? time : 10)}
-          stroke="currentColor"
-          fill="none"
-          strokeWidth={squad ? 3 : 2}
-          opacity={squad || active ? 0.84 : 0.42}
-          strokeDasharray={friend ? undefined : "6 4"}
-        />
-      ),
-      marker:
-        pt || mark ? (
-          <g
-            key={p.id}
-            className={role}
-            transform={
-              "translate(" +
-              view.x((pt || mark)!.x) +
-              " " +
-              view.y((pt || mark)!.y) +
-              ")"
-            }
-            onClick={() => select(p.id)}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              select(p.id);
-            }}
-          >
-            <title>{mark ? desc + msg.separator + msg.atDeath : desc}</title>
-            <circle r="19" fill="transparent" />
-            {active && (
-              <circle r="18" stroke={theme.text} fill="none" strokeWidth="2" />
-            )}
-            {mark ? (
-              <path
-                d="M-7 -7L7 7M7 -7L-7 7"
-                stroke="currentColor"
-                strokeWidth="4"
-              />
-            ) : (
-              <>
-                <path
-                  d={friend ? "M-11 -10H11V10H-11Z" : "M0 -15L15 0L0 15L-15 0Z"}
-                  stroke={theme.canvas}
-                  strokeWidth="2"
-                  fill="currentColor"
-                />
-                <text y="4" textAnchor="middle" className={s.slot}>
-                  {p.id.slice(1)}
-                </text>
-              </>
-            )}
-            {(isHost || active) && (
-              <text y="-24" textAnchor="middle" className={s.tag}>
-                {isHost ? msg.you : desc}
-              </text>
-            )}
-          </g>
-        ) : null,
-    };
-  });
+  const rank = (id: string) =>
+    id === focus
+      ? 3
+      : gone.has(id)
+        ? 0
+        : partners.includes(id)
+          ? 2
+          : id === host
+            ? 1.5
+            : 1;
+  const items = [...m.players]
+    .sort((a, b) => rank(a.id) - rank(b.id))
+    .map((p) => {
+      const loss = m.deaths.find((d) => d.victim === p.id && d.t <= time);
+      const spot = !loss
+        ? position(p.positions, time)
+        : deaths
+          ? deathPoint(m, loss)
+          : undefined;
+      const hp = healthAt(m, p.id, time);
+      return {
+        id: p.id,
+        health: hp ? hp.hp / hp.max : 1,
+        faded: !loss && spottedAt(m, p.id, time) === false,
+        friend: p.team === side,
+        lost: !!loss,
+        broken: loss ? [] : brokenAt(m, p.id, time),
+        role: roleOf(m, p.id),
+        at: spot && { x: view.x(spot.x), y: view.y(spot.y) },
+        d: trail(p.positions, time, view, routes ? time : 10),
+      };
+    });
+  // One chosen exchange: its two tanks and its shell. The rest steps back.
+  const dim = (id: string) => !!spot && ![spot.id, spot.row.other].includes(id);
+  const named = items.filter((p) =>
+    [hover, spot ? spot.id : focus, ...partners].includes(p.id),
+  );
   return (
     <svg
-      className={s.plot}
-      viewBox="0 0 880 560"
+      className={s.plot + (pannable ? " " + s.pannable : "")}
+      {...drag}
+      viewBox="0 0 800 800"
       role="img"
       aria-label={msg.map}
+      onClick={() => select("")}
     >
-      <defs>
-        <pattern
-          id="grid"
-          width={view.scale * 100}
-          height={view.scale * 100}
-          patternUnits="userSpaceOnUse"
-          x={view.x(0)}
-          y={view.y(0)}
-        >
-          <path
-            d={"M0 " + view.scale * 100 + "V0H" + view.scale * 100}
-            stroke={theme.guide}
-            fill="none"
-            strokeWidth="2"
-          />
-          <circle r="3" fill={theme.muted} opacity=".35" />
-        </pattern>
-      </defs>
-      <rect width="880" height="560" fill="url(#grid)" />
-      {paths.map((p) => p.route)}
-      {paths.filter((p) => p.id !== focus).map((p) => p.marker)}
-      {paths.find((p) => p.id === focus)?.marker}
-      <g className={s.measure}>
+      <Outlines />
+      <Backdrop map={m.map} view={view} plain={cells.length > 0} />
+      {cells.length > 0 && <GroundLayer cells={cells} view={view} />}
+      {items.map((p) => (
         <path
-          d={"M26 517v6h" + 100 * view.scale + "v-6"}
+          key={p.id}
+          className={p.role + (dim(p.id) ? " " + s.dimmed : "")}
+          d={p.d}
           stroke="currentColor"
           fill="none"
+          strokeWidth="3"
+          opacity={rank(p.id) > 1 ? 0.9 : 0.55}
+          strokeDasharray={p.friend ? undefined : "6 4"}
         />
-        <text x="26" y="544">
-          {100} {msg.meters}
-        </text>
-      </g>
+      ))}
+      {items.map(
+        (p) =>
+          p.at && (
+            <g
+              key={p.id}
+              data-player={p.id}
+              className={[p.role, s.unit, dim(p.id) && s.dimmed]
+                .filter(Boolean)
+                .join(" ")}
+              transform={"translate(" + p.at.x + " " + p.at.y + ")"}
+              onClick={(event) => {
+                event.stopPropagation();
+                select(p.id);
+              }}
+              onPointerEnter={() => setHover(p.id)}
+              onPointerLeave={() => setHover("")}
+            >
+              <g opacity={p.faded ? 0.55 : 1}>
+                <Marker
+                  m={m}
+                  id={p.id}
+                  turn={headingAt(m, p.id, time)}
+                  role={sideOf(m, p.id)}
+                  lost={p.lost}
+                  health={p.health}
+                  strong={p.id === focus || partners.includes(p.id)}
+                />
+              </g>
+              {p.broken.map((name, i) => (
+                <g key={name} className={s.window}>
+                  <circle cx={46 + 28 * i} r="13" fill={theme.canvas} />
+                  <ModuleIcon name={name} size={20} x={36 + 28 * i} y={-10} />
+                </g>
+              ))}
+            </g>
+          ),
+      )}
+      {focus && !spot && <Incoming m={m} id={focus} view={view} />}
+      {named.map(
+        (p) =>
+          p.at && (
+            <Plate
+              key={p.id}
+              m={m}
+              id={p.id}
+              at={p.at}
+              faded={p.id === hover && p.faded}
+              broken={p.id === hover ? p.broken : []}
+            />
+          ),
+      )}
+      {/* Numbers pass quickly, so they may cover a name. */}
+      <Shells
+        m={m}
+        time={time}
+        speed={speed}
+        view={view}
+        only={
+          spot
+            ? {
+                victim: spot.row.kind === "taken" ? spot.id : spot.row.other,
+                row: spot.row,
+              }
+            : undefined
+        }
+      />
     </svg>
   );
 }

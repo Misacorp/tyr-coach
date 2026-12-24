@@ -1,5 +1,15 @@
 export type Point = { x: number; y: number };
 export type Sample = Point & { t: number };
+export const moduleNames = [
+  "ability",
+  "bonus",
+  "engine",
+  "fire",
+  "gun",
+  "track",
+  "turret",
+] as const;
+export type ModuleName = (typeof moduleNames)[number];
 export interface Match {
   version: 1;
   scoreboard?: "missing" | "partial" | "present";
@@ -11,7 +21,13 @@ export interface Match {
     team: number;
     tank: string | null;
     damage: number | null;
+    // Scoreboard totals. Missing when the recording stops before the end.
+    blocked?: number | null;
+    assist?: number | null;
     positions: Sample[];
+    // World directions in degrees, clockwise from the right edge of the map.
+    // One row for each clear turn. Missing in reports from before version 16.
+    headings?: { t: number; hull: number; gun: number }[];
   }[];
   deaths: {
     t: number;
@@ -21,6 +37,44 @@ export interface Match {
     y: number | null;
   }[];
   teamHealth: { t: number; team: number; hp: number }[];
+  health?: { t: number; player: string; hp: number }[];
+  hits?: {
+    t: number;
+    victim: string;
+    amount: number;
+    shooter: string | null;
+    x: number | null;
+    y: number | null;
+    source?: "shell" | "ram" | "glom" | "fire" | "crash" | null;
+    // When the shell was fired and the world direction it flew, in degrees.
+    fired?: number | null;
+    heading?: number | null;
+    // Where it came from as the driver sees it. 0 ahead, 90 right, -90 left.
+    side?: number | null;
+  }[];
+  // Shells that reached a tank without costing health or a module.
+  blocked?: {
+    t: number;
+    victim: string;
+    shooter: string | null;
+    x: number | null;
+    y: number | null;
+    fired: number | null;
+    heading: number;
+    side: number | null;
+  }[];
+  // Status changes. null means the recording does not say.
+  // A null shooter means the recording does not name one.
+  modules?: {
+    t: number;
+    end: number;
+    player: string;
+    module: ModuleName;
+    shooter: string | null;
+    x: number | null;
+    y: number | null;
+  }[];
+  spotted?: { t: number; player: string; seen: boolean | null }[];
 }
 
 // Only use fresh observations available by the time of the decision.
@@ -57,7 +111,16 @@ export function spacing(m: Match, id: string, t: number) {
   return nearest;
 }
 
-export function gaps(m: Match, id: string, threshold = 100, seconds = 8) {
+// Three quarters of 650 attributed hits across four maps landed within 205 m.
+// Distance only stands in for support until sight lines can be measured.
+export const supportRange = 200;
+
+export function gaps(
+  m: Match,
+  id: string,
+  threshold = supportRange,
+  seconds = 8,
+) {
   const starts: number[] = [];
   let start: number | undefined;
   for (let t = 0; t <= m.durationS; t++) {
@@ -122,22 +185,4 @@ export function priorOccupancy(
   const known = [...eligible.values()].filter((x) => x !== null);
   if (known.length < 20) return;
   return { occupied: known.filter(Boolean).length, observed: known.length };
-}
-
-// Opening-spacing v1, one sample per second, aligned with the health comparison.
-// Do not fill missing observations or count time after losing the tank.
-export function openingSpacing(m: Match, id: string) {
-  let far = 0,
-    known = 0,
-    run = 0;
-  let first: number | undefined;
-  for (let t = 60; t < 90 && t < m.durationS; t++) {
-    const distance = spacing(m, id, t);
-    if (distance !== undefined) known++;
-    if (distance !== undefined && distance > 100) {
-      far++;
-      if (++run === 9) first ??= t - 8;
-    } else run = 0;
-  }
-  return { far, known, first };
 }

@@ -1,123 +1,141 @@
-import { useState, useEffect } from "react";
-import { ScanLine, ChartNoAxesCombined } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { example } from "./example";
-import { parseReports, reportByteLimit, type Report } from "./report";
-import { matchLabel } from "./data";
-import { msg } from "./messages";
-import { Button } from "./ui/Button";
-import { Picker } from "./ui/Picker";
-import { Import } from "./ui/Import";
+import { mapName, msg } from "./messages";
 import { Board } from "./Board";
-import { Compare } from "./Compare";
+import { Home } from "./Home";
+import { useFileDrop } from "./hooks/useFileDrop";
+import { useIntake } from "./hooks/useIntake";
+import { useMenu } from "./hooks/useMenu";
+import { useRoute } from "./hooks/useRoute";
+import { MatchDrawer } from "./MatchDrawer";
+import { Menu } from "./Menu";
+import { driven, newest } from "./history";
+import { Patterns } from "./Patterns";
+import { Scenery } from "./Scenery";
+import { Button } from "./ui/Button";
+import { Drawer } from "./ui/Drawer";
 import s from "./board.module.css";
 export function App() {
-  const [reports, update] = useState([example]),
-    [m, choose] = useState(example);
-  const [compare, show] = useState(false),
-    [opening, interval] = useState(false);
-  const [changes, edit] = useState<Record<number, string[]>>({});
-  const [busy, load] = useState(!!document.getElementById("bundle")),
-    [error, fail] = useState("");
-  const [revision, bump] = useState(0);
-  function pick(item: Report, early = false) {
-    choose(item);
-    interval(early);
-    show(false);
-  }
-  function receive(text: string) {
-    const list = parseReports(text);
-    update(list);
-    edit({});
-    pick(list.find((r) => r.outcome === "loss") ?? list[0]);
-    bump((n) => n + 1);
-  }
+  // The match page gives feedback on one match. The replay plays it.
+  const { route, step, kept, go, keep } = useRoute();
+  const [listing, list] = useState(false);
+  const { reports, reading, error, asking, open, answer } = useIntake(
+    (m, last) => go({ page: "match", match: last ? undefined : m.number }),
+  );
+  const dropping = useFileDrop(open);
+  const latest = newest(reports)[0];
+  const wanted = route.page === "patterns" ? undefined : route.match;
+  const found = reports.find((r) => r.number === wanted);
+  const m = found ?? latest;
+  const over = route.page === "replay";
+  const menu = useMenu(over);
+  const bar = useRef<HTMLDivElement>(null);
+  const top = useRef<HTMLHeadingElement>(null);
+  const title =
+    route.page === "patterns"
+      ? msg.patterns
+      : (over ? msg.replayOf : "") +
+        msg.drove(driven(m) ?? msg.unknownTank, mapName(m.map));
   useEffect(() => {
-    const bundle = document.getElementById("bundle");
-    if (!bundle) return;
-    try {
-      receive(bundle.textContent ?? "");
-    } catch {
-      fail(msg.bad);
-    } finally {
-      bundle.remove();
-      load(false);
-    }
-  }, []);
-  async function open(file: File) {
-    load(true);
-    fail("");
-    try {
-      if (!file.size) {
-        fail(msg.empty);
-        return;
-      }
-      if (file.size > reportByteLimit) throw Error();
-      receive(await file.text());
-    } catch {
-      fail(msg.bad);
-    } finally {
-      load(false);
-    }
-  }
+    document.title = title + msg.separator + msg.title;
+  }, [title]);
+  // Back must not leave a drawer over another page.
+  useEffect(() => list(false), [step]);
   return (
-    <main className={s.app}>
-      <header className={s.bar}>
-        <h1 className={s.brand}>
-          <ScanLine size={23} />
-          {msg.title}
-        </h1>
-        <small>{m === example ? msg.demo : msg.local}</small>
-        <Import
-          disabled={busy}
-          label={busy ? msg.loading : msg.open}
+    <div
+      className={s.app}
+      onPointerDownCapture={(e) => {
+        if (!bar.current?.contains(e.target as Element)) menu.close();
+      }}
+      onKeyDown={(e) => e.key === "Escape" && menu.close()}
+    >
+      <div className={s.skip}>
+        <Button action={() => top.current?.focus()}>{msg.skip}</Button>
+      </div>
+      {!over && <Scenery />}
+      <div ref={bar} className={s.contents}>
+        <Menu
+          wide={menu.wide}
+          over={over}
+          toggle={menu.toggle}
+          // An older match has the same page, but is not the last one.
+          here={
+            route.page === "patterns"
+              ? "patterns"
+              : !over && m === latest
+                ? "home"
+                : undefined
+          }
+          matches={() => {
+            menu.close();
+            list(true);
+          }}
           open={open}
         />
-      </header>
-      {error && <p role="alert">{error}</p>}
-      {!busy && (
-        <>
-          <div className={s.toolbar}>
-            <Picker
-              label={msg.choose}
-              value={String(m.number)}
-              choose={(id) =>
-                pick(reports.find((r) => String(r.number) === id)!)
-              }
-              options={reports.map((item) => ({
-                label: matchLabel(item),
-                value: String(item.number),
-              }))}
-            />
-            <div className={s.row}>
-              {!compare && (
-                <Button
-                  pressed={opening}
-                  variant="quiet"
-                  disabled={m.durationS < 90}
-                  action={() => interval(!opening)}
-                >
-                  {opening ? msg.swing : msg.start}
-                </Button>
-              )}
-              <Button pressed={compare} action={() => show(!compare)}>
-                <ChartNoAxesCombined size={17} />
-                {compare ? msg.back : msg.history}
-              </Button>
-            </div>
-          </div>
-          {compare ? (
-            <Compare reports={reports} choose={(r) => pick(r, true)} />
-          ) : (
-            <Board
-              key={[revision, m.number, opening].join("-")}
-              m={m}
-              opening={opening}
-              members={changes[m.number] ?? m.squadSuggestion.members}
-              edit={(ids) => edit({ ...changes, [m.number]: ids })}
-            />
-          )}
-        </>
+      </div>
+      <main className={s.page}>
+        <h1 ref={top} tabIndex={-1} className={s.name}>
+          {title}
+        </h1>
+        {error && (
+          <p role="alert" className={s.alert}>
+            {error}
+          </p>
+        )}
+        {wanted !== undefined && !found && (
+          <p role="status" className={s.alert}>
+            {msg.notLoaded}
+          </p>
+        )}
+        {route.page === "patterns" ? (
+          <Patterns
+            reports={reports}
+            tank={route.tank}
+            map={route.map}
+            // A filter is a change of this page, not another page.
+            filter={(tank, map) => go({ page: "patterns", tank, map }, true)}
+          />
+        ) : over ? (
+          <Board
+            key={[step, m.number, m.played].join(" ")}
+            reports={reports}
+            m={m}
+            start={kept?.time ?? route.at ?? 0}
+            keep={(time) => keep({ time })}
+          />
+        ) : (
+          <Home
+            key={[m.number, m.played].join(" ")}
+            reports={reports}
+            m={m}
+            note={m === example ? msg.demo : undefined}
+          />
+        )}
+      </main>
+      <MatchDrawer
+        reports={reports}
+        m={m}
+        open={listing}
+        close={() => list(false)}
+        page={over ? "replay" : "match"}
+      />
+      <Drawer
+        title={msg.whoAreYou}
+        shut={msg.close}
+        open={!!asking}
+        close={() => answer()}
+      >
+        {asking?.names.map((name) => (
+          <Button key={name} variant="row" action={() => answer(name)}>
+            {name}
+          </Button>
+        ))}
+      </Drawer>
+      {(dropping || reading) && (
+        <p role="status" className={s.drop}>
+          {reading ? msg.reading : msg.drop}
+        </p>
       )}
-    </main>
+    </div>
   );
 }

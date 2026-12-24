@@ -1,6 +1,6 @@
 # Frontend plan
 
-Approved. The original interface studies remain as screenshots. See README.md for implementation progress.
+Approved, and partly overtaken. For the look, pages, graphs and navigation of today, [the design direction](design.md) counts. The original interface studies remain as screenshots. See README.md for implementation progress.
 
 ## Product direction
 

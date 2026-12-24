@@ -1,6 +1,6 @@
 # Local replay import
 
-This prototype reads a completed file locally. The decoder runs as a separate dependency. It is absent from the repository, automated tests and production. No upload or account link takes place.
+There are two ways to read a completed file, both on this computer. The app itself reads a `.replay` dropped into its window with the TypeScript decoder in `src/decode`, described [below](#the-decoder-in-the-browser). The Python tools on this page use the original decoder, which stays outside the repository. They convert whole folders and are the reference that the TypeScript decoder is checked against. No upload or account link takes place.
 
 ## Try it with a personal recording
 
@@ -17,7 +17,7 @@ Run `python3 -B -m unittest discover -s offline` for synthetic checks without a 
 
 ## Local verification
 
-Ten private recordings on build 43444 passed decoding, normalization and JSON serialization in memory with Python 3.14. Four contained a scoreboard. The remaining six still yielded rosters, movement, death events and team health. Each roster had two teams of eight. Of 160 roster slots, 157 had at least one position. All 94 decoded deaths were retained but none included a confirmed location. This checks output structure and coverage. Accuracy against in-game playback still needs review.
+Ten private recordings on build 43444 passed decoding, normalization and JSON serialization in memory with Python 3.14. Four contained a scoreboard. The remaining six still yielded rosters, movement, death events and team health. Each roster had two teams of eight. Of 160 roster slots, 157 had at least one position. All 94 decoded deaths were retained. The decoder gave none a location, and the wreck match described below located all 94. This checks output structure and coverage. Accuracy against in-game playback still needs review.
 
 Do not count a missing scoreboard as a win, loss or zero damage. A recording can stop before the match ends. Death maps must exclude unknown locations. A separate layer could show recent last observations with their age. Reject implausible movement jumps for speed analysis.
 
@@ -30,11 +30,11 @@ The [decoder implementation](https://github.com/legomaster188/tyr-replay-tools/b
 | `build`, `map`, `durationS` | Game changelist, first raw level name and replay end time in seconds. Confirm the level and clock offset against playback. |
 | `scoreboard` | `missing` if no scoreboard rows decoded, `partial` if supplemented or missing damage, `present` otherwise. This does not certify complete recording coverage. |
 | `players` | Match-local aliases in scoreboard order followed by other known team members. The fallback joins replicated PlayerState and PlayerRecord rows by name. Ambiguous player identities or conflicting team assignments stop the import. Team, internal tank code, total damage dealt and position history. Tank and damage may be null. Names, Steam identifiers, parties and clans stay out of the output. Movement can still identify a player. |
-| `positions` | Samples with replay seconds `t` and world metres `x`, `y`. Join the player state actor through the active avatar link at each sample time. Skip missing or ambiguous links and respect changes when an avatar reappears. The decoder caps each actor track at 5,000 samples. Never extrapolate across gaps. |
-| `deaths` | Victim alias, optional killer, seconds and optional location. Omit events without an identified victim. Exclude unknown locations from maps. |
+| `positions` | Samples with replay seconds `t` and world metres `x`, `y`. Join the player state actor through the active avatar link at each sample time. Skip missing or ambiguous links, ignore shells that reference the tank they hit, and respect changes when an avatar reappears. The decoder caps each actor track at 5,000 samples, under three minutes at the raw rate. The adapter thins tracks while decoding to about eight samples a second, so they reach the end of the match. Never extrapolate across gaps. |
+| `deaths` | Victim alias, optional killer, seconds and optional location. Omit events without an identified victim. If the decoder has no location, use the wreck that appears within one second when its vehicle matches the victim and the pair is unique. In 30 deaths with a fresh position, wreck and track agreed within 0.5 m. Exclude unknown locations from maps. |
 | `teamHealth` | Shared team health readings. Missing readings do not imply zero health. |
 
-The decoder currently returns an empty per-hit damage list. Its raw health attributes use reusable channel numbers. To build a **health lost** map, first validate channel lifetimes, player ownership, healing and respawns against playback. A fall in health alone cannot identify the shooter. Damage dealt by location requires separate evidence. Never spread a scoreboard total along a route.
+The decoder returns an empty per-hit damage list. The adapter builds `hits` itself, as described below. Never spread a scoreboard total along a route.
 
 Validate the first matches against the scoreboard, time of deaths, team labels and known spawn points. Calibrate each level before overlaying a minimap. Keep unobserved enemies out of decision checks. A recorded track does not imply the player saw it. Upstream can merge duplicate names before this adapter sees them. Never use these aliases or display names as authentication.
 
@@ -46,6 +46,178 @@ Pass a locally confirmed Steam account identifier as the optional host_id keywor
 
 A valid nonzero party identifier takes priority. Without one, the host's structured clan field suggests same-team members, even when the displayed name has no tag. Guests and separate parties can make this inference inaccurate. Prompt for review on clan fallback or disagreement. A missing clan leaves the host alone. Suggestions are local until the host accepts or corrects them. The Activity must handle sign-in separately.
 
+## What a recording cannot show
+
+A replay is recorded by one player's game client. The server sends an enemy tank only while that player's team can see it. Across ten recordings on build 43444, no enemy tank actor existed before its first sighting (0:34 at the earliest), and each was destroyed when sight was lost. Opponents had a fresh position for 29–42% of their time alive. Hidden movement is absent from the file, so no decoder change can recover it.
+
+A full view needs a recording of the same match from someone on the opposing team. Merging two recordings is not implemented. A view that placed hidden enemies at their nearest sighting was tried and removed on owner feedback. It suggested more than the data holds.
+
+A tank that stands still sends no updates. For the recording player's team all 257 pauses of more than a second started and ended at the same place, so the converter fills them (`hold` in `offline/replay.py`). It needs the host to know the team. Opponents are never filled.
+
+## Health, hits and shooters
+
+`health` lists each player's health over time. It rides the player state, so it covers hidden opponents for the whole match. Channel numbers are reused, so each reading is joined to the actor holding that channel at that time.
+
+`hits` holds one row per health loss with the victim, amount, and a shooter when known. The recording has no damage log. It does have the launch point, velocity and time of each visible shot. `offline/combat.py` names a shooter only if exactly one opponent's shot passes within 6 m of the victim and arrives between 0.12 s before and 0.45 s after the loss. Otherwise shooter and launch point are null. Hidden shooters, mines and simultaneous shots stay unnamed. The board also uses the recorded killer to name an unnamed final hit.
+
+Across ten recordings on build 43444, the final hit and the game's own killer agreed in all 65 cases where both were known. The named share of damage was 49–94% per match. The killer is not used for matching, so this is an independent check. Shells fired at blocked armour cause no health loss and do not appear. Two hits between readings merge into one row.
+
+Distances of 650 attributed hits: median 110 m, 75% within 205 m, 90% within 325 m, and similar on all four maps. The spacing rule uses 200 m for this reason. Every hit also proves a clear line of fire between two points. Collecting these across matches is the planned route to sight lines.
+
+`source` says what caused the loss (`offline/sources.py`):
+
+| Source | Evidence | Share of damage |
+| --- | --- | --- |
+| `shell`, shooter known | flight path, as above | 73% |
+| `shell`, shooter null | the game logged a shell impact on this tank up to 0.5 s before the loss | 21% |
+| `fire` | 20 damage, repeated within 1.6 s | 1% |
+| `ram` | no shell, exactly one living opponent within 10.5 m (centre to centre) that closed at 25 km/h or more | 2% |
+| `glom` | exactly 150 damage per Glom charge that ended up to 0.55 s before, with one possible Fuse | 1% |
+| `crash` | a collision cue on this tank within 0.15 s and no shell impact | under 1% |
+| null | nothing fits | 3% |
+
+A crash can be a fall or a wall. Rams and Glom (`offline/contact.py`) replace an unnamed loss, and Glom also a shell that only matched by chance. Ten recordings hold 15 rams and 9 Glom losses. For two players the scoreboard total only fits with the ram included (498 and 498, 363 and 364). A charge also ends when the tank it sticks to is destroyed. Reading the last bit of health as Glom disagreed with the game's killer, so only full damage counts. Mines and burning ground stay unnamed. About one known shell hit in seven has no logged impact, so a null source can still be a shell. Shells also exist as actors with their own flight path. Tracing those back to a tank named 26 more hits but disagreed with the method above in about 5% of cases, so it is not used.
+
+## Hit side
+
+A logged impact holds the start and end of the shell's last step, which gives its direction even when the shooter is not in the recording. Against 653 hits with a known launch point the median error was 0.4° and 97% were within 10°. `heading` is that direction in the world. `side` is where the shell came from as the driver sees it, using the hull direction at that moment. Without a logged impact the launch point gives the direction. All 804 shell hits in ten recordings have both. The hull counts, not the turret.
+
+The figure in the player summary draws every shell at its exact angle. Bars did damage, short marks were blocked. Damage alone hides good play: shells that a strong front stops cost nothing, so what is left tends to be side hits. Never read side damage alone as a mistake.
+
+Shells within 60° of straight ahead were blocked 28% of the time on tanks with a strong front, and 11% beyond that. For Maul it was 10 of 37 against 1 of 28. Its front is strong but not impenetrable. Blocked shells are undercounted, so the real share is higher.
+
+## Blocked shells
+
+`blocked` lists impacts on a tank that cost no health, broke nothing and were not covered by a healing of 50 or more (`offline/aim.py`). Shells from teammates are left out. The amount that was blocked is not known per shell.
+
+Four recordings hold official blocked totals. For 60 of 64 players both sources agree on whether the player blocked anything. Three have one shell here and an official zero, one has 230 blocked and no shell here. Ten recordings hold 109 blocked shells, 84 with a known shooter.
+
+The summary shows the scoreboard's blocked total when the recording has one. Otherwise each blocked shell counts as the median shell of its shooter in that match, marked with ~. Over the 18 players with an official total and at least one blocked shell here, this found about three quarters of the damage.
+
+**Yellow armor is not in the recordings.** The game shows yellow for a roughly even chance to penetrate. A trial matched impacts to the TyrStats armor models and compared resistance with the shooter's penetration. Clearly weaker armor stopped 3% of shells, clearly stronger armor 63%, so the method works. It placed only 328 of 912 impacts, and 12 of those were in the yellow band. That is too few to say whether such shots pay off. Better turret directions would place more.
+
+## Shot view
+
+Shot view v1 (`src/shots.ts`) says whether a tank was hidden when it fired and stayed hidden, was spotted within a second, or was already spotted. Of 237 shots from hidden tanks, 49 were followed by spotted status within one second and only 4 more within two. Ten seconds before those shots, 6 of 206 tanks became spotted within two seconds anyway, so a few of the 49 are chance. Shots by opponents we did not see are not in the recording. They show up as unseen hits on our side. Damage dealt while hidden is unknown when the status is unknown for any of the shots.
+
+## Player summary
+
+Player advice v2 (`src/advice.ts`) describes one player in a finished match. It shows at most one thing to repeat and one to try, the one with the most damage behind it. When nothing qualifies it says nothing. In ten matches 103 of 160 players got at least one. Unless noted, a finding to try needs at least two hits and 30% of the tank's health, and opens its costliest ten seconds.
+
+| Finding | Rule | Evidence |
+|---|---|---|
+| Outnumbered | Our team only, at least four of ours left. Losses 5 to 9 s after two or more extra spotted opponents were near: opponents within 250 m against this tank and teammates within 150 m. Goes first, and opens the first warning. | Samples every 10 s. With two or more extra opponents near, tanks lost 32% of their health in the next 20 s and 40% died (40 samples), against 14% and 11% at even numbers (540). An earlier count found the gap at low, middle and full health, with only 7 samples at low health. The opponents were visible at the time, so this is not hindsight. |
+| Crossfire | Shells from directions 60° or more apart within 6 s, while the tank moved less than 40 m. Not when fewer than four of ours are left or we are two or more tanks behind. | A general rule of tank games. Below a third of health, 66% died within 10 s against 46% from one direction (44 and 113 cases, measured with a 10 s window). No difference was seen above that. |
+| Fought alone | No living teammate within 150 m, at least four alive, all with a known position | Spotted tanks alone died within 10 s in 7% of samples for armored tanks and 14% for the rest, against 2% and 6% with two or more teammates near. Light tanks showed no difference. They are included at the owner's request. Check again with more recordings. |
+| Fought your own battle | Our team only. At least five exchanges, in three quarters no teammate hit the same opponent within 20 s, and less damage and spotting assist than the tank's own health. Shown last. | A description. Twelve such players did no worse than the rest, so there is no proof that it costs matches. |
+| Side left open | Tanks with a strong front only. A shell beyond 60° that followed one from the same direction by 1.5 to 15 s, with no other direction in play and track and engine working. | The blocked shares above. Rare, 2 of 160 players. |
+| Unseen shooters | Shells without a visible shooter. Our team only, with the same limits on tanks left as Crossfire. | The recording shows every opponent our team has spotted. |
+| Front to the enemy | Tanks with a strong front, at least four shells, 75% within 60°, blocked or not | The blocked shares above |
+| Turned toward the fire | Tanks with a strong front. A first shell from beyond 45°, then at least two from the same direction within 25 s, all within 45° | The blocked shares above. Tanks whose later shells all met the front lost 10% of their health to them, others 20% (11 and 24 cases, too few to rely on). |
+| Fired from hiding | At least 30% of the tank's health dealt while hidden before and after the shot | After such a hit the shooter lost 32 health in the next 10 s, against 202 when already spotted (79 and 559 hits) |
+| Focused fire | Two thirds of at least five hits on targets a teammate hit within 10 s | Below a third of health such targets died within 10 s in 54% of cases against 41% |
+| Good trade, Eyes for the team | Damage dealt, or the scoreboard's spotting assist, at least equal to the tank's health | A common yardstick, not a tested rule |
+
+Every tip with a moment has a scene (`src/scenes.ts`): 14 seconds from that moment, or for Outnumbered up to 30, so that it reaches the losses. It ends three seconds after the tank is lost.
+
+On the main page, "usually" is the middle result of up to ten earlier matches in the same tank, once there are three. The strip under a tip counts the same tank only, from five matches on. Recordings that end early count as they are, which lowers it.
+
+Tanks with a strong front are Atlas, Fortis, Helio, Maul, Pyre, Rook and Tricera. In the TyrStats armor models (23 December 2026) at least 60% of their front and at most half of their side resists 75 mm. Terrapin does not qualify. Recheck the list after a balance update.
+
+These are links within ten matches, not proof of cause. Samples within a match are not independent.
+
+**Tested and left out.** Driving back to teammates after the first hit did not lower later losses. Being unspotted again within 10 s did: 12% of health lost in the next 30 s against 21%, and 10% died against 26% (79 and 194 cases). That is why the advice says to break line of sight first. Staying spotted longer did not raise the losses per ten seconds, so there is no advice about long exposure. Health left at the end is not judged, because six of the ten recordings stop before the match does.
+
+### Checking the tips again
+
+The table above holds the reasons. The numbers can be made again at any time, with the same rules the app uses:
+
+```sh
+node scripts/evidence.mjs /absolute/path/to/Roster.tyr.json
+```
+
+It prints every comparison with its number of cases, how many players get each tip, and in which of your matches. The watcher saves the same page as `Evidence.md` beside the feedback after every new match. Keep that file private. When a number moves, change the rule, its version and the table together.
+
+What players said about the tips, so that a rule does not go back:
+
+| Tip | Verdict of the owner | What changed |
+|---|---|---|
+| Side left open | Unfair on a Maul that faced its attackers | Strong fronts judged by blocked shells too, and only when there was time to turn |
+| Crossfire | Good, but only for shells close in time and place. Unfair for the last tanks left | 6 s and 40 m limits, and four of ours left |
+| Unseen shooters | Agreed. The real mistake was staying too long | Outnumbered added |
+| Outnumbered, Fought your own battle | Good | |
+| Fought alone | Keep it for light tanks too | Kept, though ten matches show no clear effect for them |
+| Fired from hiding, Good trade, Eyes for the team, Front to the enemy | Good | Turned toward the fire added |
+
+## Broken modules
+
+`modules` lists every broken part with its start, end and, when known, the shooter (`offline/modules.py`). The game puts `Gameplay.Module.<name>.Damaged` in the same status tags as spotted status, for all 16 tanks. The recording player has effects named `GE_Module_<name>_Damaged` instead. The names are the game's own: ability, bonus, engine, fire, gun, track and turret. We do not know what the bonus module does. It lasts under a second.
+
+Ten recordings hold 145 broken modules, 80 of them tracks. A track is usually back after 5 seconds, most other parts after 8 to 10. All but 15 coincide with a health loss, nearly always in the same update. The shooter comes from that hit. The other 15 are tracks that stopped a shell without health loss, 14 of them with a logged impact. There the flight path names the shooter. A shooter is known for 105.
+
+A gun that breaks with no hit and no impact is left out. This happened 42 times, 36 on Fuse for up to 3.4 seconds and 6 on Phantom, mostly for exactly 10. No other tank had one, so these are probably their own abilities. A broken module ends when its tank is destroyed.
+
+**Bonus is the crit module.** The owner says that some tanks have a crit module that takes more damage. The official armor files list a module of the type Bonus for 11 of the 20 tanks: Ark, Arbalest, Atlas, Fortis, Helio, Kestrel, Parallax, Phantom, Ranger, Tricera and Valor. All nine broken bonus modules in the ten recordings belong to these tanks. How much more damage it causes is not known. Nine hits are too few to tell, and some were below the usual damage of their shooter. The map marks a hit when the module breaks within 0.15 seconds of it. A hit on a module that is already broken may be missed.
+
+## Directions
+
+`headings` lists where hull and gun of each tank point, in whole degrees on the map, clockwise from its right edge. A row is added when either has turned 4 degrees or more (`offline/headings.py`, `src/decode/headings.ts`). The hull comes from the movement updates. The gun comes from `ReplicatedPitchAndYaw` of the turret: the lower 12 bits are its direction from the hull with the middle ahead, the upper 12 its elevation.
+
+Checks over ten matches: at 1,018 shots the gun pointed along the shell's path within 0.4 to 0.7 degrees (median per match, 90% within 3). While a tank drove, its hull pointed along or against the way within 1.3 degrees (median of 74,349 samples). Both converters gave the same rows.
+
+## Spotted status
+
+`spotted` lists when each player becomes spotted or unspotted, on both teams and for hidden opponents. Other players carry it as replicated effect tags (`Gameplay.Vision.Spotted` and `Gameplay.Vision.UnSpotted`). The recording player has a full effect list instead, so `offline/spotting.py` follows its additions and removals. `seen` is null when a reading does not say. If any update of the effect list fails to parse, that player gets no status. The board must never show unknown as unspotted.
+
+All 16 players had a status in each of ten recordings on build 43444, with no unclear readings. An opponent's tank only appears in a recording while spotted, which gives an independent check: status and appearance agreed in 15,541 of 15,834 sampled seconds (98%).
+
+Exposure v1 (`src/exposure.ts`) turns this into stretches. Each one runs from spotted to unspotted, death or replay end. It lists damage taken, damage dealt and kills in that time. A hit up to 0.3 s before or 0.5 s after still belongs to the stretch, because status and health arrive separately. Damage dealt is a minimum, since hits without a known shooter are left out. The stretch describes what happened. It does not claim that being spotted caused the damage.
+
+Baseline over ten matches: an ally's stretch lasts 12 s (median), 53% include a hit, and the first hit comes after 4.7 s (median).
+
+**Chases were tested and left out.** A trial rule looked for a player moving 50 m or more towards an opponent below 40% health within 8 s. It found 55 cases. The target died in 27 of them, 4 to the chaser. The chaser died in 4. Movement towards a weak opponent does not prove intent, and 55 cases are too few to judge the choice. Run the trial again once about 50 recordings are available, and compare with moves towards healthy opponents.
+
+## Good and bad ground
+
+Ground v2 (`src/ground.ts`) colors the replay map with one switch. It adds up every loaded match on the same map and build, for our team only. Each hit counts where our tank fired, as damage dealt, and where our tank stood when hit, as damage taken. It is spread over 60 m around that place. Green places dealt more than they took, red places took more. Hits without a position are left out. A hit without a known shooter still counts as damage taken, so the total leans slightly red.
+
+Version 1 also offered the opponents, one player, one match, the timeline and numbers. The owner asked for fewer controls. Add one back only when players ask for it.
+
+This describes finished matches. With two to four matches per map it is no advice, and both start sides are mixed. Do not turn it into a rule before a place has evidence from many matches.
+
+## Map pictures
+
+All pictures come from the official repository of Stoke Games and are part of this one, see [their rules](../public/stoke/README.md). Dunes has no official picture, so it shows a grid. The board draws its own module icons.
+
+`src/maps.ts` holds the centre and width of each picture in metres, read from the public TyrStats page code on 23 December 2026. The official pictures are the same files, byte for byte. Tracks from Divide, Expanse, Ravine and Wind Valley were checked by eye against roads and rocks. The other maps are untested. Recheck after a map revision.
+
+## Feedback on every new match
+
+```sh
+PYTHONPATH="$HOME/Private/tyr-replay-tools" npm run watch -- "$HOME/Private/recordings"
+```
+
+`offline/watch.py` looks at the folder every two seconds. Once a new recording stops growing it is converted, and the main page opens with that match on top. That took 5.5 seconds in a trial. Everything lands in `Feedback` inside the folder, readable by you only:
+
+| File | Holds |
+| --- | --- |
+| `Tyr Coach.html` | The page. Replaced after each new match. |
+| `Evidence.md` | What all matches so far say about each tip |
+| `Roster.tyr.json` | The newest 50 matches, for **Open report** |
+| `matches/` | One converted file per match. It stays when the recording is gone. |
+
+The date in the recording's header identifies a match. The game reuses file names, so a new match under an old name gets the next free number, and a copy of a known match replaces it. The date is the recording computer's own clock without a time zone. It decides which match is newest and only exists in the private export. An unreadable recording is skipped until its file changes. Changing the converter converts recordings again.
+
+Your display name comes from the matches already converted, or from the latest `Roster*.tyr.json` in the folder. Without either, the first run asks for it. Add `--once` to handle what is there and stop, and `--quiet` to leave the browser alone. The watcher runs the decoder on every file that lands there, so only use a folder that you alone fill.
+
+## The decoder in the browser
+
+`src/decode` is a TypeScript port of the decoder and of the converter in `offline`. It needs no packages and adds about 15 kB (compressed) to the app. A worker runs it, so the page stays usable and can stop it after 60 seconds. It refuses compressed or encrypted files, checks every length and has a limit on its total work. The result passes the same checks as a saved report.
+
+On 24 December 2026 all ten private recordings gave exactly the same match as the Python tools, value for value, in about 0.05 seconds each instead of 2 to 4. Of 480 damaged copies, 479 were handled alike by both. The other one claims to be encrypted, which only the port refuses. Compare again whenever either side changes, because the Python tools still feed the watcher.
+
+A replay does not say in words who recorded it, so the app asks once and then uses that name. In all ten recordings exactly one player carries an `Owner` property, and it was the recording player each time. All ten come from the same person, so this is not used yet. One recording from somebody else would show whether it can replace the question.
+
 ## Private batch review
 
 Use a folder outside the project with 1 to 50 numbered files such as `TyrReplay1.replay` and `TyrReplay10.replay`. Leave out other recordings. Run from the project root on a Mac with a reviewed decoder. Enter your confirmed in-game display name at the hidden prompt. The optional `--host` argument is visible in shell history and process listings.
@@ -56,4 +228,43 @@ PYTHONPATH="$HOME/Private/tyr-replay-tools" python3.14 -B offline/batch.py "$HOM
 
 The converter checks that the name resolves to one consistent account across every recording. It stops on missing or conflicting host identity, duplicate file numbers, decoding failures, output at least 60 million bytes, or an existing review. It creates a private `Review.tyr.json` in the input folder. Keep the file private because movement patterns and squad membership can still identify people.
 
-The bundle holds `version: 1` and `matches` in numeric filename order. A match's `number` is the filename suffix. It carries no chronology. Each match includes `squadSuggestion` using local aliases. The host's `outcome` is `win` or `loss` only with a present scoreboard and exactly one of two final team health pools at zero. Other outcomes stay null. The importer keeps decoded times and coordinates at their original precision. The decoder rounds sample times to milliseconds, so the final sample can exceed the raw replay duration by less than a millisecond.
+The bundle holds `version: 1` and `matches` in numeric filename order. A match's `number` is the filename suffix. It carries no chronology. Only the private roster export adds `played`, the start of the match. Each match includes `squadSuggestion` using local aliases. The host's `outcome` is `win` or `loss` only with a present scoreboard and exactly one of two final team health pools at zero. Other outcomes stay null. The importer keeps decoded times and coordinates at their original precision. The decoder rounds sample times to milliseconds, so the final sample can exceed the raw replay duration by less than a millisecond.
+
+## Optional named roster for private use
+
+Add `--private-roster` to the batch command to produce a separate `Roster.tyr.json`. This file contains real display names. Keep it on your own computer, outside the project. The default `Review.tyr.json` continues to use aliases.
+
+The private bundle has version 2. Each version 1 match gains a `roster` keyed by the exact player slots used for tracks and deaths. Its values contain only `name` and `tank`. Display names do not prove account ownership. The converter never adds account identifiers, parties or clans to these values.
+
+Use `roster[slot].tank` for display. The upstream scoreboard's legacy tank codes conflict with observed vehicles in build 43444. The converter follows player state → avatar → pawn class, then checks the vehicle tag if present. A tag can also resolve a missing class if it has an established one-to-one mapping for the build. Unknown builds, missing evidence and conflicting mappings yield null. The default export retains its legacy fields for compatibility.
+
+The build 43444 lookup in `offline/private_roster.py` combines [decoder class notes](https://github.com/legomaster188/tyr-replay-tools/blob/12a63f83c9ddb229ad405d859e38f3f146e0c4de/tyr_replay/decode.py), observed vehicle abilities, [official renames](https://www.playtyr.com/dev-blog/717919626870130090) and [vehicle updates](https://www.playtyr.com/dev-blog/667259208409809493). Across ten recordings, 136 roster slots had both a matching pawn class and tag, 23 had a class alone and one had a tag alone. These are checks on internal consistency. TyrStats lists the same display name for 19 of the 20 vehicle codes. It still shows Deadeye, which the official renames change to Parallax.
+
+## Patterns
+
+**Patterns** asks five questions about the matches of the chosen tank and map. Each has its own graph, with the answer above it. The calculations are in `src/stories.ts` (stories v1).
+
+| Question | Graph | Speaks from |
+|---|---|---|
+| Trade: does a match bring more than it costs? | bars up for damage dealt and down for damage taken, one pair per match | one match |
+| Range: at which distance does the damage go the wrong way? | two rows of bars, taken on the left and dealt on the right | 10 hits in 3 matches within 100 m |
+| Opponents: which tanks win their fights with you? | two marks on one line per tank, the worst trade first | 10 hits in 3 matches with that tank |
+| Survival: how early do you fall? | one mark per match on your place in the order your team fell | 5 matches |
+| Armor: which side meets the shells, and does it hold? | shells by direction around the tank | 10 shells, and 10 on each side to compare them |
+
+**Recordings miss some of the damage you deal.** In the four matches with a scoreboard, the recordings hold 5,550 of 6,782 damage dealt, between 42% and 99% per match. The reason is not known. So a graph never says you lose unless you took at least one and a half times what you dealt. The main page leads with the scoreboard total and names the recorded amount below it. Trade shows the scoreboard total as an outline, and says "at least" while a match without a scoreboard could still change the count.
+
+Shells from tanks the recording does not show have no distance and no name. In the first ten matches that was 3,859 of 20,000 damage taken. Range gives them their own row, because they may well come from far away. That is also why the headline speaks only about close fights.
+
+Survival counts the last to fall and survivors as eighth. A player who was alive when a recording without a scoreboard stopped has no place. By chance the first three places hold three of eight matches, and the page says how many that would be. Armor uses only the tanks whose front stops shells when there are any, and names them. The three slices at the front cover 60 degrees to each side, the same as in the tips.
+
+Left out after a look at the first ten matches:
+
+- Time near teammates: the damage goes the wrong way about as much near teammates as far from them, so it had no story.
+- Damage from hiding: known for three matches only.
+- Assist: known for four matches only.
+- Win rate: one player in eight decides little, and six of the ten recordings hold no result.
+- Damage per minute: it follows how long the match lasts, and Survival tells the useful part.
+- Tips over time: the main page already shows how often a tip came back.
+
+Ten matches are few. Each headline reports what happened, not why, and none compares early matches with late ones.

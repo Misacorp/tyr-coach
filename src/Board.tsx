@@ -1,100 +1,141 @@
-import { useMemo, useState } from "react";
-import { Route, Skull, ZoomIn } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { useClock } from "./hooks/useClock";
-import { ourSide } from "./data";
+import { ourSide, projection } from "./data";
+import { position } from "./analysis";
+import { magnify } from "./camera";
+import { useCamera } from "./hooks/useCamera";
+import { useGround } from "./hooks/useGround";
+import { useSpaceKey } from "./hooks/useSpaceKey";
+import { useSpotlight } from "./hooks/useSpotlight";
+import type { Interaction } from "./interactions";
+import { ZoomControls } from "./ZoomControls";
+import { GroundPanel } from "./GroundPanel";
 import type { Report } from "./report";
-import { reviewWindow } from "./review";
-import { msg } from "./messages";
-import { Button } from "./ui/Button";
+import { mapName, msg, when } from "./messages";
+import { hrefOf } from "./routes";
+import { Link } from "./ui/Link";
 import { Plot } from "./Plot";
 import { Playback } from "./Playback";
-import { Inspector } from "./Inspector";
+import { TeamList } from "./TeamList";
 import s from "./board.module.css";
+export type Light = Omit<
+  ReturnType<typeof useSpotlight>,
+  "toggle" | "clear"
+> & { choose: (id: string, row: Interaction) => void };
 type Props = {
+  reports: Report[];
   m: Report;
-  opening: boolean;
-  members: string[];
-  edit: (ids: string[]) => void;
+  start: number;
+  // Remembers the playhead, for whoever comes back to this replay.
+  keep: (time: number) => void;
 };
-export function Board({ m, opening, members, edit }: Props) {
-  const window = useMemo(() => reviewWindow(m, ourSide(m)), [m]);
-  const start = opening
-    ? 60
-    : (window?.start ?? Math.max(0, Math.floor(m.durationS - 30)));
-  const end = Math.min(start + 30, m.durationS);
-  const timer = useClock(m.durationS, Math.min(m.durationS, start + 15));
-  const [routes, setRoutes] = useState(true),
-    [zoom, setZoom] = useState(false),
-    [deaths, setDeaths] = useState(false),
-    [focus, select] = useState("");
-  function inspect(id: string) {
-    timer.seek(timer.time);
-    select(id);
+export function Board({ reports, m, start, keep }: Props) {
+  const timer = useClock(m.durationS, Math.min(m.durationS, start));
+  useSpaceKey(timer.toggle);
+  useEffect(() => keep(timer.time), [timer.time]);
+  const [layers, setLayers] = useState({
+    routes: false,
+    deaths: true,
+    key: false,
+  });
+  const [focus, select] = useState(m.squadSuggestion.host);
+  const side = ourSide(m);
+  const heat = useGround(reports, m);
+  const full = useMemo(() => projection(m, reports), [m, reports]);
+  function place(t: number) {
+    const id = focus || m.squadSuggestion.host;
+    const track = m.players.find((p) => p.id === id)!.positions;
+    const at = position(track, t) ?? track.findLast((p) => p.t <= t);
+    return at && { x: full.x(at.x), y: full.y(at.y) };
   }
+  const camera = useCamera(place(timer.time));
+  const { zoom, center } = camera;
+  const view = useMemo(
+    () => magnify(full, zoom, { x: center.x, y: center.y }),
+    [full, zoom, center.x, center.y],
+  );
+  // A chosen exchange must be on screen, also when the map is magnified.
+  function jump(t: number) {
+    timer.seek(t);
+    const at = place(t);
+    if (at) camera.look(at);
+  }
+  const { toggle, clear, ...shown } = useSpotlight(timer.time, timer.playing);
+  const light: Light = {
+    ...shown,
+    choose(id, row) {
+      if (!toggle(id, row)) return;
+      timer.pause();
+      jump(row.t);
+    },
+  };
+  // A press anywhere else lets go of the chosen exchange. On the empty map it
+  // does only that, so the tank and its list stay open.
+  const released = useRef(false);
+  const list = (team: number) => (
+    <TeamList
+      m={m}
+      team={team}
+      title={team === side ? msg.yourTeam : msg.rivals}
+      time={timer.time}
+      focus={focus}
+      select={select}
+      seek={jump}
+      light={light}
+    />
+  );
   return (
-    <div className={s.layout}>
-      <div className={s.stage}>
-        <div className={s.bar}>
-          <div className={s.legend}>
-            <span className={s.squad}>■ {msg.squad}</span>
-            <span className={s.friendly}>■ {msg.team}</span>
-            <span className={s.opponent}>◆ {msg.rivals}</span>
-          </div>
-          <div className={s.row}>
-            <Button
-              variant="quiet"
-              pressed={zoom}
-              action={() => setZoom(!zoom)}
-              label={msg.zoom}
-            >
-              <ZoomIn size={17} />
-            </Button>
-            <Button
-              variant="quiet"
-              pressed={routes}
-              action={() => setRoutes(!routes)}
-              label={msg.routes}
-            >
-              <Route size={17} />
-            </Button>
-            <Button
-              variant="quiet"
-              pressed={deaths}
-              action={() => setDeaths(!deaths)}
-              label={msg.deaths}
-            >
-              <Skull size={17} />
-            </Button>
-          </div>
-        </div>
+    <div
+      className={s.layout}
+      onPointerDownCapture={(e) => {
+        const away = !(e.target as Element).closest("[data-row]");
+        released.current = away && !!light.spot?.held;
+        if (away) clear();
+      }}
+      onKeyDown={(e) => e.key === "Escape" && clear()}
+    >
+      <div className={s.ours}>
+        <p className={s.title}>
+          <Link
+            variant="small"
+            href={hrefOf({ page: "match", match: m.number })}
+          >
+            <ArrowLeft size={14} />
+            {msg.feedback}
+          </Link>
+          {mapName(m.map)}
+        </p>
+        {list(side)}
+      </div>
+      <div className={s.map}>
         <Plot
           m={m}
           time={timer.time}
+          speed={timer.speed}
           focus={focus}
-          members={members}
-          zoom={zoom}
-          routes={routes}
-          deaths={deaths}
-          select={inspect}
+          select={(id) => (id || !released.current) && select(id)}
+          spot={light.spot}
+          view={view}
+          drag={camera.drag}
+          pannable={zoom > 1}
+          routes={layers.routes}
+          deaths={layers.deaths}
+          cells={heat.cells}
         />
-        <div className={s.foot}>
-          {deaths ? msg.atDeath : zoom ? msg.zoom : msg.mapHint}
-          <span>{msg.note}</span>
-        </div>
-        <Playback m={m} timer={timer} start={start} end={end} />
+        <ZoomControls camera={camera} />
+        <GroundPanel {...heat} />
+        {layers.key && <p className={s.legend}>{msg.timelineKey}</p>}
       </div>
-      <Inspector
-        m={m}
-        members={members}
-        edit={edit}
-        changed={members !== m.squadSuggestion.members}
-        focus={focus}
-        select={inspect}
-        time={timer.time}
-        start={start}
-        end={end}
-        seek={timer.seek}
-      />
+      <div className={s.rivals}>
+        <p className={s.title}>
+          {[m.outcome && msg[m.outcome], when(m)]
+            .filter(Boolean)
+            .join(msg.separator)}
+        </p>
+        {list(1 - side)}
+      </div>
+      <Playback m={m} timer={timer} layers={layers} change={setLayers} />
     </div>
   );
 }

@@ -1,0 +1,86 @@
+/* One match at a glance: the map's picture, the tank and how it ended. */
+.head {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--control);
+  min-width: 0;
+  min-height: var(--dock);
+  padding: var(--control);
+}
+.head > * {
+  position: relative;
+}
+/* Text never stands on the picture: it fades out before the words start. */
+.head .banner {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 36%;
+  height: 100%;
+  object-fit: cover;
+  mask-image: linear-gradient(to right, transparent, currentColor 60%);
+}
+.head .band {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--section);
+  height: 100%;
+  fill: currentColor;
+}
+.won {
+  color: var(--gain);
+}
+.lost {
+  color: var(--harm);
+}
+.text {
+  display: grid;
+  line-height: var(--dense);
+  gap: var(--tight);
+}
+.text small {
+  color: var(--muted);
+  font-size: var(--micro);
+  font-weight: var(--normal);
+}
+.card {
+  width: var(--narrow);
+}
+.card .banner {
+  width: 35%;
+}
+.card dl {
+  display: grid;
+  gap: var(--tight);
+  margin: 0;
+  padding: var(--control);
+}
+.card dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--group);
+  padding-left: var(--control);
+  border-left: var(--ring) solid transparent;
+}
+.card dl .dealt {
+  border-color: var(--friendly);
+}
+.card dl .taken {
+  border-color: var(--ember);
+}
+.card dt,
+.card .part {
+  color: var(--muted);
+}
+.card dd {
+  margin: 0;
+  font-weight: var(--bold);
+  font-variant-numeric: tabular-nums;
+}
+.card .part dd {
+  font-weight: var(--normal);
+}

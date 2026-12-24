@@ -6,14 +6,14 @@ test("enemy positions and later outcomes cannot change earlier spacing", () => {
   const m = structuredClone(demo);
   m.players.push({ ...m.players[0], id: "hidden", team: 2 });
   m.deaths = [];
-  assert.deepEqual(gaps(m, "Misa"), gaps(demo, "Misa"));
-  assert.equal(gaps(m, "Misa").length, 1);
+  assert.deepEqual(gaps(m, "Misa", 100), gaps(demo, "Misa", 100));
+  assert.equal(gaps(m, "Misa", 100).length, 1);
   assert.equal(spacing(demo, "Misa", 147), undefined);
 });
 test("missing allies and stale data suppress coaching", () => {
   const m = structuredClone(demo);
   m.players[1].positions = [];
-  assert.deepEqual(gaps(m, "Misa"), []);
+  assert.deepEqual(gaps(m, "Misa", 100), []);
   assert.equal(position([{ t: 4, x: 2, y: 1 }], 3), undefined);
   assert.equal(position([{ t: 4, x: 2, y: 1 }], 6), undefined);
 });
@@ -58,21 +58,4 @@ test("historical observations exclude this match, future matches, duplicates and
     ),
     undefined,
   );
-});
-import { openingSpacing } from "../src/analysis.ts";
-test("a late separation cannot leak into an earlier comparison", () => {
-  const m = structuredClone(demo);
-  assert.equal(openingSpacing(m, "Misa").first, undefined);
-  for (const point of m.players[0].positions) if (point.t >= 60) point.x += 500;
-  assert.deepEqual(openingSpacing(m, "Misa"), {
-    far: 30,
-    known: 30,
-    first: 60,
-  });
-  m.players[1].positions = [];
-  assert.deepEqual(openingSpacing(m, "Misa"), {
-    far: 0,
-    known: 0,
-    first: undefined,
-  });
 });

@@ -1,20 +1,27 @@
-import { Button as Primitive, FileTrigger } from "react-aria-components";
+import {
+  Button as Primitive,
+  FileTrigger,
+  Tooltip,
+  TooltipTrigger,
+} from "react-aria-components";
 import { FolderOpen } from "lucide-react";
 import styles from "./ui.module.css";
-type Props = { label: string; open: (file: File) => void; disabled: boolean };
-/** Use when picking a local JSON report without uploading it. */
-export function Import({ label, open, disabled }: Props) {
+type Props = { label: string; open: (files: File[]) => void; wide: boolean };
+/** Use when picking replays or reports without uploading them. */
+export function Import({ label, open, wide }: Props) {
   return (
     <FileTrigger
-      acceptedFileTypes={[".json", "application/json"]}
-      onSelect={(files) => {
-        if (files?.[0]) open(files[0]);
-      }}
+      allowsMultiple
+      acceptedFileTypes={[".replay", ".json", "application/json"]}
+      onSelect={(files) => files?.length && open([...files])}
     >
-      <Primitive isDisabled={disabled} className={styles.regular}>
-        <FolderOpen size={17} />
-        {label}
-      </Primitive>
+      <TooltipTrigger delay={350} isDisabled={wide}>
+        <Primitive aria-label={label} className={styles.nav}>
+          <FolderOpen size={20} />
+          {wide && <span>{label}</span>}
+        </Primitive>
+        <Tooltip className={styles.tip}>{label}</Tooltip>
+      </TooltipTrigger>
     </FileTrigger>
   );
 }

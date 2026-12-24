@@ -17,33 +17,34 @@ try {
   const failures = [];
   page.on("pageerror", () => failures.push("page error"));
   page.on("request", (req) => {
-    if (!req.url().startsWith("file:")) failures.push("external request");
+    if (!/^(file|data):/.test(req.url())) failures.push("external request");
   });
   await page.goto(pathToFileURL(html).href);
-  await expect(page.getByText("Private review")).toBeVisible();
-  const select = page.getByLabel("Change match");
-  const matches = await select
-    .locator("option")
-    .evaluateAll((options) => options.map((o) => o.value));
+  await expect(page.getByRole("region", { name: "Match report" })).toBeVisible();
+  await page.screenshot({ path: join(dir, "Home.png"), fullPage: true });
+  await page.getByRole("button", { name: "Recent matches" }).click();
+  const rows = page.getByRole("dialog").getByRole("link", { name: /\d\d:\d\d|Just now|#\d/ });
+  const matches = await rows.count();
+  await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: "View full replay" }).first().click();
   await page.screenshot({ path: join(dir, "Board.png"), fullPage: true });
-  await page.getByRole("button", { name: "Compare" }).click();
-  await page.screenshot({ path: join(dir, "Openings.png"), fullPage: true });
-  await page.getByRole("button", { name: "Your spacing" }).click();
-  await page.screenshot({ path: join(dir, "Spacing.png"), fullPage: true });
-  await page.getByRole("button", { name: "Back", exact: true }).click();
-  for (const n of matches) {
-    await select.selectOption(n);
+  await page.getByRole("link", { name: "Patterns", exact: true }).click();
+  await page.screenshot({ path: join(dir, "Patterns.png"), fullPage: true });
+  for (let n = 0; n < matches; n++) {
+    await page.getByRole("button", { name: "Recent matches" }).click();
+    await rows.nth(n).click();
+    await page.getByRole("link", { name: "View full replay" }).or(page.getByRole("slider")).first().waitFor();
+    if (!n) await page.getByRole("link", { name: "View full replay" }).first().click();
     await expect(page.getByRole("slider")).toBeVisible();
-    await page.getByRole("button", { name: "Last positions at death" }).click();
+    await page.getByRole("button", { name: "Lost tanks" }).click();
     await page.getByRole("slider").press("End");
     await page.getByRole("button", { name: "Restart" }).click();
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: "Opening", exact: true }).click();
   await page.screenshot({ path: join(dir, "Phone.png"), fullPage: true });
   expect(failures).toEqual([]);
   console.log(
-    matches.length,
+    matches,
     "matches opened offline with no outbound requests",
   );
 } finally {

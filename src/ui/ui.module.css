@@ -1,6 +1,9 @@
 .regular,
 .primary,
 .quiet,
+.row,
+.dense,
+.small,
 .select {
   font: inherit;
   font-size: var(--caption);
@@ -12,7 +15,6 @@
   border: var(--hair) solid transparent;
   background: var(--raised);
   color: var(--text);
-  border-radius: var(--corner);
   padding: var(--control);
   min-height: var(--target);
   min-width: var(--target);
@@ -23,21 +25,62 @@
   max-width: 100%;
   text-overflow: ellipsis;
 }
+.small {
+  min-height: var(--page);
+  min-width: var(--page);
+  padding: var(--tight) var(--control);
+  gap: var(--tight);
+  font-size: var(--micro);
+  background: transparent;
+  color: var(--muted);
+}
 .quiet {
   background: transparent;
   color: var(--muted);
 }
 .regular[aria-pressed="true"],
+.small[aria-pressed="true"],
 .quiet[aria-pressed="true"] {
   color: var(--primary);
   border-color: var(--primary);
 }
+.row,
+.dense {
+  width: 100%;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  justify-content: flex-start;
+  padding: var(--tight) var(--control);
+}
+.dense {
+  min-height: var(--page);
+}
+.row:hover,
+.dense:hover {
+  background: var(--raised);
+}
 .primary {
   background: var(--primary);
   color: var(--ink);
+  font-family: var(--mono);
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+}
+.primary:hover {
+  filter: brightness(1.1);
+}
+.primary,
+.card,
+.small,
+.brand,
+.column,
+.mark {
+  text-decoration: none;
 }
 .regular:hover,
 .select:hover,
+.small:hover,
 .quiet:hover {
   border-color: var(--muted);
 }
@@ -52,19 +95,28 @@
   touch-action: none;
 }
 .track {
-  height: var(--target);
-  display: flex;
-  align-items: center;
+  min-height: var(--target);
   cursor: pointer;
 }
-.track:before {
-  content: "";
-  height: var(--track);
-  width: 100%;
-  background: var(--line);
-  border-radius: var(--corner);
-}
 .thumb {
+  top: 50%;
+  width: var(--group);
+  height: 100%;
+  cursor: grab;
+}
+.thumb:before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: var(--ring);
+  background: var(--text);
+}
+.thumb:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
   width: var(--group);
   height: var(--group);
   background: var(--primary);
@@ -76,10 +128,157 @@
   outline-offset: var(--tight);
 }
 .tip {
+  /* Stays over the side column, off the map. */
+  max-width: var(--narrow);
+  white-space: pre-line;
   font-size: var(--caption);
   background: var(--raised);
   color: var(--text);
   padding: var(--control);
-  border-radius: var(--corner);
   box-shadow: var(--float);
+}
+.popup {
+  font-size: var(--caption);
+  background: var(--raised);
+  color: var(--text);
+  border: var(--hair) solid var(--line);
+  box-shadow: var(--float);
+}
+.info {
+  display: inline-grid;
+  place-items: center;
+  width: var(--section);
+  height: var(--section);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: help;
+}
+.info:hover {
+  color: var(--text);
+}
+/* The whole surrounding card reacts, while only the title is the button. */
+.cover {
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--veil);
+}
+.drawer {
+  height: 100%;
+  width: 100%;
+  max-width: var(--menu);
+  background: var(--panel);
+  box-shadow: var(--float);
+}
+.dialog {
+  box-sizing: border-box;
+  height: 100%;
+  overflow-y: auto;
+  padding: var(--group);
+  outline: none;
+}
+.dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: var(--control);
+}
+.nav {
+  font: inherit;
+  font-size: var(--caption);
+  font-weight: var(--bold);
+  display: flex;
+  align-items: center;
+  gap: var(--group);
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: 0 var(--control);
+  border: var(--hair) solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--mono);
+  letter-spacing: var(--tracking);
+  text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--quick);
+}
+/* The page on screen is marked on its edge, not only by a shade. */
+.nav[aria-current] {
+  border-left: var(--ring) solid var(--primary);
+}
+.nav svg {
+  flex: none;
+}
+.nav:hover,
+.nav[aria-current] {
+  background: var(--raised);
+  color: var(--text);
+}
+/* A match with its picture. The edge marks the one on screen, as in the menu. */
+.card {
+  display: flex;
+  margin-bottom: var(--control);
+  border: var(--hair) solid var(--line);
+  color: var(--text);
+  font-size: var(--caption);
+  font-weight: var(--bold);
+}
+.card:hover {
+  background: var(--raised);
+}
+.card[aria-current] {
+  background: var(--raised);
+  border-left: var(--ring) solid var(--primary);
+}
+/* One match in a graph. The whole column reacts, not only its mark. */
+.column {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+  padding-bottom: var(--tight);
+}
+.mark {
+  display: grid;
+  place-items: center;
+  width: var(--page);
+  height: var(--page);
+}
+.column:hover,
+.mark:hover {
+  background: var(--raised);
+}
+.brand {
+  font: inherit;
+  font-weight: var(--bold);
+  display: flex;
+  align-items: center;
+  gap: var(--control);
+  min-height: var(--target);
+  padding: 0 var(--control) 0 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.brand:hover {
+  background: var(--raised);
 }

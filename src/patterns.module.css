@@ -1,0 +1,338 @@
+/* Five questions about many matches. The answer stands above its graph. */
+.page {
+  display: grid;
+  gap: var(--group);
+  max-width: var(--content);
+  margin: 0 auto;
+  padding: var(--section);
+}
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--control);
+}
+.tally {
+  flex: 1;
+  display: flex;
+  gap: var(--group);
+  margin: 0 var(--group);
+  font-size: var(--body);
+  font-weight: var(--bold);
+  font-variant-numeric: tabular-nums;
+}
+.tally span {
+  display: flex;
+  align-items: center;
+  gap: var(--tight);
+}
+.stories {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--group);
+}
+.top,
+.story {
+  padding: var(--group);
+  border: var(--hair) solid var(--line);
+  background: var(--panel);
+}
+.story {
+  display: flex;
+  flex-direction: column;
+  gap: var(--control);
+  min-width: 0;
+  margin: 0;
+}
+.wide {
+  grid-column: 1 / -1;
+}
+.story header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tight) var(--group);
+}
+.story h3 {
+  margin: 0;
+  font-size: var(--body);
+  line-height: var(--dense);
+}
+.label {
+  display: flex;
+  align-items: center;
+  gap: var(--tight);
+  margin: 0;
+  color: var(--primary);
+  font-family: var(--mono);
+  font-size: var(--micro);
+  font-weight: var(--bold);
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+}
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--group);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: var(--micro);
+}
+.keys li {
+  display: flex;
+  align-items: center;
+  gap: var(--tight);
+}
+.keys span {
+  width: var(--inset);
+  height: var(--inset);
+}
+/* The same colors on every graph: blue is dealt and orange is taken. */
+.dealt {
+  fill: var(--friendly);
+  background: var(--friendly);
+}
+.taken {
+  fill: var(--ember);
+  background: var(--ember);
+}
+.total {
+  fill: none;
+  stroke: var(--friendly);
+  stroke-dasharray: 3 3;
+  outline: var(--hair) dashed var(--friendly);
+}
+.stopped {
+  fill: var(--muted);
+  background: var(--muted);
+}
+.won {
+  background: var(--gain);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.lost {
+  background: var(--harm);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.unknown {
+  background: var(--muted);
+  clip-path: inset(20%);
+}
+.win {
+  fill: var(--gain);
+}
+.loss {
+  fill: var(--harm);
+}
+.open {
+  fill: var(--muted);
+}
+.outcome {
+  width: var(--group);
+  height: var(--group);
+}
+.grid {
+  stroke: var(--line);
+}
+.zero {
+  stroke: var(--muted);
+}
+.trade {
+  display: grid;
+  grid-template-columns: var(--target) minmax(0, 1fr);
+  gap: var(--control);
+  height: var(--graph);
+}
+.scale {
+  width: 100%;
+  height: calc(100% - var(--section));
+  fill: var(--muted);
+  font-size: var(--micro);
+  text-anchor: end;
+}
+.field {
+  position: relative;
+}
+.field > svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: calc(100% - var(--section));
+  pointer-events: none;
+}
+.columns {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  height: 100%;
+}
+.ends {
+  display: grid;
+  grid-template-columns: var(--target) minmax(0, 1fr) auto;
+  gap: var(--control);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--micro);
+}
+.ends span:first-child {
+  grid-column: 2;
+}
+.range {
+  width: 100%;
+  table-layout: fixed;
+  font-size: var(--caption);
+  font-variant-numeric: tabular-nums;
+}
+.range td {
+  padding: var(--control) var(--tight);
+}
+.sum {
+  width: 15%;
+}
+.side {
+  width: 25%;
+}
+.range td:first-child {
+  text-align: right;
+}
+.range thead th {
+  color: var(--muted);
+  font-size: var(--micro);
+  text-align: left;
+}
+.range thead th:first-child {
+  text-align: right;
+}
+.range thead th:nth-child(2) {
+  text-align: center;
+}
+.range tbody th {
+  padding: 0 var(--control);
+  color: var(--muted);
+  font-weight: var(--normal);
+  text-align: center;
+  white-space: nowrap;
+}
+.range svg {
+  display: block;
+  width: 100%;
+  height: var(--group);
+}
+.rivals {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--caption);
+}
+.rivals li {
+  display: grid;
+  grid-template-columns: var(--touch) 20% minmax(0, 1fr) var(--dock);
+  align-items: center;
+  gap: var(--control);
+  min-height: var(--page);
+}
+.rivals small {
+  display: block;
+  font-size: var(--micro);
+  line-height: var(--dense);
+}
+.rivals li > svg:last-of-type {
+  width: 100%;
+  height: var(--section);
+}
+.rivals b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.behind,
+.ahead {
+  stroke-width: 2;
+  stroke: var(--ember);
+}
+.ahead {
+  stroke: var(--friendly);
+}
+.fall {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  min-height: var(--graph);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fall li {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  text-align: center;
+}
+.fall li div {
+  flex: 1;
+  display: flex;
+  flex-flow: column-reverse wrap;
+  align-content: center;
+  align-items: center;
+  border-bottom: var(--hair) solid var(--muted);
+}
+.early div {
+  background: var(--raised);
+}
+.fall .outcome {
+  width: var(--section);
+  height: var(--section);
+}
+.fall li span {
+  height: var(--page);
+  padding-top: var(--tight);
+  color: var(--muted);
+  font-size: var(--micro);
+  line-height: var(--dense);
+}
+.armor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--page);
+}
+.armor > svg {
+  width: var(--narrow);
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.rim {
+  fill: none;
+  stroke: var(--line);
+}
+.facing {
+  fill: var(--raised);
+}
+.hull {
+  fill: var(--text);
+}
+.armor dl {
+  display: grid;
+  gap: var(--group);
+  margin: 0;
+}
+.armor dt {
+  color: var(--muted);
+  font-size: var(--caption);
+}
+.armor dd {
+  margin: 0;
+}
+.armor b {
+  display: block;
+  font-size: var(--figure);
+  line-height: var(--dense);
+}
+@media (max-width: 800px) {
+  .stories {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

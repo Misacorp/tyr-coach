@@ -7,7 +7,7 @@ const tanks = [
   "Ranger",
   "Valor",
   "Ark",
-  "Phantom",
+  "Fuse",
   "Terrapin",
   "Seeker",
   "Ikarus",
@@ -69,6 +69,17 @@ const players = Array.from({ length: 16 }, (_, index) => {
       1970, 1370, 1710,
     ][index],
     positions,
+    // Hulls follow the way driven, guns look at the centre.
+    headings: positions.map((p, i) => {
+      const next = positions[Math.min(i + 1, last)];
+      const turn = (y: number, x: number) =>
+        Math.round((Math.atan2(y, x) * 180) / Math.PI);
+      return {
+        t: p.t,
+        hull: turn(next.y - p.y, next.x - p.x),
+        gun: turn(-p.y, -p.x),
+      };
+    }),
   };
 });
 
@@ -92,8 +103,106 @@ const teamHealth = [
   { t, team: 1, hp: theirs },
 ]);
 
+// Three fictional hits lead up to every loss.
+const hits = encounters
+  .flatMap(([t, victim, killer]) =>
+    [16, 7, 0].map((before, i) => {
+      const from = players[killer - 1].positions[t - before];
+      return {
+        t: t - before,
+        victim: "p" + victim,
+        amount: [310, 290, 400][i],
+        shooter: i === 1 ? null : "p" + killer,
+        x: i === 1 ? null : from.x,
+        y: i === 1 ? null : from.y,
+        source: i === 1 ? null : ("shell" as const),
+        fired: i === 1 ? null : t - before - 0.5,
+        heading: i === 1 ? null : 90,
+        side: i === 1 ? null : [80, 0, -20][i],
+      };
+    }),
+  )
+  .sort((a, b) => a.t - b.t);
+const health = [
+  ...players.map((p) => ({ t: 0, player: p.id, hp: 1000 })),
+  ...hits.map((h) => ({
+    t: h.t,
+    player: h.victim,
+    hp: { 310: 690, 290: 400, 400: 0 }[h.amount]!,
+  })),
+];
+
+// Armor stops one more shell shortly before every loss.
+const blocked = encounters
+  .map(([t, victim, killer]) => {
+    const from = players[killer - 1].positions[t - 12];
+    return {
+      t: t - 12,
+      victim: "p" + victim,
+      shooter: "p" + killer,
+      x: from.x,
+      y: from.y,
+      fired: t - 12.5,
+      heading: 90,
+      side: 10,
+    };
+  })
+  .sort((a, b) => a.t - b.t);
+
+// The first hit of each exchange breaks a part for a few seconds.
+const modules = hits
+  .filter((h) => h.amount === 310)
+  .map((h, i) => ({
+    t: h.t,
+    end: h.t + 6,
+    player: h.victim,
+    module: (["track", "engine", "gun"] as const)[i % 3],
+    shooter: h.shooter,
+    x: h.x,
+    y: h.y,
+  }));
+
+// Opponents stay spotted. Allies are spotted shortly before their first hit.
+const spotted = [
+  ...players.map((p) => ({ t: 0, player: p.id, seen: p.team === 1 })),
+  ...encounters
+    .filter(([, victim]) => victim <= 8)
+    .map(([t, victim]) => ({ t: t - 20, player: "p" + victim, seen: true })),
+];
+
 export const example: Report = {
+  spotted,
+  health,
+  hits,
+  modules,
+  blocked,
   version: 1,
+  roster: Object.fromEntries(
+    players.map((p, index) => [
+      p.id,
+      {
+        name: [
+          "Finch",
+          "Rowan",
+          "Nova",
+          "Wren",
+          "Sable",
+          "Kite",
+          "Rune",
+          "Pine",
+          "Flint",
+          "Dawn",
+          "Sage",
+          "Frost",
+          "Lake",
+          "Vale",
+          "Leaf",
+          "Dusk",
+        ][index],
+        tank: tanks[index % 8],
+      },
+    ]),
+  ),
   number: 1,
   scoreboard: "present",
   outcome: "loss",

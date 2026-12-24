@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+// A little under one frame at 60 per second, so faster screens skip some.
+const frame = 14;
 type Options = {
   speed?: number;
   playing?: boolean;
@@ -17,19 +19,20 @@ export function useClock(end: number, start: number, options?: Options) {
     const looping = from !== undefined && to !== undefined;
     const stop = () => play(false);
     let previous = performance.now();
-    const id = window.setInterval(() => {
-      const now = performance.now(),
-        delta = (now - previous) / 1000;
+    let id = requestAnimationFrame(function step(now) {
+      id = requestAnimationFrame(step);
+      if (now - previous < frame) return;
+      const delta = (now - previous) / 1000;
       previous = now;
       set((t) => {
         const next = t + delta * speed;
         return looping ? (next < to ? next : from) : Math.min(end, next);
       });
-    }, 50);
+    });
     // A loop may go on. A match must not end while nobody looks.
     if (!looping) document.addEventListener("visibilitychange", stop);
     return () => {
-      clearInterval(id);
+      cancelAnimationFrame(id);
       document.removeEventListener("visibilitychange", stop);
     };
   }, [playing, speed, end, from, to]);

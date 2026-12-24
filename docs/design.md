@@ -58,6 +58,13 @@ Each state has its own sign, so that two at once never draw two boxes around eac
 
 A click followed by the space key leaves no ring: `useSpaceKey` lets go of a button that was only clicked. Buttons side by side keep at least the `tight` gap, text next to a button the `control` gap. A browser test measures this on every page. Marks for the current page keep their room when they are off, so text does not shift.
 
+### Keys and motion
+
+- Space plays and pauses, whatever has the focus. Enter presses the focused control. Escape closes what is open or lets go of the chosen hit.
+- A long list of buttons, such as the hits of a tank, is one tab stop (`Steps`). Arrow keys move inside it. As single stops, a list of forty hits stood between the player and the map.
+- The replay moves once per screen frame, at most about 60 times a second. It used to move 20 times, which looked jerky at higher speeds.
+- One unreadable file never stops the others. The message says how many could not be read.
+
 ## Words
 
 - Short, plain sentences. No jargon that the game does not use.

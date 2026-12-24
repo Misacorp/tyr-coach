@@ -297,6 +297,12 @@ export const msg = {
   forgetYes: "Remove",
   forgetNo: "Keep",
   bad: "Could not read this file. Choose a finished Tyr replay or a saved report.",
+  badSome: (n: number, of: number) =>
+    "Could not read " +
+    n +
+    " of " +
+    of +
+    " files. Only finished Tyr replays and saved reports work.",
   victory: "Victory",
   defeat: "Defeat",
   win: "Win",

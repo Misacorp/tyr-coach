@@ -107,7 +107,7 @@ test("the hit list holds everything and follows the playhead", async ({
   await expect(
     page.getByRole("region", { name: "Match summary" }),
   ).toBeVisible();
-  const log = page.getByRole("group", { name: "Every hit" });
+  const log = page.getByRole("toolbar", { name: "Every hit" }).locator("..");
   const place = () => log.evaluate((box) => box.scrollTop);
   await expect(log).toBeVisible();
   expect(await place()).toBe(0);
@@ -350,7 +350,7 @@ test("one chosen hit stands out until something else is pressed", async ({
 }) => {
   await replay(page);
   const map = page.getByRole("img", { name: "Replay positions in metres" });
-  const log = page.getByRole("group", { name: "Every hit" });
+  const log = page.getByRole("toolbar", { name: "Every hit" });
   const strong = () =>
     map
       .locator("[data-player]")
@@ -562,6 +562,63 @@ test("a file can be dropped anywhere", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Ranger on Oldham", level: 2 }),
   ).toBeVisible();
+});
+test("one bad file does not stop the others", async ({ page }) => {
+  await page.goto("/");
+  const file = (name: string, data: string | Uint8Array) => ({
+    name,
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from(data),
+  });
+  const input = page.locator("input[type=file]");
+  await input.setInputFiles([
+    file("Broken.replay", "x"),
+    file("Good.replay", match()),
+  ]);
+  const who = page.getByRole("dialog", { name: "Which player are you?" });
+  await expect(who).toBeVisible();
+  // Another file joins those that wait for the answer.
+  await input.setInputFiles([
+    file(
+      "Report.json",
+      JSON.stringify({
+        version: 2,
+        matches: [{ ...example, map: "Oldham", played: "2026-01-01T10:00:00" }],
+      }),
+    ),
+  ]);
+  await expect(who).toBeVisible();
+  await who.getByRole("button", { name: "Bea", exact: true }).click();
+  await page.getByRole("button", { name: "Recent matches" }).click();
+  const drawer = page.getByRole("dialog", { name: "Recent matches" });
+  await expect(drawer.getByText("Oldham")).toBeVisible();
+  await expect(drawer.getByText(/2 Jan/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await input.setInputFiles([
+    file("Broken.replay", "x"),
+    file("Good.replay", match()),
+  ]);
+  await expect(page.getByRole("alert")).toHaveText(
+    /Could not read 1 of 2 files/,
+  );
+});
+test("the hit list is one tab stop with arrow keys inside", async ({
+  page,
+}) => {
+  await replay(page);
+  const log = page.getByRole("toolbar", { name: "Every hit" });
+  const rows = log.getByRole("button");
+  await rows.first().focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(rows.nth(1)).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(rows.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Tab");
+  expect(
+    await log.evaluate((box) => box.contains(document.activeElement)),
+  ).toBe(false);
+  await page.keyboard.press("Shift+Tab");
+  await expect(rows.nth(1)).toBeFocused();
 });
 test("a replay is read in the browser", async ({ page }) => {
   await page.goto("/");

@@ -3,6 +3,7 @@ import { interactions, isAhead } from "./interactions";
 import { Exchanges } from "./Exchanges";
 import type { Light } from "./Board";
 import type { Report } from "./report";
+import { Steps } from "./ui/Steps";
 import { msg } from "./messages";
 import s from "./board.module.css";
 type Props = {
@@ -31,8 +32,10 @@ export function HitLog({ m, id, time, light }: Props) {
   }, [passed, id]);
   if (!rows.length) return <small>{msg.noHits}</small>;
   return (
-    <div ref={box} className={s.scroll} role="group" aria-label={msg.fullLog}>
-      <Exchanges m={m} id={id} rows={rows} time={time} light={light} />
+    <div ref={box} className={s.scroll}>
+      <Steps label={msg.fullLog}>
+        <Exchanges m={m} id={id} rows={rows} time={time} light={light} />
+      </Steps>
     </div>
   );
 }

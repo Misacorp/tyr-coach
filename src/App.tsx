@@ -132,7 +132,7 @@ export function App({ saved }: Props) {
         open={!!asking}
         close={() => answer()}
       >
-        {asking?.names.map((name) => (
+        {asking?.map((name) => (
           <Button key={name} variant="row" action={() => answer(name)}>
             {name}
           </Button>

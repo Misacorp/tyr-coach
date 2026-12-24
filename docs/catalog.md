@@ -177,6 +177,15 @@ type Props = {
 };
 ```
 
+## Steps
+
+Use when a long list of buttons should be one tab stop, with arrow keys inside.
+
+```ts
+import { Steps } from "./src/ui/Steps"
+type Props = { label: string; children: ReactNode };
+```
+
 ## TimelineSlider
 
 Use when scrubbing a replay in seconds. The whole track can be dragged.

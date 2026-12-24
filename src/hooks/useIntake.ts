@@ -36,19 +36,28 @@ export function useIntake(
     [error, fail] = useState(
       first.error || (saved.unread ? msg.unread(saved.unread) : ""),
     );
-  // Files that wait until the player says who they are.
-  const [asking, ask] = useState<{ names: string[]; files: File[] }>();
+  // While a name is missing, the files that need it wait in the queue.
+  const [asking, ask] = useState<string[]>();
+  const queue = useRef<File[]>([]),
+    busy = useRef(false);
   const player = useRef<string>(undefined);
   async function open(files: File[]) {
-    if (reading) return;
+    queue.current.push(...files);
+    if (busy.current) return;
+    busy.current = true;
     read(true);
-    fail("");
+    // Answering who you are is no new attempt, so an error stays.
+    if (files.length) fail("");
     ask(undefined);
     let list = reports.filter((m) => m !== example);
     let last: Report | undefined;
     const fresh: Report[] = [];
-    try {
-      for (const [i, file] of files.entries()) {
+    let count = 0,
+      broken = 0;
+    // Files that arrive meanwhile join the end.
+    for (let file; (file = queue.current[0]); queue.current.shift()) {
+      count++;
+      try {
         if (!/\.replay$/i.test(file.name)) {
           if (file.size > reportByteLimit) throw Error("Too large");
           const more = parseReports(await file.text());
@@ -62,7 +71,7 @@ export function useIntake(
         }
         const found = await readReplay(file, player.current ?? playerOf(list));
         if ("names" in found) {
-          ask({ names: found.names, files: files.slice(i) });
+          ask(found.names);
           break;
         }
         const next = include(list, found.match);
@@ -70,12 +79,14 @@ export function useIntake(
         last = next.added;
         fresh.push(last);
         update(list);
+      } catch {
+        broken++;
       }
-    } catch {
-      fail(msg.bad);
     }
+    if (broken) fail(count > 1 ? msg.badSome(broken, count) : msg.bad);
+    busy.current = false;
     read(false);
-    if (files.length > 1) last &&= list[0];
+    if (count > 1) last &&= list[0];
     if (last) arrived(last, last === list[0]);
     // Saving comes last, so nobody waits for it. Each match is saved
     // with the number it has here, which addresses contain.
@@ -90,11 +101,10 @@ export function useIntake(
     }
   }
   function answer(name?: string) {
-    const files = asking?.files ?? [];
     ask(undefined);
-    if (!name) return;
+    if (!name) return void (queue.current = []);
     player.current = name;
-    open(files);
+    open([]);
   }
   async function clear() {
     try {

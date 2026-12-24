@@ -4,7 +4,7 @@ import { mapName, msg } from "./messages";
 import { Board } from "./Board";
 import { Home } from "./Home";
 import { useFileDrop } from "./hooks/useFileDrop";
-import { useIntake } from "./hooks/useIntake";
+import { useIntake, type Saved } from "./hooks/useIntake";
 import { useMenu } from "./hooks/useMenu";
 import { useRoute } from "./hooks/useRoute";
 import { MatchDrawer } from "./MatchDrawer";
@@ -15,13 +15,15 @@ import { Scenery } from "./Scenery";
 import { Button } from "./ui/Button";
 import { Drawer } from "./ui/Drawer";
 import s from "./board.module.css";
-export function App() {
+type Props = { saved: Saved };
+export function App({ saved }: Props) {
   // The match page gives feedback on one match. The replay plays it.
   const { route, step, kept, go, keep } = useRoute();
   const [listing, list] = useState(false);
-  const { reports, reading, error, asking, open, answer } = useIntake(
-    (m, last) => go({ page: "match", match: last ? undefined : m.number }),
+  const intake = useIntake(saved, (m, last) =>
+    go({ page: "match", match: last ? undefined : m?.number }),
   );
+  const { reports, reading, error, asking, open, answer } = intake;
   const dropping = useFileDrop(open);
   const latest = newest(reports)[0];
   const wanted = route.page === "patterns" ? undefined : route.match;
@@ -118,6 +120,11 @@ export function App() {
         open={listing}
         close={() => list(false)}
         page={over ? "replay" : "match"}
+        kept={intake.kept}
+        clear={() => {
+          list(false);
+          intake.clear();
+        }}
       />
       <Drawer
         title={msg.whoAreYou}

@@ -403,6 +403,7 @@ async function load(page: Page, matches: object[]) {
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify({ version: 2, matches })),
   });
+  await expect(page.getByText("Demo")).toHaveCount(0);
 }
 test("the main page leads with the newest match", async ({ page }) => {
   await load(page, [
@@ -765,4 +766,91 @@ test("a click leaves no focus ring behind when space plays", async ({
   expect(await page.evaluate(() => document.activeElement?.tagName)).toBe(
     place,
   );
+});
+
+const days = [1, 2, 3].map((n) =>
+  dated(
+    n,
+    "2026-01-0" + n + "T10:00:00",
+    ["Newport", "Oldham", "Midway"][n - 1],
+  ),
+);
+test("opened matches are still there after a reload, until forgotten", async ({
+  page,
+}) => {
+  const drawer = page.getByRole("dialog", { name: "Recent matches" });
+  const recent = page.getByRole("button", { name: "Recent matches" });
+  await page.goto("/");
+  await recent.click();
+  await expect(drawer.getByRole("link")).toHaveCount(1);
+  await expect(drawer.getByText("Forget all matches")).toHaveCount(0);
+  await load(page, days);
+  await expect(page).toHaveTitle(/Midway/);
+  await page.reload();
+  await expect(page).toHaveTitle(/Midway/);
+  await expect(page.getByText("Demo")).toHaveCount(0);
+  await page.goto("/#/match/2");
+  await expect(page).toHaveTitle(/Oldham/);
+  // Another file joins them.
+  await page.locator("input[type=file]").setInputFiles({
+    name: "one.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        version: 2,
+        matches: [dated(1, "2026-01-04T10:00:00", "Ravine")],
+      }),
+    ),
+  });
+  await expect(page).toHaveTitle(/Ravine/);
+  await page.reload();
+  await recent.click();
+  await expect(drawer.getByRole("link")).toHaveCount(4);
+  const forget = drawer.getByRole("button", { name: "Forget all matches" });
+  await forget.click();
+  await expect(drawer.getByText(/Remove 4 matches/)).toBeInViewport();
+  await expect(drawer.getByRole("group")).toBeFocused();
+  await clean(page, "[role=dialog]");
+  await drawer.getByRole("button", { name: "Keep" }).click();
+  await forget.click();
+  await drawer.getByRole("button", { name: "Remove" }).click();
+  await expect(page.getByText("Demo")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Demo")).toBeVisible();
+});
+test("a damaged saved match does not stop the others", async ({ page }) => {
+  await load(page, days);
+  await expect(page).toHaveTitle(/Midway/);
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const ask = indexedDB.open("tyr-coach", 1);
+        await new Promise((r) => (ask.onsuccess = r));
+        const step = ask.result.transaction("matches", "readwrite");
+        const store = step.objectStore("matches");
+        const count = store.count();
+        store.put({ id: "2026-01-02T10:00:00", data: new ArrayBuffer(9) });
+        await new Promise((r) => (step.oncomplete = r));
+        ask.result.close();
+        return count.result;
+      }),
+    )
+    .toBe(3);
+  await page.reload();
+  await expect(page).toHaveTitle(/Midway/);
+  await expect(page.getByRole("alert")).toHaveText(/1 saved match does not/);
+  await page.getByRole("button", { name: "Recent matches" }).click();
+  await expect(page.getByRole("dialog").getByRole("link")).toHaveCount(2);
+});
+test("the app works where the browser stores nothing", async ({ page }) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(window, "indexedDB", {
+      get() {
+        throw new DOMException("Denied", "SecurityError");
+      },
+    }),
+  );
+  await load(page, days);
+  await expect(page).toHaveTitle(/Midway/);
+  await expect(page.getByRole("alert")).toHaveText(/could not save/);
 });

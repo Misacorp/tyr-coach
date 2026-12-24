@@ -44,7 +44,7 @@ Use when an app holds matches that arrive as replays or saved reports.
 
 ```ts
 import { useIntake } from "./src/hooks/useIntake"
-type Signature = (arrived: (m: Report, last: boolean) => void) => ReturnType<typeof useIntake>
+type Signature = (saved: Saved, arrived: (m: Report | undefined, last: boolean) => void) => ReturnType<typeof useIntake>
 ```
 
 ## useMenu

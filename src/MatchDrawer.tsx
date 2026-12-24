@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { ThumbsUp, TrendingUp } from "lucide-react";
 import { advice } from "./advice";
+import { Forget } from "./Forget";
 import { newest } from "./history";
 import { MatchHead } from "./MatchHead";
 import { Link } from "./ui/Link";
@@ -16,9 +17,13 @@ type Props = {
   close: () => void;
   // A replay leads to another replay, a report to another report.
   page: "match" | "replay";
+  // How many matches this browser keeps, and the way to remove them.
+  kept: number;
+  clear: () => void;
 };
 /** Use when a player wants another match than the one on screen. */
-export function MatchDrawer({ reports, m, open, close, page }: Props) {
+export function MatchDrawer(props: Props) {
+  const { reports, m, open, close, page, kept, clear } = props;
   const list = useMemo(
     () =>
       newest(reports).map((r) => ({
@@ -51,6 +56,7 @@ export function MatchDrawer({ reports, m, open, close, page }: Props) {
           </MatchHead>
         </Link>
       ))}
+      {kept > 0 && <Forget kept={kept} clear={clear} />}
     </Drawer>
   );
 }

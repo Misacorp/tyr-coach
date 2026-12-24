@@ -17,6 +17,10 @@ The pre-commit hook reads the Git index. It checks paths, sizes, file modes, com
 
 Inspect staged changes before committing. Hooks are local and bypassable. Secret detection is heuristic. Images, metadata, disguised private data, commit messages and unfamiliar token formats can still reveal information. If a credential escapes, revoke or rotate it immediately, then remove the exposure and check usage.
 
+## Matches saved in the browser
+
+The app keeps the matches a player opens in IndexedDB, in that browser only (`src/saved.ts`). They hold player names, times and movements, and no keys or logins. Nothing is sent anywhere. Anybody with access to the browser profile can read them, so treat them as private but not as secret. Everything read back passes the same checks as an opened file, because any script on the same address could have changed it. **Forget all matches** under Recent matches removes them all. Pages opened as a file from disk may share their storage with each other, depending on the browser.
+
 ## Uploaded replays
 
 The receiver listens on this computer only, unless started with `--network`. It checks the key, size, content hash and header of each upload, chooses the file name itself and saves files for the owner only. The key is in `.uploader-key` in the recordings folder. Delete that file and restart the receiver to make a new one. Do not give the key to others yet: the decoder has no sandbox. See [docs/uploader.md](docs/uploader.md).

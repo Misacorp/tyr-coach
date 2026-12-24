@@ -80,6 +80,10 @@ A click followed by the space key leaves no ring: `useSpaceKey` lets go of a but
 
 It plays the highlight behind the chosen tip. The upper left corner says so in words, "Action replay" and the name of the tip. "View full replay" is there twice, and the owner wants both: in the upper right corner of the map, next to what it opens, and at the end of the left column, where a reader arrives after the lesson. Do not remove one as a duplicate. The page must fit 1280×720 and 1024×600 without scrolling. A tip has a chevron on its right side, because it leads to its moment on that map.
 
+## Saved matches
+
+Opened matches are saved without asking and without a message. The way to remove them is at the end of Recent matches, where the matches themselves are, and it asks once. A match is shown before it is saved. A message appears only when saving failed or a saved match no longer fits the app. A private single-file page keeps its own copy of a match when both have it.
+
 ## Tanks on the map
 
 Tanks are seen from above. The hull turns with the hull and the gun with the gun, so "Turned toward the fire" can be seen without another indicator. Do not add arrows or cones for direction. Tanks are drawn far larger than the map's scale but keep their sizes to each other. The outline carries the side (lime, blue, salmon) and its bright part the health, from left to right on the screen. A report from before version 16 has no directions and shows the pictures from the side.

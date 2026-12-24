@@ -657,6 +657,18 @@ h2 {
   color: var(--muted);
   font-size: var(--caption);
 }
+.sure {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--control);
+  padding: var(--group);
+  border: var(--hair) solid var(--line);
+}
+.sure p {
+  width: 100%;
+  margin: 0;
+  font-size: var(--caption);
+}
 /* A tip in a list of matches stays in the background. */
 .aside {
   display: flex;

@@ -281,6 +281,21 @@ export const msg = {
   whoAreYou: "Which player are you?",
   demo: "Demo",
   open: "Open replay",
+  unread: (n: number) =>
+    n +
+    (n === 1 ? " saved match does" : " saved matches do") +
+    " not fit this version of Tyr Coach. Open the replay again to see it.",
+  unsaved:
+    "This browser could not save the match. It is gone when you leave the page.",
+  unforgotten: "The saved matches could not be removed. Try again.",
+  forget: "Forget all matches",
+  keptHere: "Matches are saved only in this browser.",
+  forgetSure: (n: number) =>
+    "Remove " +
+    (n === 1 ? "1 match" : n + " matches") +
+    " from this browser? Your replay files stay where they are.",
+  forgetYes: "Remove",
+  forgetNo: "Keep",
   bad: "Could not read this file. Choose a finished Tyr replay or a saved report.",
   victory: "Victory",
   defeat: "Defeat",

@@ -78,11 +78,24 @@
 .mark {
   text-decoration: none;
 }
+/* Three states, three signs. A pointer changes the background, a choice has a
+   border, and the keyboard focus is a ring in place of that border. */
 .regular:hover,
-.select:hover,
+.select:hover {
+  background: var(--line);
+}
 .small:hover,
 .quiet:hover {
-  border-color: var(--muted);
+  background: var(--raised);
+  color: var(--text);
+}
+.regular[aria-pressed="true"]:hover,
+.small[aria-pressed="true"]:hover,
+.quiet[aria-pressed="true"]:hover {
+  color: var(--primary);
+}
+.quiet:disabled:hover {
+  background: transparent;
 }
 .regular:disabled,
 .quiet:disabled,
@@ -208,7 +221,8 @@
   min-width: var(--target);
   min-height: var(--target);
   padding: 0 var(--control);
-  border: var(--hair) solid transparent;
+  border: 0 solid transparent;
+  border-left-width: var(--ring);
   background: transparent;
   color: var(--muted);
   font-family: var(--mono);
@@ -221,7 +235,7 @@
 }
 /* The page on screen is marked on its edge, not only by a shade. */
 .nav[aria-current] {
-  border-left: var(--ring) solid var(--primary);
+  border-color: var(--primary);
 }
 .nav svg {
   flex: none;
@@ -236,6 +250,7 @@
   display: flex;
   margin-bottom: var(--control);
   border: var(--hair) solid var(--line);
+  border-left-width: var(--ring);
   color: var(--text);
   font-size: var(--caption);
   font-weight: var(--bold);
@@ -245,7 +260,7 @@
 }
 .card[aria-current] {
   background: var(--raised);
-  border-left: var(--ring) solid var(--primary);
+  border-left-color: var(--primary);
 }
 /* One match in a graph. The whole column reacts, not only its mark. */
 .column {

@@ -46,6 +46,18 @@ A loss or win also has a word or a shape: a triangle up is a win, down is a loss
 
 Groups on the home page appear one after the other, once, in under half a second. Nothing moves with reduced motion.
 
+### States of a control
+
+Each state has its own sign, so that two at once never draw two boxes around each other (owner feedback on version 17).
+
+| State | Sign |
+| --- | --- |
+| Under the pointer | A lighter background, never a border |
+| Chosen | Lime text and a lime border |
+| Keyboard focus | A white ring in the place of the border |
+
+A click followed by the space key leaves no ring: `useSpaceKey` lets go of a button that was only clicked. Buttons side by side keep at least the `tight` gap, text next to a button the `control` gap. A browser test measures this on every page. Marks for the current page keep their room when they are off, so text does not shift.
+
 ## Words
 
 - Short, plain sentences. No jargon that the game does not use.

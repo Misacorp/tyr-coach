@@ -104,6 +104,7 @@
   stroke: var(--friendly);
   stroke-dasharray: 3 3;
   outline: var(--hair) dashed var(--friendly);
+  outline-offset: calc(-1 * var(--hair));
 }
 .stopped {
   fill: var(--muted);
@@ -330,6 +331,12 @@
   display: block;
   font-size: var(--figure);
   line-height: var(--dense);
+}
+@media (max-width: 600px) {
+  .range tbody th {
+    padding: 0;
+    font-size: var(--micro);
+  }
 }
 @media (max-width: 800px) {
   .stories {

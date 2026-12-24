@@ -19,7 +19,7 @@ const good = {
   "src/Screen.tsx":
     'const view = <Button label={messages.play}><path fill={theme.ink} d="M5 5" /></Button>',
   "src/page.module.css":
-    ".root { display:grid; gap:var(--gap); width:100%; color:var(--ink); margin:0 auto }",
+    ".root { display:grid; gap:var(--gap); width:100%; color:var(--ink); margin:0 auto; top:calc(-1 * var(--gap)) }",
 };
 test("valid controls, geometry, hook parameter and API appear in the catalog", () => {
   const { errors, catalog } = inspect(good, tokens);
@@ -45,6 +45,8 @@ for (const [rule, source, path = "src/Test.tsx"] of [
   ["token", ".a{background:red}", "src/test.module.css"],
   ["token", ".a{padding:0 12px}", "src/test.module.css"],
   ["token", ".a{--ink:red}", "src/test.module.css"],
+  ["token", ".a{margin:calc(-1 * var(--ink))}", "src/test.module.css"],
+  ["token", ".a{margin:calc(-1 * 4px)}", "src/test.module.css"],
   ["token", ".a{color:var(--gap)}", "src/test.module.css"],
   ["token", ".a{color:var(--other)}", "src/test.module.css"],
   ["module", ".a{}", "src/test.css"],

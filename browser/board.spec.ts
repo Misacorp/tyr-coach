@@ -716,3 +716,53 @@ test("the scoreboard's damage leads, next to what was recorded", async ({
   await expect(top.getByText("4,321", { exact: true })).toBeVisible();
   await expect(top.getByText(/^[\d,]+ recorded$/)).toBeVisible();
 });
+
+test("controls next to each other keep a gap", async ({ page }) => {
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    for (const address of ["/#/", "/#/match/1/replay", "/#/patterns"]) {
+      await page.goto(address);
+      await expect(page.locator("h1")).toBeAttached();
+      const tight = await page.evaluate(() => {
+        const main = document.querySelector("main")!;
+        const list = [...main.querySelectorAll("button, select, a, p > svg")]
+          // Every match in a graph is a column that touches the next one.
+          .filter((x) => x.checkVisibility() && !x.closest("[class*=columns]"))
+          .map((el) => ({ el, r: el.getBoundingClientRect() }));
+        return list.flatMap(({ el, r }, i) =>
+          list
+            .slice(i + 1)
+            .filter(({ el: other, r: q }) => {
+              const beside =
+                Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 6;
+              const gap = Math.max(r.left, q.left) - Math.min(r.right, q.right);
+              const inside = el.contains(other) || other.contains(el);
+              // Rows that scrolled under the bar below them are not beside it.
+              return beside && !inside && gap > -4 && gap < 4;
+            })
+            .map(({ el: other }) => [el, other].map((x) => x.outerHTML)),
+        );
+      });
+      expect(tight, address + " at " + width).toEqual([]);
+    }
+  }
+});
+test("a click leaves no focus ring behind when space plays", async ({
+  page,
+}) => {
+  await page.goto("/#/match/1/replay");
+  const speed = page.getByRole("button", { name: /Playback speed/ });
+  const ringed = () => speed.evaluate((x) => x.matches(":focus-visible"));
+  await speed.click();
+  await page.keyboard.press("Space");
+  expect(await ringed()).toBe(false);
+  await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+  // Whoever moves by keyboard keeps their place.
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  const place = await page.evaluate(() => document.activeElement?.tagName);
+  await page.keyboard.press("Space");
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe(
+    place,
+  );
+});

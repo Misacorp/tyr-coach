@@ -10,8 +10,8 @@ body {
   line-height: var(--readable);
 }
 :focus-visible {
-  outline: var(--ring) solid var(--primary);
-  outline-offset: var(--tight);
+  outline: var(--ring) solid var(--text);
+  outline-offset: calc(-1 * var(--hair));
 }
 .row {
   display: flex;
@@ -295,15 +295,22 @@ h2 {
 .brand {
   display: flex;
   align-items: center;
+  gap: var(--tight);
   color: var(--primary);
 }
 .title {
   display: flex;
   align-items: center;
+  gap: var(--control);
   min-height: var(--page);
   margin: 0;
   color: var(--muted);
   font-size: var(--caption);
+}
+/* The arrow lines up with the lists below it. */
+.title a {
+  flex: none;
+  margin-left: calc(-1 * var(--control));
 }
 /* Covers the page while a file is held over it or being read. */
 .drop {
@@ -384,9 +391,10 @@ h2 {
   right: var(--control);
   display: flex;
   align-items: center;
+  gap: var(--tight);
 }
 .zoom > svg {
-  margin-left: var(--control);
+  margin: 0 var(--tight) 0 var(--control);
   color: var(--muted);
 }
 .ground {
@@ -454,6 +462,7 @@ h2 {
 }
 .summary {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--control);
   padding-bottom: var(--control);
   color: var(--text);
@@ -464,13 +473,13 @@ h2 {
   gap: var(--control);
 }
 .totals dl {
-  flex: 1;
+  flex: 1 0 auto;
   margin: 0;
   font-size: var(--caption);
 }
 .totals dl div {
   display: flex;
-  gap: var(--tight);
+  gap: var(--control);
   justify-content: space-between;
 }
 .totals dt {
@@ -486,7 +495,8 @@ h2 {
 }
 .hull {
   width: var(--hull);
-  flex: none;
+  min-width: 0;
+  flex: 0 1 auto;
   fill: none;
 }
 .rim {
@@ -524,6 +534,9 @@ h2 {
   gap: var(--control);
   margin: 0;
   font-size: var(--caption);
+}
+.advice h3 svg {
+  flex: none;
 }
 .advice h3 button {
   margin-left: auto;
@@ -738,6 +751,7 @@ h2 {
 }
 .group {
   display: flex;
+  gap: var(--tight);
 }
 /* Squarer windows put both teams beside the map. */
 @media (max-aspect-ratio: 3/2) {
@@ -756,7 +770,9 @@ h2 {
     grid-column: 2;
     justify-self: start;
   }
-  /* The open tank gets most of the shared column. */
+}
+/* The open tank gets most of the shared column. */
+@media (max-aspect-ratio: 3/2) and (min-aspect-ratio: 1001/1000) {
   .layout:has(.ours .hits) {
     grid-template-rows: minmax(0, 3fr) minmax(0, 1fr) var(--dock);
   }
@@ -806,6 +822,14 @@ h2 {
   }
   .team .icon {
     display: none;
+  }
+  /* Both corners at the top would meet. */
+  .zoom {
+    top: auto;
+    bottom: var(--control);
+  }
+  .legend {
+    bottom: 15%;
   }
 }
 /* Drawn behind everything. It must stay dark enough for text on top. */

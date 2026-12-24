@@ -40,7 +40,12 @@ function style(prop, value, tokens) {
   if (prop.startsWith("--")) return false;
   const expected = category(prop);
   let valid = true;
-  const rest = value.replace(/var\(\s*--([\w-]+)\s*\)/g, (_, key) => {
+  // A step back by a token is still that token.
+  const plain =
+    expected === "space"
+      ? value.replace(/calc\(-1 \* (var\(--[\w-]+\))\)/g, "$1")
+      : value;
+  const rest = plain.replace(/var\(\s*--([\w-]+)\s*\)/g, (_, key) => {
     const actual = tokens[key]?.category;
     const allowed = {
       size: ["space", "size", "border"],

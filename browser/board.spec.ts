@@ -643,6 +643,10 @@ test("the menu folds to icons and stays that way", async ({ page }) => {
   await page.goto("/");
   const menu = page.getByRole("navigation", { name: "Menu" });
   const label = menu.getByText("Patterns");
+  // It follows the window until someone chooses.
+  await page.setViewportSize({ width: 1024, height: 600 });
+  await expect(label).toHaveCount(0);
+  await page.setViewportSize({ width: 1280, height: 720 });
   await expect(label).toBeVisible();
   await menu.getByRole("button", { name: "Show icons only" }).click();
   await expect(label).toHaveCount(0);

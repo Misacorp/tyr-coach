@@ -127,6 +127,7 @@ Before adding a sixth graph: name its question, calculate it from real matches, 
 - A filter replaces the address. It must not add a step to the history.
 - A new page moves the focus to its `h1` and changes the title of the window. The first page does not take the focus.
 - An address that leads nowhere opens the last match, and says so when a match is missing.
+- The menu follows the width of the window until someone chooses. From then on it stays as chosen.
 - Addresses use `#`, because the app must also work as a single file without a server.
 
 Sources: [Primer](https://primer.style/accessibility/design-guidance/app-like-web-experiences/), [Orange accessibility guidelines](https://a11y-guidelines.orange.com/en/articles/single-page-app/), [University of Arizona](https://accessibility.arizona.edu/web-apps/focus-management), [React Aria links](https://react-aria.adobe.com/Link).

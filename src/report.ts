@@ -108,7 +108,8 @@ function validateMatch(
       (Object.hasOwn(Object(m), "modules") ? " modules" : "") +
       (Object.hasOwn(Object(m), "blocked") ? " blocked" : "") +
       (Object.hasOwn(Object(m), "counts") ? " counts" : "") +
-      (Object.hasOwn(Object(m), "reloads") ? " reloads" : ""),
+      (Object.hasOwn(Object(m), "reloads") ? " reloads" : "") +
+      (Object.hasOwn(Object(m), "camo") ? " camo" : ""),
   );
   check(
     m.version === 1 && natural(m.number) && natural(m.build) && mapLabel(m.map),
@@ -303,6 +304,10 @@ function validateMatch(
       check(roster.has(c.player) && known.includes(c.stat) && natural(c.total)),
     );
   }
+  if (m.camo !== undefined)
+    series(m.camo, "t player value", 10000, m.durationS, (c) =>
+      check(roster.has(c.player) && bounded(c.value, 100)),
+    );
   if (m.reloads !== undefined)
     series(m.reloads, "t end player", 10000, m.durationS, (r) =>
       check(

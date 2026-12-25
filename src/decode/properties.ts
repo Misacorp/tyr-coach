@@ -255,6 +255,14 @@ function store(state: State, p: Property) {
           channel: p.channel,
           value: round(value.f32(), 3),
         });
+      // The recording does not name this one. It equals the camouflage in the
+      // game's own data for every tank. See docs/replays.md#sight.
+      else if (
+        p.kind === "TyrAttributeSetVehicleStats" &&
+        p.handle === 65 &&
+        p.name === "CurrentValue"
+      )
+        state.camo.push({ t, actor, value: value.f32() });
       return;
     default:
       player(state, p);

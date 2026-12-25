@@ -42,6 +42,10 @@ const whole: Report = {
     { t: 130, player: "p1", stat: "damage", total: 450 },
     { t: 140, player: "p9", stat: "kills", total: 1 },
   ],
+  camo: [
+    { t: 0, player: "p1", value: 39 },
+    { t: 130, player: "p9", value: 6 },
+  ],
   reloads: [
     { t: 100, end: 108, player: "p1" },
     { t: 115, end: 125, player: "p9" },
@@ -71,6 +75,7 @@ const cut = (m: Report, end: number): Report => ({
   ...(m.blocked && { blocked: until(m.blocked, end) }),
   ...(m.spotted && { spotted: until(m.spotted, end) }),
   ...(m.counts && { counts: until(m.counts, end) }),
+  ...(m.camo && { camo: until(m.camo, end) }),
   ...(m.reloads && {
     reloads: until(m.reloads, end).map((r) => ({
       ...r,

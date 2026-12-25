@@ -254,6 +254,8 @@ export class State {
   readonly deaths: { t: number; actor: number; kind: string }[] = [];
   readonly pools = new Map<number, Pool>();
   readonly health: { t: number; channel: number; value: number }[] = [];
+  /** Camouflage in percent, by the actor of the player. */
+  readonly camo: { t: number; actor: number; value: number }[] = [];
   /** The game's own name for this match, the same in every recording of it. */
   game?: string;
   /** Seconds that the server's clock is ahead of this recording's. An update

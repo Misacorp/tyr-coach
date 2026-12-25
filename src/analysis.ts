@@ -90,6 +90,9 @@ export interface Match {
   // When a gun was loading. Only for tanks in sight, so no row is no proof of
   // a loaded gun.
   reloads?: { t: number; end: number; player: string }[];
+  // How well a tank hides from now on, in percent. Also of hidden opponents,
+  // so never use it for a tip.
+  camo?: { t: number; player: string; value: number }[];
 }
 
 // Only use fresh observations available by the time of the decision.

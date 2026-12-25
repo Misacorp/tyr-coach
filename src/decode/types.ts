@@ -59,6 +59,8 @@ export type Stat = "damage" | "assist" | "taken" | "blocked" | "kills";
 export type Count = { t: number; player: string; stat: Stat; total: number };
 /** From `t` to `end` the main gun was loading. */
 export type Reload = { t: number; end: number; player: string };
+/** From here on the tank hides this well, in percent. */
+export type Camo = { t: number; player: string; value: number };
 export type Squad = {
   host: string;
   members: string[];
@@ -83,6 +85,7 @@ export type DecodedMatch = {
   blocked: Blocked[];
   counts: Count[];
   reloads: Reload[];
+  camo: Camo[];
   squadSuggestion: Squad;
   number: number;
   outcome: "win" | "loss" | null;

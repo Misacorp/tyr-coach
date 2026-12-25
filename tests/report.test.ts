@@ -82,10 +82,12 @@ test("totals, reloads and heights are optional, and checked when present", () =>
     { t: 9, player: "p1", stat: "kills", total: 1 },
   ];
   full.reloads = [{ t: 5, end: 12.5, player: "p9" }];
+  full.camo = [{ t: 5, player: "p9", value: 38.5 }];
   for (const p of full.players[0].positions) p.z = -3.5;
   const [read] = parseReports(encode(full));
   assert.deepEqual(read.counts, full.counts);
   assert.deepEqual(read.reloads, full.reloads);
+  assert.deepEqual(read.camo, full.camo);
   assert.equal(read.players[0].positions[1].z, -3.5);
   assert.equal(read.players[1].positions[1].z, undefined);
   const mutations: ((m: Report) => void)[] = [
@@ -96,6 +98,10 @@ test("totals, reloads and heights are optional, and checked when present", () =>
     (m) => (m.counts![0].t = 10),
     (m) => Object.assign(m.counts![0], { name: "private" }),
     (m) => (m.counts = null as never),
+    (m) => (m.camo![0].player = "p99"),
+    (m) => (m.camo![0].value = 101),
+    (m) => (m.camo![0].value = -1),
+    (m) => Object.assign(m.camo![0], { name: "private" }),
     (m) => (m.reloads![0].player = "p99"),
     (m) => (m.reloads![0].end = 4),
     (m) => (m.reloads![0].end = m.durationS + 1),

@@ -101,6 +101,7 @@ export function complete(m: Report, other: Report): Report {
   if (m.spotted) result.spotted = [...m.spotted, ...named(other.spotted)];
   // Running totals of the game, so nothing counts twice.
   if (m.counts) result.counts = [...m.counts, ...named(other.counts)];
+  if (m.camo) result.camo = [...m.camo, ...named(other.camo)];
   if (m.reloads) {
     const theirs = (other.reloads ?? []).map((r) => ({
       t: when(r.t),

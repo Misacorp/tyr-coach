@@ -1,6 +1,7 @@
 // From a decoded stream to the match report.
 import { aim, findBlocked } from "./aim.ts";
 import { distance, findHits, readHealth, readShots } from "./combat.ts";
+import { readCamo } from "./camo.ts";
 import { findContacts, FUSE, readCharges } from "./contact.ts";
 import { type Container } from "./container.ts";
 import { readCounts } from "./counts.ts";
@@ -313,6 +314,7 @@ export function normalize(
       shots,
     ),
     counts: ordered(readCounts(state, ids), durationS),
+    camo: ordered(readCamo(state, owners), durationS),
     reloads: ordered(readReloads(state, pawns), durationS),
     squadSuggestion,
     number,

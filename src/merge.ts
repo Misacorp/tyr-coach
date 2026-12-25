@@ -102,6 +102,22 @@ export function complete(m: Report, other: Report): Report {
   // Running totals of the game, so nothing counts twice.
   if (m.counts) result.counts = [...m.counts, ...named(other.counts)];
   if (m.camo) result.camo = [...m.camo, ...named(other.camo)];
+  if (m.bases) result.bases = [...m.bases, ...later(other.bases)];
+  if (m.zones)
+    result.zones = m.zones.map((zone) => {
+      const same = other.zones?.find(
+        (z) =>
+          z.kind === zone.kind && Math.hypot(z.x - zone.x, z.y - zone.y) < 5,
+      );
+      const more = later(same?.taken)
+        .map((row) => ({ ...row, end: when(row.end) }))
+        // Both recordings can show the one at the seam.
+        .filter(
+          (row) =>
+            !zone.taken.some((x) => Math.abs(row.end - x.end) <= 2 * blur),
+        );
+      return { ...zone, taken: [...zone.taken, ...more] };
+    });
   if (m.reloads) {
     const theirs = (other.reloads ?? []).map((r) => ({
       t: when(r.t),

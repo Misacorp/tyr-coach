@@ -2,6 +2,7 @@
 // Copyright (c) 2019 Shiqan. The full notice is at the top of stream.ts.
 import { loadObject } from "./objects.ts";
 import { pushTo, round } from "./exact.ts";
+import { isPlace, isZone } from "./places.ts";
 import { type BitReader, fail, recover } from "./reader.ts";
 import {
   type Action,
@@ -24,6 +25,9 @@ const MAX_LINKS = 20_000;
 const MAX_DEATHS = 5000;
 const MAX_ATTRIBUTES = 200_000;
 const MAX_RELOADS = 50_000;
+const MAX_PLACES = 9000;
+// Before the match, the same clock counts down from ten.
+const WARM_UP = 30;
 /** Positions arrive as hundredths of a centimetre. */
 const LOCATION_SCALE = 100;
 
@@ -55,7 +59,10 @@ function actionFor(kind: string, name: string): Action | null {
       ? "game"
       : name === "ReplicatedWorldTimeSecondsDouble"
         ? "clock"
-        : null;
+        : name === "MatchTime"
+          ? "left"
+          : null;
+  if (isPlace(kind, name)) return "place";
   if (kind === ABILITIES && name === "AvatarActor") return "avatar";
   if (kind.endsWith(ABILITIES) && TAG_FIELDS.has(name)) return "tags";
   if (kind.startsWith("BP_Ammunition_") && name === "Instigator")
@@ -168,11 +175,19 @@ function player(state: State, p: Property) {
   }
 }
 
+function placeOf(state: State, { actor, kind }: Property) {
+  let place = state.places.get(actor);
+  if (!place) state.places.set(actor, (place = { kind, rows: [] }));
+  return place;
+}
+
 function store(state: State, p: Property) {
   const { size, value, actor } = p;
   const t = state.now;
   switch (p.action) {
     case "movement": {
+      // A zone that nobody ever takes says no more than where it is.
+      if (isZone(p.kind)) placeOf(state, p);
       const track = state.movement.get(actor);
       if (size === 0 || track?.skips(t)) return;
       const step = movement(value, t);
@@ -240,6 +255,25 @@ function store(state: State, p: Property) {
         pushTo(state.reloads, actor, { t, length: seconds });
       else if (state.drift !== undefined)
         pushTo(state.reloads, actor, { t, start: seconds - state.drift });
+      return;
+    }
+    case "left": {
+      const left = size === 64 ? value.f64() : NaN;
+      if (!(left >= 0 && left < 3600)) return;
+      if (left > WARM_UP || state.clockEnd !== undefined)
+        state.clockEnd = t + left;
+      return;
+    }
+    case "place": {
+      if (size !== 32 || state.placeUpdates >= MAX_PLACES) return;
+      const until = p.name === "CooldownEndNetworkTime";
+      if (until && state.drift === undefined) return;
+      state.placeUpdates++;
+      placeOf(state, p).rows.push({
+        t,
+        name: p.name,
+        value: until ? value.f32() - state.drift! : value.bits(32),
+      });
       return;
     }
     case "attribute":

@@ -237,6 +237,31 @@ The owner asked for a tip for tanks that stay back and do not contribute. Tried 
 - A quiet minute is better: no damage, assist, damage taken or blocked shell, every known opponent at least 250 m away, a teammate lost, and the team not ahead. It happens 18 times in 9 matches. Most of these tanks were driving to another place, which is no mistake. Of those that stood still, five in four matches remain, none of them the owner's.
 - Moving at least 50 m closer was not clearly better than staying. In the next 45 seconds both added about 360 damage and assist. Nothing at all came from 22% against 37%, but those who moved took more damage (435 against 248), and 12% against 6% fell. That is 50 and 35 cases, too few to prove anything.
 
+## Bases, zones and the clock
+
+Added on 25 December 2026, from `src/decode/places.ts`. All three are optional in a report, and nothing on the screen uses them yet. They make a compressed report 0.13% larger.
+
+| Field | Content | Checked with 24 recordings |
+| --- | --- | --- |
+| `bases` | Points on the base of `team`, with the tanks of the other team (`attackers`) and its own (`defenders`) inside. One row per change. A base without rows saw nothing happen. | All 519 changes of points are kept. Four matches have no rows. |
+| `zones` | Each place that gives health, ammunition or energy, in metres. `taken` says when somebody took it and when it opens again. That can be after the recording. | 54 times taken, each closed for 180 s. A tank was within 30 m in 36 of them. In the other 18 an opponent was out of sight. |
+| `clockEnd` | The second at which the clock runs out. | It starts at 10:00, about 16 s into each recording. |
+
+What the numbers say about the rules of the game. None of this comes from the game's own text:
+
+- One point a second for each attacker inside, with one, two or three of them.
+- A hit that costs an attacker health takes about 20 points, or all when there are fewer.
+- Points stay when the attackers leave. A defender alone inside removes about three a second.
+- A zone of health takes 10 seconds and gives about 480 health (250 to 630, 29 times).
+
+**Not seen yet:** a match that ended by points or by the clock. In all 16 matches that were recorded to the end, one team's health fell to zero. The most points seen are 90, so 100 for a win is a guess. The owner says that on time the points decide first, then the tanks left, then the health left.
+
+**Not known:** whether a player can see how many opponents stand in a base, or that a zone they took is closed. A tip must not use either before somebody has looked in the game.
+
+### Tried with these: should you have captured
+
+Tried on 24 matches, not built. A trial looked for moments in which the team could finish a capture before any known opponent came back within range of the base. It found none. One tank needs about 100 seconds, and a drive from base to base takes 80 to 90. So a tip that says "you should have captured" has no evidence. The trial covered only maps where both starting places were known.
+
 ## Good and bad ground
 
 Ground v2 (`src/ground.ts`) colors the replay map with one switch. It adds up every loaded match on the same map and build, for our team only. Each hit counts where our tank fired, as damage dealt, and where our tank stood when hit, as damage taken. It is spread over 60 m around that place. Green places dealt more than they took, red places took more. Hits without a position are left out. A hit without a known shooter still counts as damage taken, so the total leans slightly red.

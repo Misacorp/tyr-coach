@@ -119,6 +119,52 @@ test("totals, reloads and heights are optional, and checked when present", () =>
     );
   }
 });
+test("bases, zones and the clock are optional, and checked when present", () => {
+  const full = structuredClone(example);
+  full.bases = [
+    { t: 0, team: 0, points: 0, attackers: 0, defenders: 8 },
+    { t: 90, team: 1, points: 1, attackers: 2, defenders: 0 },
+  ];
+  // Open again only after the recording, and never taken.
+  full.zones = [
+    { kind: "health", x: -10.5, y: 4, taken: [{ t: 200, end: 380 }] },
+    { kind: "ammo", x: 0, y: 0, taken: [] },
+  ];
+  full.clockEnd = 616;
+  const [read] = parseReports(encode(full));
+  assert.deepEqual(read.bases, full.bases);
+  assert.deepEqual(read.zones, full.zones);
+  assert.equal(read.clockEnd, 616);
+  const mutations: ((m: Report) => void)[] = [
+    (m) => (m.bases![0].team = 2),
+    (m) => (m.bases![0].points = -1),
+    (m) => (m.bases![0].points = 1001),
+    (m) => (m.bases![0].attackers = 17),
+    (m) => (m.bases![0].defenders = 0.5),
+    (m) => (m.bases![0].t = 91),
+    (m) => Object.assign(m.bases![0], { name: "private" }),
+    (m) => (m.bases = null as never),
+    (m) => (m.zones![0].kind = "gold" as "ammo"),
+    (m) => (m.zones![0].x = 1e20),
+    (m) => (m.zones![0].taken[0].end = 199),
+    (m) => (m.zones![0].taken[0].end = 801),
+    (m) => (m.zones![0].taken[0].t = m.durationS + 1),
+    (m) => (m.zones![0].taken = null as never),
+    (m) => Object.assign(m.zones![1], { name: "private" }),
+    (m) => (m.zones = Array(51).fill(m.zones![1])),
+    (m) => (m.clockEnd = -1),
+    (m) => (m.clockEnd = null as never),
+  ];
+  for (const mutate of mutations) {
+    const report = structuredClone(full);
+    mutate(report);
+    assert.throws(
+      () => parseReports(encode(report)),
+      { message: "INVALID_REPORT" },
+      String(mutate),
+    );
+  }
+});
 test("reject malformed and oversized bundles without exposing input", () => {
   for (const text of [
     '{"private":',

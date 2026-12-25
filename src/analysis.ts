@@ -9,6 +9,8 @@ export const statNames = [
   "kills",
 ] as const;
 export type StatName = (typeof statNames)[number];
+export const zoneNames = ["health", "ammo", "energy"] as const;
+export type ZoneName = (typeof zoneNames)[number];
 export const moduleNames = [
   "ability",
   "bonus",
@@ -93,6 +95,23 @@ export interface Match {
   // How well a tank hides from now on, in percent. Also of hidden opponents,
   // so never use it for a tip.
   camo?: { t: number; player: string; value: number }[];
+  // Points and tanks on each team's own base, at every change.
+  bases?: {
+    t: number;
+    team: number;
+    points: number;
+    attackers: number;
+    defenders: number;
+  }[];
+  // Places that give something, and when they were closed after that.
+  zones?: {
+    kind: ZoneName;
+    x: number;
+    y: number;
+    taken: { t: number; end: number }[];
+  }[];
+  // The second at which the clock runs out. Most matches end long before.
+  clockEnd?: number;
 }
 
 // Only use fresh observations available by the time of the decision.

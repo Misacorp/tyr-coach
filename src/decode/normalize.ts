@@ -18,6 +18,7 @@ import {
   vehicleLinks,
 } from "./roster.ts";
 import { type Death, readDeaths, readScoreboard } from "./scoreboard.ts";
+import { readBases, readZones } from "./places.ts";
 import { readReloads } from "./reloads.ts";
 import { labelSources, readCues } from "./sources.ts";
 import { readSpotting } from "./spotting.ts";
@@ -315,6 +316,11 @@ export function normalize(
     ),
     counts: ordered(readCounts(state, ids), durationS),
     camo: ordered(readCamo(state, owners), durationS),
+    bases: ordered(readBases(state), durationS),
+    zones: readZones(state),
+    ...(state.clockEnd !== undefined && {
+      clockEnd: round(state.clockEnd, 1),
+    }),
     reloads: ordered(readReloads(state, pawns), durationS),
     squadSuggestion,
     number,

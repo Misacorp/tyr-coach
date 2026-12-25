@@ -46,6 +46,25 @@ const whole: Report = {
     { t: 0, player: "p1", value: 39 },
     { t: 130, player: "p9", value: 6 },
   ],
+  bases: [
+    { t: 5, team: 0, points: 0, attackers: 0, defenders: 8 },
+    { t: 110, team: 1, points: 1, attackers: 1, defenders: 0 },
+    { t: 130, team: 1, points: 21, attackers: 2, defenders: 0 },
+  ],
+  zones: [
+    {
+      kind: "health",
+      x: 10,
+      y: 20,
+      taken: [
+        { t: 40, end: 220 },
+        { t: 221, end: 401 },
+      ],
+    },
+    { kind: "ammo", x: 10, y: 20, taken: [{ t: 125, end: 305 }] },
+    { kind: "ammo", x: -50, y: 20, taken: [] },
+  ],
+  clockEnd: 616,
   reloads: [
     { t: 100, end: 108, player: "p1" },
     { t: 115, end: 125, player: "p9" },
@@ -76,6 +95,10 @@ const cut = (m: Report, end: number): Report => ({
   ...(m.spotted && { spotted: until(m.spotted, end) }),
   ...(m.counts && { counts: until(m.counts, end) }),
   ...(m.camo && { camo: until(m.camo, end) }),
+  ...(m.bases && { bases: until(m.bases, end) }),
+  ...(m.zones && {
+    zones: m.zones.map((z) => ({ ...z, taken: until(z.taken, end) })),
+  }),
   ...(m.reloads && {
     reloads: until(m.reloads, end).map((r) => ({
       ...r,
@@ -145,18 +168,37 @@ test("the clock of the server lines two recordings up", () => {
   assert.deepEqual(full.modules, whole.modules);
   assert.deepEqual(full.counts, whole.counts);
   assert.deepEqual(full.reloads, whole.reloads);
+  assert.deepEqual(full.bases, whole.bases);
+  assert.deepEqual(full.zones, whole.zones);
+  assert.equal(full.clockEnd, whole.clockEnd);
+});
+
+test("a zone taken at the seam counts once", () => {
+  // Shown just before the end here, and a little later on the other computer.
+  const other = elsewhere(whole, "p2", -0.3);
+  const full = complete(cut(whole, 125.1), other);
+  assert.deepEqual(full.zones![1].taken, [{ t: 125, end: 305 }]);
 });
 
 test("a report from before the totals is completed without them", () => {
-  const { counts: _, reloads: __, ...old } = cut(whole, 120);
+  const old = cut(whole, 120);
+  delete old.counts;
+  delete old.reloads;
+  delete old.bases;
+  delete old.zones;
+  delete old.clockEnd;
   const full = valid(complete(old, elsewhere(whole, "p2", 0)));
   assert.equal(full.durationS, whole.durationS);
   assert.equal(full.counts, undefined);
   assert.equal(full.reloads, undefined);
+  for (const key of ["bases", "zones", "clockEnd"])
+    assert.ok(!Object.hasOwn(full, key));
   // The other way round, what the first recording has stays.
-  const { counts: _c, reloads: _r, ...plain } = whole;
+  const { counts: _c, reloads: _r, bases: _b, zones: _z, ...plain } = whole;
   const kept = valid(complete(cut(whole, 120), elsewhere(plain, "p2", 0)));
   assert.deepEqual(kept.counts, cut(whole, 120).counts);
+  assert.deepEqual(kept.bases, cut(whole, 120).bases);
+  assert.deepEqual(kept.zones, cut(whole, 120).zones);
 });
 
 test("a hit at the seam counts once", () => {

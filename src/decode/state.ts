@@ -23,7 +23,9 @@ export type Action =
   | "turret"
   | "game"
   | "clock"
-  | "reload";
+  | "reload"
+  | "left"
+  | "place";
 
 /** Names of the replicated fields of one class. */
 export type Group = {
@@ -256,6 +258,15 @@ export class State {
   readonly health: { t: number; channel: number; value: number }[] = [];
   /** Camouflage in percent, by the actor of the player. */
   readonly camo: { t: number; actor: number; value: number }[] = [];
+  /** Second of this recording at which the clock of the match runs out. */
+  clockEnd?: number;
+  /** Bases and zones by actor. Times of the server are already in seconds of
+   * this recording. */
+  readonly places = new Map<
+    number,
+    { kind: string; rows: { t: number; name: string; value: number }[] }
+  >();
+  placeUpdates = 0;
   /** The game's own name for this match, the same in every recording of it. */
   game?: string;
   /** Seconds that the server's clock is ahead of this recording's. An update

@@ -61,6 +61,23 @@ export type Count = { t: number; player: string; stat: Stat; total: number };
 export type Reload = { t: number; end: number; player: string };
 /** From here on the tank hides this well, in percent. */
 export type Camo = { t: number; player: string; value: number };
+/** Points and tanks on the base of `team`, from here on. Attackers are the
+ * other team. */
+export type Base = {
+  t: number;
+  team: number;
+  points: number;
+  attackers: number;
+  defenders: number;
+};
+/** A place that gives something, and when it was closed after that. `end` can
+ * be later than the recording. */
+export type Zone = {
+  kind: "health" | "ammo" | "energy";
+  x: number;
+  y: number;
+  taken: { t: number; end: number }[];
+};
 export type Squad = {
   host: string;
   members: string[];
@@ -86,6 +103,10 @@ export type DecodedMatch = {
   counts: Count[];
   reloads: Reload[];
   camo: Camo[];
+  bases: Base[];
+  zones: Zone[];
+  /** The second at which the clock of the match runs out. */
+  clockEnd?: number;
   squadSuggestion: Squad;
   number: number;
   outcome: "win" | "loss" | null;

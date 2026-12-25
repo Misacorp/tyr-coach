@@ -1,4 +1,4 @@
-import { moduleNames, statNames, type Match } from "./analysis.ts";
+import { moduleNames, statNames, type Match, zoneNames } from "./analysis.ts";
 
 import { isTank } from "./tanks.ts";
 export type Report = Match & {
@@ -109,7 +109,10 @@ function validateMatch(
       (Object.hasOwn(Object(m), "blocked") ? " blocked" : "") +
       (Object.hasOwn(Object(m), "counts") ? " counts" : "") +
       (Object.hasOwn(Object(m), "reloads") ? " reloads" : "") +
-      (Object.hasOwn(Object(m), "camo") ? " camo" : ""),
+      (Object.hasOwn(Object(m), "camo") ? " camo" : "") +
+      (Object.hasOwn(Object(m), "bases") ? " bases" : "") +
+      (Object.hasOwn(Object(m), "zones") ? " zones" : "") +
+      (Object.hasOwn(Object(m), "clockEnd") ? " clockEnd" : ""),
   );
   check(
     m.version === 1 && natural(m.number) && natural(m.build) && mapLabel(m.map),
@@ -308,6 +311,35 @@ function validateMatch(
     series(m.camo, "t player value", 10000, m.durationS, (c) =>
       check(roster.has(c.player) && bounded(c.value, 100)),
     );
+  if (m.bases !== undefined)
+    series(
+      m.bases,
+      "t team points attackers defenders",
+      10000,
+      m.durationS,
+      (b) =>
+        check(
+          (b.team === 0 || b.team === 1) &&
+            natural(b.points) &&
+            bounded(b.points, 1000) &&
+            [b.attackers, b.defenders].every(
+              (n) => natural(n) && bounded(n, 16),
+            ),
+        ),
+    );
+  if (m.zones !== undefined) {
+    const known: readonly unknown[] = zoneNames;
+    list(m.zones, 50);
+    for (const zone of m.zones) {
+      fields(zone, "kind x y taken");
+      check(known.includes(zone.kind) && location(zone.x, zone.y));
+      // A zone can open again after the recording stopped.
+      series(zone.taken, "t end", 1000, m.durationS, (row) =>
+        check(bounded(row.end, (row.t as number) + 600, row.t as number)),
+      );
+    }
+  }
+  check(m.clockEnd === undefined || bounded(m.clockEnd, 7200));
   if (m.reloads !== undefined)
     series(m.reloads, "t end player", 10000, m.durationS, (r) =>
       check(

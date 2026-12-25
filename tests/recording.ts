@@ -24,6 +24,9 @@ export class Bits {
     for (const byte of bytes) this.bits(byte, 8);
     return this;
   }
+  f64(value: number) {
+    return this.bytes(new Uint8Array(new Float64Array([value]).buffer));
+  }
   f32(value: number) {
     return this.bytes(new Uint8Array(new Float32Array([value]).buffer));
   }
@@ -121,7 +124,7 @@ export const bunch = (
   if (open) out.bit(1).packed(102); // The engine's own name for actors.
   return out.bits(payload.data.length, 14).add(payload);
 };
-const properties = (values: [number, Bits][]) => {
+export const properties = (values: [number, Bits][]) => {
   const list = new Bits().bit(0);
   for (const [handle, value] of values) list.packed(handle + 1).sized(value);
   return new Bits().bit(1).bit(1).sized(list.packed(0));
@@ -143,8 +146,8 @@ export const player = (name: string, team: number) =>
     [1, new Bits().bits(team, 8)],
     [2, accountBits(account(team + 1))],
   ]);
-const opening = (actor: number) =>
-  new Bits().packed(actor).packed(3).packed(0).bits(0, 4);
+export const opening = (actor: number, archetype = 3) =>
+  new Bits().packed(actor).packed(archetype).packed(0).bits(0, 4);
 export const objects: [number, string][] = [
   [3, "Default__BP_TyrPlayerState_C"],
 ];

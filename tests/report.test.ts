@@ -49,6 +49,32 @@ test("only the private bundle may hold a date", () => {
     message: "INVALID_REPORT",
   });
 });
+test("only the private bundle may say which match it is", () => {
+  const game = { id: "01234567-89ab-cdef-0123-456789abcdef", ahead: 10.5 };
+  const named = { ...structuredClone(example), game };
+  assert.deepEqual(parseReports(encode(named))[0].game, game);
+  for (const wrong of [
+    null,
+    {},
+    { id: game.id },
+    { ...game, more: 1 },
+    { ...game, id: game.id.toUpperCase() },
+    { ...game, id: game.id + "0" },
+    { ...game, ahead: -1 },
+    { ...game, ahead: 1e7 },
+    { ...game, ahead: "1" },
+  ])
+    assert.throws(
+      () => parseReports(encode({ ...named, game: wrong as typeof game })),
+      {
+        message: "INVALID_REPORT",
+      },
+    );
+  delete named.roster;
+  assert.throws(() => parseReports(encode(named)), {
+    message: "INVALID_REPORT",
+  });
+});
 test("reject malformed and oversized bundles without exposing input", () => {
   for (const text of [
     '{"private":',

@@ -1,6 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decodeReplay, HostUnknown } from "../src/decode/index.ts";
+import {
+  decodeReplay,
+  decodeWithAccount,
+  HostUnknown,
+} from "../src/decode/index.ts";
 import { accountNumber } from "../src/decode/properties.ts";
 import { ByteReader, padded } from "../src/decode/reader.ts";
 import { Groups, State } from "../src/decode/state.ts";
@@ -16,6 +20,8 @@ import {
   PLAYER,
   player,
   objects,
+  opening,
+  properties,
   start,
   match,
 } from "./recording.ts";
@@ -42,6 +48,57 @@ test("a made-up recording becomes a match", () => {
     decodeReplay(match(true), { host: "straße 1", number: 7 }),
     result,
   );
+});
+test("a recording names its match, the server's clock and its accounts", () => {
+  const GAME = {
+    path: "/Game/BP_TyrGameState.BP_TyrGameState_C",
+    fields: ["Matchdetailsid", "ReplicatedWorldTimeSecondsDouble"],
+  };
+  const id = "01234567-89AB-CDEF-0123-456789ABCDEF";
+  // Each update holds an id, a clock or both, at a second of the recording.
+  const read = (...updates: { t: number; id?: string; clock?: number }[]) =>
+    decodeWithAccount(
+      recording([
+        frame(
+          0.5,
+          start(false),
+          [PLAYER, GAME],
+          [...objects, [5, "Default__BP_TyrGameState_C"]],
+        ),
+        ...updates.map(({ t, id, clock }, i) => {
+          const values: [number, Bits][] = [];
+          if (id !== undefined) values.push([0, new Bits().text(id)]);
+          if (clock !== undefined) values.push([1, new Bits().f64(clock)]);
+          const update = properties(values);
+          return frame(t, [
+            i
+              ? bunch(6, update)
+              : bunch(6, opening(104, 5).add(update), { open: true }),
+          ]);
+        }),
+        frame(61),
+      ]),
+      { host: "Bea" },
+    );
+  // The least delayed update counts, and the first id.
+  const { match: found, accounts } = read(
+    { t: 1, id, clock: 10.5 },
+    { t: 5, clock: 15 },
+    { t: 9, clock: 18.25, id: id.replace("0", "9") },
+  );
+  assert.deepEqual(found.game, { id: id.toLowerCase(), ahead: 10 });
+  assert.deepEqual(accounts, { p1: account(1), p2: account(2) });
+  assert.doesNotMatch(JSON.stringify(found), /7656119/);
+  // One without the other cannot be joined, and nonsense counts as missing.
+  for (const updates of [
+    [{ t: 1, id }],
+    [{ t: 1, clock: 11 }],
+    [{ t: 1, id: "x".repeat(36), clock: 11 }],
+    [{ t: 1, id, clock: NaN }],
+    [{ t: 1, id, clock: Infinity }],
+    [{ t: 1, id, clock: -5 }],
+  ])
+    assert.equal(read(...updates).match.game, undefined);
 });
 test("an unknown host lists the players", () => {
   for (const host of [undefined, "", "  ", "Someone"])

@@ -83,7 +83,7 @@
   font-size: var(--figure);
   line-height: var(--dense);
 }
-.duel svg {
+.duel > svg {
   width: 100%;
   height: var(--section);
 }

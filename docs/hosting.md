@@ -130,7 +130,7 @@ Use `collect` or `watch` in one folder, not both at once.
 
 For the app in the browser:
 
-1. The owner makes an application in the [Discord Developer Portal](https://discord.com/developers/applications) and adds `<address of the Worker>/signed-in` under OAuth2, Redirects.
+1. The owner makes one application for all their hobby apps in the [Discord Developer Portal](https://discord.com/developers/applications), under [a neutral name](platform.md#one-launch-for-several-hobbies) and not "Tyr Coach". People see that name when they sign in. Add `<address of the Worker>/signed-in` under OAuth2, Redirects.
 2. `npm run people -- "$FOLDER" discord <application id>` asks for the client secret and keeps typing hidden. Then deploy the Worker.
 3. The player signs in and sees a number. `npm run people -- "$FOLDER" link <name> <number>`, then deploy the Worker again.
 

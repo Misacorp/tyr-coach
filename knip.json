@@ -12,6 +12,7 @@
     "platform/collect.ts",
     "platform/people.ts",
     "platform/worker.ts",
+    "platform/lambda.ts",
     "platform/decode.worker.ts",
     "platform/upload.ts"
   ],

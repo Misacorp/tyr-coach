@@ -17,9 +17,10 @@
     "watch": "npm run -s build && node platform/watch.ts",
     "convert": "node platform/convert.ts",
     "receive": "node platform/receive.ts",
-    "collect": "node platform/collect.ts",
+    "collect": "npm run -s build && node platform/collect.ts",
     "people": "node platform/people.ts",
-    "uploader": "node scripts/uploader.mjs"
+    "uploader": "node scripts/uploader.mjs",
+    "lambda": "node scripts/lambda.mjs"
   },
   "keywords": [],
   "author": "",

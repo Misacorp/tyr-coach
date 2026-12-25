@@ -1,0 +1,179 @@
+# Everything at AWS: a private bucket for uploads and the function that reads
+# them. Read docs/hosting.md before deploying.
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Reads uploaded Tyr replays and deletes them
+
+Parameters:
+  Server:
+    Type: String
+    Description: Address of the Worker, without a slash at the end
+    AllowedPattern: https://[a-z0-9.-]+
+  ReaderKey:
+    Type: String
+    Description: From .reader-key in the private folder
+    NoEcho: true
+    MinLength: 32
+  AtOnce:
+    Type: Number
+    Description: >-
+      How many replays are read at the same time. This is what limits the bill
+      when everything else fails. 0 stops all reading.
+    Default: 1
+    MinValue: 0
+    MaxValue: 2
+
+Resources:
+  Bucket:
+    Type: AWS::S3::Bucket
+    DependsOn: MayStart
+    Properties:
+      # Named here, because the function has to know it before it exists.
+      BucketName: !Sub
+        - tyr-coach-${Unique}
+        - Unique: !Select [2, !Split [/, !Ref AWS::StackId]]
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ ObjectOwnership: BucketOwnerEnforced }]
+      LifecycleConfiguration:
+        Rules:
+          # Read replays are gone in seconds. These could not be read.
+          - Id: forget
+            Status: Enabled
+            ExpirationInDays: 7
+            AbortIncompleteMultipartUpload: { DaysAfterInitiation: 1 }
+      NotificationConfiguration:
+        LambdaConfigurations:
+          - Event: s3:ObjectCreated:Put
+            Function: !GetAtt Reader.Arn
+
+  BucketRules:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Bucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: OnlyEncrypted
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource: [!GetAtt Bucket.Arn, !Sub "${Bucket.Arn}/*"]
+            Condition: { Bool: { aws:SecureTransport: "false" } }
+          - Sid: NeverOverwrite
+            Effect: Deny
+            Principal: "*"
+            Action: s3:PutObject
+            Resource: !Sub ${Bucket.Arn}/*
+            Condition: { "Null": { s3:if-none-match: "true" } }
+          # Milliseconds. The addresses themselves end after 30 seconds.
+          - Sid: OnlyFreshAddresses
+            Effect: Deny
+            Principal: "*"
+            Action: s3:PutObject
+            Resource: !Sub ${Bucket.Arn}/*
+            Condition: { NumericGreaterThan: { s3:signatureAge: "60000" } }
+
+  # Signs addresses inside the Worker. Its key is made by hand, see the docs.
+  Signer:
+    Type: AWS::IAM::User
+    Properties:
+      Policies:
+        - PolicyName: add-files
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub ${Bucket.Arn}/*
+
+  ReaderRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+
+  # Apart from the role, because the bucket comes after the function.
+  ReaderRights:
+    Type: AWS::IAM::RolePolicy
+    Properties:
+      RoleName: !Ref ReaderRole
+      PolicyName: read-and-delete
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: [s3:GetObject, s3:DeleteObject]
+            Resource: !Sub ${Bucket.Arn}/*
+          # Without this, a file that is gone looks like a refusal.
+          - Effect: Allow
+            Action: s3:ListBucket
+            Resource: !GetAtt Bucket.Arn
+          - Effect: Allow
+            Action: [logs:CreateLogStream, logs:PutLogEvents]
+            Resource: !GetAtt Log.Arn
+
+  Log:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: 7
+
+  Reader:
+    Type: AWS::Lambda::Function
+    Properties:
+      Runtime: nodejs26.x
+      Architectures: [arm64]
+      Handler: index.handler
+      # Replaced by build/lambda/lambda.zip after the stack exists.
+      Code:
+        ZipFile: exports.handler = async () => { throw Error("No code yet") }
+      Role: !GetAtt ReaderRole.Arn
+      MemorySize: 512
+      Timeout: 15
+      ReservedConcurrentExecutions: !Ref AtOnce
+      LoggingConfig: { LogGroup: !Ref Log }
+      Environment:
+        Variables:
+          SERVER: !Ref Server
+          READER_KEY: !Ref ReaderKey
+          STORAGE: !Sub
+            - https://tyr-coach-${Unique}.s3.${AWS::Region}.amazonaws.com
+            - Unique: !Select [2, !Split [/, !Ref AWS::StackId]]
+
+  Tries:
+    Type: AWS::Lambda::EventInvokeConfig
+    Properties:
+      FunctionName: !Ref Reader
+      Qualifier: $LATEST
+      # The first try and one more. Waiting for a turn is not a try.
+      MaximumRetryAttempts: 1
+      MaximumEventAgeInSeconds: 21600
+
+  MayStart:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Reader
+      Action: lambda:InvokeFunction
+      Principal: s3.amazonaws.com
+      SourceAccount: !Ref AWS::AccountId
+
+Outputs:
+  Storage:
+    Description: STORAGE of the Worker
+    Value: !Sub https://${Bucket}.s3.${AWS::Region}.amazonaws.com
+  Region:
+    Description: STORAGE_REGION of the Worker
+    Value: !Ref AWS::Region
+  Signer:
+    Description: Make a key for this user and give it to the Worker
+    Value: !Ref Signer
+  Reader:
+    Description: Give this function its code
+    Value: !Ref Reader

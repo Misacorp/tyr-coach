@@ -26,14 +26,14 @@ export function recordings(folder: string | undefined, usage: string) {
 }
 
 /** Ask for the in-game name without showing it. */
-export async function askName() {
+export async function askName(whose = "Your") {
   const silent = new Writable({ write: (_, __, done) => done() });
   const input = createInterface({
     input: process.stdin,
     output: silent,
     terminal: process.stdin.isTTY,
   });
-  process.stdout.write("Your in-game name (typing stays hidden): ");
+  process.stdout.write(whose + " in-game name (typing stays hidden): ");
   const closed = new Promise<string>((r) => input.once("close", () => r("")));
   input.once("SIGINT", () => input.close());
   const name = await Promise.race([input.question(""), closed]);

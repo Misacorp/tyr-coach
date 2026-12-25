@@ -1,139 +1,126 @@
-# The receiver on Cloudflare
+# The hosted part
 
-**Do not deploy this version.** It stores replays in R2, which is billed by use. See the next design below.
-
-Prepared on 25 December 2026. Not deployed. It ran in Cloudflare's own runtime on this computer, with Wrangler 4.177.0. The code of the Windows uploader sent ten real replays, and `collect` brought back the same ten. A dry run of the deployment passed. The other commands below have not been tried against an account. No Discord part exists.
+Built on 25 December 2026. **Not deployed.** It ran on this computer: the Worker in Cloudflare's own local runtime, the packed code of the Lambda in Node, and a stand-in for S3 that checks signatures. The code of the Windows uploader sent ten real replays. The ten reports were identical to those made directly. No part has been tried against a real account.
 
 ```
-Gaming PC            Cloudflare                     This computer
-Uploader  --PUT-->   Worker --> private storage     collect --> watch --> report
-                       ^------------GET-------------'
-```
-
-The gaming PC can send replays while this computer is off. This computer collects them later and makes the reports as before. The server never reads what is inside a replay, apart from the header that says it is complete.
-
-| Part | Does |
-| --- | --- |
-| `platform/hosted.ts` | Takes replays from people with a key and gives them to the owner |
-| `platform/worker.ts` | Where Cloudflare starts. Its runtime refuses to start a file that exports plain values, so this one exports only the handler |
-| `platform/wrangler.jsonc` | Its settings. No secrets |
-| `platform/people.ts` | Makes and withdraws keys. Keeps their hashes in `.people.json` in the private folder |
-| `platform/collect.ts` | Saves new replays into the private folder, once a minute |
-
-## Decisions
-
-- **Stream, do not hold.** [The free plan](https://developers.cloudflare.com/workers/platform/limits/) gives a request 10 ms of work and 128 MB of memory. The receiver at home keeps the whole file in memory and hashes it. The Worker reads 32 KB for the header, passes the rest on, and storage compares the SHA-256.
-- **The free plan cannot read replays.** See the next design.
-- **One key per person.** A key can send and ask about its own files, and read nothing. Only the owner's key can read, and it cannot send. Cloudflare gets hashes of the keys, not the keys.
-- **Each person has a place of their own.** The answer to HEAD never tells what somebody else sent.
-- **A full store answers 507**, which the uploader treats as "try again later", so nothing is marked as refused.
-- **No log of requests.** Addresses hold hashes of recordings.
-- **Wrangler is not a dependency.** It brings about 150 MB. Run a fixed version with `npx`.
-
-## Next design: read replays in AWS Lambda
-
-Proposed on 25 December 2026, not approved and not built. It would replace the R2 receiver in this file.
-
-**The rule behind it, from the owner: no bill may grow without a limit.** That is why they stay on Cloudflare's free plan, where [the database refuses more work instead of charging for it](https://developers.cloudflare.com/d1/platform/pricing/). R2 is billed by use and its pages name no spending cap, so it breaks this rule as well. The owner also accepts that old matches cannot be read again by a better decoder, because a replay is deleted once it is read.
-
-```
-Gaming PC --1. may I send this?--> Worker (free) --2. address for one file
+Gaming PC --1. may I send this?--> Worker --2. address for one file
     |                                 ^
-    3. the file                       | 5. the report, into D1
+    3. the file                       | 5. the report
     v                                 |
 Private S3 bucket --4. event--> Lambda, then the file is deleted
 ```
 
-The Worker gives out the address, not a second Lambda. Signing is little work, and then nothing at AWS can be called by a stranger.
-
-Measured with ten real replays of 3.5 to 8.9 MB: reading one takes 38 to 66 ms of computing, about 20 MB of heap and up to 18 MB for the file. The free plan allows 10 ms. A report is 0.7 to 1.4 MB, or about 0.26 MB compressed. A D1 row holds 2 MB, and a free database 500 MB, so about 1,900 matches.
-
-### Before an address is given out
-
-| Check | First value |
+| Part | Does |
 | --- | --- |
-| A known key, one per person, that can be withdrawn | Invite only |
-| This content is not known yet | By SHA-256 |
-| The announced size | 1 byte to 20 MB |
-| Addresses per person | 1 open, 20 a day |
-| Addresses for everybody together | 200 a day |
-| A switch that stops all uploads | Off by default |
+| `platform/hosted.ts` | The Worker. Knows people, gives out addresses, keeps reports |
+| `platform/worker.ts` | Where Cloudflare starts. Its runtime refuses a file that exports plain values |
+| `platform/schema.sql` | The bookkeeping in D1. The reports themselves are in KV |
+| `platform/sign.ts` | Signs addresses for S3. Gives the same signature as the example of AWS |
+| `platform/reading.ts` | What the Lambda does with one replay. `platform/lambda.ts` is where AWS starts |
+| `platform/aws.yaml` | The bucket, the Lambda and their rights |
+| `platform/people.ts` | Makes and withdraws keys, and turns uploads off and on |
+| `platform/collect.ts` | Brings the reports of one person here and makes the private page |
 
-Count in D1, in one statement, so that two requests at once cannot pass a limit together. The Worker cannot know what is in the file. Everything a sender says about it is only a claim.
+## Decisions
 
-### What the address allows
+- **No bill may grow without a limit.** This rule of the owner decides the rest. They stay on Cloudflare's free plan, where [D1](https://developers.cloudflare.com/d1/platform/pricing/) and [KV](https://developers.cloudflare.com/kv/platform/pricing/) refuse more work instead of charging. R2 is billed by use and its pages name no cap, so it is not used.
+- **Read in AWS Lambda.** Reading a replay takes 38 to 66 ms of computing. Cloudflare's free plan allows 10 ms.
+- **The Worker gives out the addresses**, not a second Lambda. So nothing of ours at AWS can be called by a stranger.
+- **A replay is deleted once it is read.** The owner accepts that a better decoder cannot read old matches again. One that cannot be read stays for 7 days.
+- **Reports in KV, bookkeeping in D1.** KV has twice the free room of one D1 database and takes the bytes as they are.
+- **No packages were added.** The code for the Lambda is 29 KB.
 
-One file, under a name the server chose, for two minutes. The exact size, the SHA-256 and `If-None-Match: *` are part of the signature. An address [can be used more than once](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html) until it expires, and [the last header](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes-enforce.html) makes S3 refuse the second time. The bucket policy requires it too, and refuses old signatures.
+## Before an address is given out
 
-**To prove before relying on it:** that S3 refuses another size or hash than the signed one. The pages we could read do not say so plainly. The other way is a POST form with a size range.
+| Check | Value |
+| --- | --- |
+| A known key, one per person. Only its hash is stored | Invite only |
+| This content was not read before | By SHA-256 |
+| The announced size | Up to 20 MB. Real ones have 3 to 9 MB |
+| Addresses for one person | 50 a day, and about 60 requests a minute |
+| Addresses for everybody together | 1,000 a day |
+| Room for reports | 300 MB per person and 900 MB in all, about 3,500 matches |
+| Uploads are not turned off | `npm run people -- <folder> stop <address>` |
 
-### In Lambda
+The owner chose 50 and 1,000. Counting is one statement in the database, so requests at the same moment cannot pass a limit together. A day begins at midnight UTC. There is no limit on open uploads: the first start sends ten replays in a row, and the daily limits bound the rest.
 
-1. Look at the size again before reading, then the header and the hash.
-2. Decode with the limits on work that exist, and pass the result through the same strict checks as an opened report.
-3. Send the report to the Worker with a key of its own. Delete the replay.
-4. Keep a replay that could not be read for 7 days, then delete it by a rule on the bucket.
+At 1,000 matches a day the room for reports is full after four days. Uploads then wait until something is deleted. The free part of KV also ends at 1,000 writes a day, and it is shared with everything else in the Cloudflare account.
 
-Its role may read and delete in this one bucket and nothing else. No packages from outside. It never writes to the bucket that starts it, because [that can loop](https://docs.aws.amazon.com/lambda/latest/dg/with-s3.html).
+## What an address allows
 
-### The worst bill
+One file, under a name the server chose, for 30 seconds. The exact size, the SHA-256 and `If-None-Match: *` are part of the signature, so another file or a second use is refused. The rules of the bucket demand the last one again, refuse signatures older than a minute and allow no public access. The Worker's own AWS key can add files and do nothing else.
 
-With 512 MB, 15 seconds at most and one retry. Prices of S3 come from other sites, because the official page did not show them to us: $0.005 for 1,000 uploads and $0.023 for a GB each month.
+## In the Lambda
+
+1. Ask the Worker whether this file is wanted, and who the player is. Delete it if not.
+2. Check the size, the hash and the header.
+3. Decode with [limits on work](replays.md#the-decoder), then the same strict checks as for an opened report.
+4. Hand over the report. Delete the replay.
+
+Its role can read and delete in this one bucket. Its key for the Worker can only answer what somebody asked for. It writes nothing to the bucket, because [that can loop](https://docs.aws.amazon.com/lambda/latest/dg/with-s3.html). The log holds one word for each replay.
+
+## The worst bill
+
+Prices: [Lambda](https://aws.amazon.com/lambda/pricing/) from its page, S3 from other sites because the official page did not show them: $0.005 for 1,000 uploads and $0.023 for a GB each month.
 
 | Case | A month |
 | --- | --- |
-| 200 uploads every day, each as slow as allowed, twice | 90,000 GB-seconds of 400,000 free, and $0.03 for uploads |
-| Reading is broken, and 7 days of 20 MB files pile up | About $0.65 |
-| The daily limit fails, and one Lambda runs without a pause | About $15 |
-| The same with ten at once | About $212 |
+| 1,000 normal replays every day | About $0.15. Lambda stays in its free part |
+| 1,000 a day, each as slow as allowed, twice | About $1 |
+| Also, reading is broken and 7 days of 20 MB files pile up | About $4 |
+| All limits fail, and one Lambda runs without a pause | About $15, plus storage |
 
-So the number of Lambdas at once must be limited. [Reserved concurrency](https://docs.aws.amazon.com/lambda/latest/dg/configuration-concurrency.html) of 1 does that for free, but 100 must stay unreserved, and new accounts start with less than usual. Check the quota before the first deployment.
+`AtOnce` in `aws.yaml` is 1, so there is never a second Lambda. [Reserving](https://docs.aws.amazon.com/lambda/latest/dg/configuration-concurrency.html) it is free, but 100 must stay unreserved, and new accounts start with less than usual.
 
-The last line of defense is AWS's own [monthly spend limit](https://aws.amazon.com/free/free-tier-faqs/), from $20, which stops the project. Accounts of the older kind reportedly cannot set one. A budget is no replacement: its data is [8 to 12 hours old](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html).
+**One hole stays open.** S3 [charges for most refused requests](https://docs.aws.amazon.com/AmazonS3/latest/userguide/ErrorCodeBilling.html) when the address is genuine. Somebody with a key could send thousands of requests a second to a good address. That is why it lives for 30 seconds, but 50 addresses a day still allow about $25 a day at S3's usual limit of 3,500 a second. Strangers cannot do this, because S3 does not charge for a wrong signature. So before anybody else gets a key, set AWS's [monthly spend limit](https://aws.amazon.com/free/free-tier-faqs/), from $20, which stops the project. Accounts of the older kind reportedly cannot have one. A budget is no replacement: its data is [8 to 12 hours old](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html).
 
-### What stays possible
+Somebody can also use up the 100,000 free requests of a day. Then uploads stop until midnight UTC, and so do the other free Workers in the account. That costs nothing.
 
-Somebody can use up the free requests of a day. Then uploads stop until midnight UTC, and so do the other free Workers in the same Cloudflare account. It costs nothing.
+## Deploy
 
-### Also needed
+Only with the owner's word, and not tried yet. `$FOLDER` is a private folder outside this checkout. The address of the Worker is `https://tyr-coach.<subdomain>.workers.dev`.
 
-- A new version of the uploader. Today it sends the file to the server in the invite and follows no other address.
-- The in-game name of each sender, because the decoder needs it.
+1. `npm run people -- "$FOLDER" add owner`, then the same with `reader`.
+2. `aws lambda get-account-settings`. `ConcurrentExecutions` must be at least 101.
+3. `aws cloudformation deploy --stack-name tyr-coach --template-file platform/aws.yaml --capabilities CAPABILITY_IAM --parameter-overrides Server=<address> ReaderKey="$(cat "$FOLDER/.reader-key")"`
+4. `aws cloudformation describe-stacks --stack-name tyr-coach --query "Stacks[0].Outputs"` shows the names for the next steps.
+5. `npm run lambda`, then `aws lambda update-function-code --function-name <Reader> --zip-file fileb://build/lambda/lambda.zip`
+6. `aws iam create-access-key --user-name <Signer> | npm run -s people -- "$FOLDER" storage <Storage> <Region>`
+7. `npx wrangler@4.177.0 login`, by the owner. Then `npx wrangler@4.177.0 deploy --config platform/wrangler.jsonc --secrets-file "$FOLDER/.hosted.json"`. It should make the database and the KV space by itself.
+8. `npx wrangler@4.177.0 d1 execute tyr-coach --remote --file platform/schema.sql --config platform/wrangler.jsonc`
+9. `npm run people -- "$FOLDER" add <name> <address>` asks for the name in the game and prints the invite once. Repeat step 7, so the key starts to work.
+10. Prove the list below, with made-up files.
+11. Connect the uploader, version 0.2 or later. Then `npm run collect -- "$FOLDER" <address> <name>`.
 
-### Other places considered
+Use `collect` or `watch` in one folder, not both at once.
+
+### To prove on real S3
+
+The pages of AWS we could read do not say these plainly.
+
+- Another size than the signed one is refused, and so is other content.
+- An address works once, and not after 30 seconds.
+- An upload that began in time may take longer than 30 seconds.
+- A file that is gone gives 404 to the Lambda, not 403.
+
+## When something is wrong
+
+- **Stop everything:** `npm run people -- "$FOLDER" stop <address>`. If that is not enough, set the reserved concurrency of the Lambda to 0 and turn off the key of the signer.
+- **A lost key:** `npm run people -- "$FOLDER" remove <name>`, then step 7.
+- **A game update breaks the decoder.** Replays that could not be read stay in the bucket for 7 days. Copy them to a private folder, repair the decoder and repeat step 5. Then start the Lambda by hand with `{"Records":[{"s3":{"object":{"key":"<name of the file>"}}}]}`.
+- **The Worker was away for longer than two tries.** The file stays, but nobody reads it. The uploader sends it again after its next start, if the game still has it.
+
+## Before other people get a key
+
+- The spend limit above.
+- [Consent and terms](uploader.md#before-other-people-upload). A replay holds names and account numbers of everybody in the match.
+- A way to see one's own reports. Today only the owner can collect them.
+- The list of people is one secret of at most 5 KB, which is room for about 40.
+
+## Other places considered
 
 | Place | Why not |
 | --- | --- |
 | Cloudflare, paid | Simplest, but beyond [$5 a month](https://developers.cloudflare.com/workers/platform/pricing/) it is billed by use |
+| R2 for the replays | Billed by use, and a Worker on the free plan cannot read them |
 | On the gaming PC | No AWS and no upload of raw files. But each player must update when the game breaks the decoder |
-
-## Limits of the receiver above
-
-| Limit | Value | Reason |
-| --- | --- | --- |
-| One file | 64 MB | Real ones are 3 to 9 MB |
-| One person | 2 GB, and 100 files in 24 hours | One lost key cannot fill the store |
-| Everything | 8 GB, and 1000 files | [Free up to 10 GB](https://developers.cloudflare.com/r2/pricing/) |
-| Requests per person | About 60 a minute | Approximate, and counted [for each location](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) |
-| Age | 30 days, by a rule on the bucket | Raw replays hold names and account numbers |
-
-Two uploads at the same moment can pass a limit together. The gap between 8 and 10 GB allows for that. Storage beyond the free part costs money, there is no hard stop at Cloudflare, so the limits above are the stop.
-
-## Deploy
-
-Only with the owner's word. `$FOLDER` is a private folder outside this checkout.
-
-1. `npm run people -- "$FOLDER" add owner`
-2. `npx wrangler@4.177.0 login`, by the owner.
-3. Create the private bucket: `npx wrangler@4.177.0 r2 bucket create tyr-coach-replays`. Leave public access off.
-4. Add the rule that deletes files after 30 days, before the first upload: `npx wrangler@4.177.0 r2 bucket lifecycle add tyr-coach-replays delete-old --expire-days 30`. See [lifecycle rules](https://developers.cloudflare.com/r2/buckets/object-lifecycles/).
-5. `npx wrangler@4.177.0 deploy --config platform/wrangler.jsonc --secrets-file "$FOLDER/.people.json"`. It prints the address.
-6. `npm run people -- "$FOLDER" add <name> <address>` prints the invite once. Repeat step 5, so the key starts to work.
-7. Check that a request without a key gets 401.
-8. Connect the uploader with the invite, then run `npm run collect -- "$FOLDER" <address>` and `npm run watch -- "$FOLDER"`.
-
-To withdraw a key, run `people remove` and repeat step 5. To stop everything, delete the Worker. The bucket stays until it is emptied and deleted.
-
-## Before other people get a key
-
-The key is for the owner's own PC for now. Still open: the question about Stoke's terms in the README, a text that says what is stored and for how long, and a way for a person to have their files deleted.

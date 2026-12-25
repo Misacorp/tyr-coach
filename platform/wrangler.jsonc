@@ -1,14 +1,15 @@
-// The hosted receiver. Read docs/hosting.md before deploying.
+// The hosted part. Read docs/hosting.md before deploying.
 {
-  "name": "tyr-coach-replays",
+  "name": "tyr-coach",
   "main": "worker.ts",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": false,
   // Addresses hold hashes of recordings. Keep no log of requests.
   "observability": { "enabled": false },
-  "r2_buckets": [{ "binding": "REPLAYS", "bucket_name": "tyr-coach-replays" }],
-  // Per person. A first start sends ten replays with two requests each.
+  "d1_databases": [{ "binding": "DB", "database_name": "tyr-coach" }],
+  "kv_namespaces": [{ "binding": "REPORTS" }],
+  // Per person. A first start asks for ten replays.
   "ratelimits": [
     {
       "name": "PACE",
@@ -16,6 +17,14 @@
       "simple": { "limit": 60, "period": 60 },
     },
   ],
-  // A deployment without the list of people fails.
-  "secrets": { "required": ["PEOPLE"] },
+  // A deployment without one of these fails.
+  "secrets": {
+    "required": [
+      "PEOPLE",
+      "STORAGE",
+      "STORAGE_REGION",
+      "STORAGE_KEY",
+      "STORAGE_SECRET",
+    ],
+  },
 }

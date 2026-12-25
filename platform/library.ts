@@ -102,6 +102,11 @@ export class Library {
     );
   }
 
+  /** Whether a match came from there, whatever decoder read it. */
+  has(source: string) {
+    return [...this.items.values()].some((item) => item.source === source);
+  }
+
   /** Save one match. A recording copied again replaces its earlier half. */
   add(match: Report, source: string, wanted?: number) {
     if (!match.played) throw Error("Recording has no date");

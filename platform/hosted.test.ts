@@ -1,172 +1,375 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { gunzipSync, gzipSync } from "node:zlib";
+import type { Report } from "../src/report.ts";
+import { parseReports } from "../src/report.ts";
+import { match } from "../tests/recording.ts";
 import { collector } from "./collector.ts";
-import { type Bucket, type Env, hosted, room } from "./hosted.ts";
+import { fakeDatabase, fakeStorage } from "./fakes.ts";
+import { type Env, hosted, limits } from "./hosted.ts";
+import { readUpload } from "./reading.ts";
 import { sha256 } from "./replay.ts";
-import { fakeReplay as replay } from "./synthetic.ts";
+import { type Keys, presign } from "./sign.ts";
+import { fakeReplay } from "./synthetic.ts";
 import { KeyRefused } from "./uploader.ts";
 import worker, * as start from "./worker.ts";
 
-// The runtime's own stream that insists on its size.
-class Fixed extends TransformStream<Uint8Array, Uint8Array> {
-  constructor(size: number) {
-    let left = size;
-    super({
-      transform(part, to) {
-        left -= part.length;
-        if (left < 0) throw TypeError("Too long");
-        to.enqueue(part);
-      },
-      flush() {
-        if (left) throw TypeError("Too short");
-      },
-    });
-  }
-}
-Object.assign(globalThis, { FixedLengthStream: Fixed });
+const server = "https://a.example";
+const storage = "https://bucket.example";
+const signer: Keys = { id: "signer", secret: "s1", region: "eu-north-1" };
+const lambda = { ...signer, id: "lambda", secret: "s2", token: "to/ken+=" };
+const digest = (text: string) => sha256(new TextEncoder().encode(text));
+/** A made-up match of Bea and another player, marked as complete. */
+const recording = () => {
+  const bytes = match();
+  new DataView(bytes.buffer, bytes.byteOffset).setUint32(30, 0, true);
+  return bytes;
+};
+type Grant = { url: string; headers: Record<string, string> };
 
-type Saved = { bytes: Uint8Array<ArrayBuffer>; size: number; uploaded: Date };
-function storage() {
-  const items = new Map<string, Saved>();
-  const item = (key: string) => {
-    const found = items.get(key);
-    return found ? { key, ...found } : null;
-  };
-  const bucket: Bucket = {
-    head: async (key) => item(key),
-    async get(key) {
-      const found = item(key);
-      return found && { ...found, body: new Blob([found.bytes]).stream() };
-    },
-    list: async ({ cursor }) => {
-      const keys = [...items.keys()].sort();
-      const at = Number(cursor ?? 0);
-      return {
-        objects: keys.slice(at, at + 1000).map((key) => item(key)!),
-        truncated: keys.length > at + 1000,
-        cursor: String(at + 1000),
-      };
-    },
-    async put(key, body, options) {
-      const bytes = new Uint8Array(await new Response(body).arrayBuffer());
-      if ((await sha256(bytes)) !== options.sha256) throw Error("Checksum");
-      items.set(key, { bytes, size: bytes.length, uploaded: new Date() });
-    },
-  };
-  return { items, bucket };
-}
-const digest = (key: string) => sha256(new TextEncoder().encode(key));
 async function setup() {
-  const { items, bucket } = storage();
+  const { base, DB } = fakeDatabase();
+  const s3 = fakeStorage(storage, [signer, lambda]);
+  const reports = new Map<string, Uint8Array<ArrayBuffer>>();
   const env: Env = {
-    REPLAYS: bucket,
+    DB,
+    REPORTS: {
+      get: async (key) => {
+        const found = reports.get(key);
+        return found ? new Blob([found]).stream() : null;
+      },
+      put: async (key, value) =>
+        void reports.set(key, new Uint8Array(value.slice(0))),
+      delete: async (key) => void reports.delete(key),
+    },
     PACE: { limit: async () => ({ success: true }) },
     PEOPLE: JSON.stringify({
-      owner: await digest("owner-key"),
-      ann: await digest("ann-key-1"),
-      bob: await digest("bob-key-1"),
+      owner: { key: await digest("owner-key") },
+      reader: { key: await digest("reader-key") },
+      ann: { key: await digest("ann-key-1"), player: "bea" },
+      bob: { key: await digest("bob-key-1"), player: "nobody" },
     }),
+    STORAGE: storage,
+    STORAGE_REGION: signer.region,
+    STORAGE_KEY: signer.id,
+    STORAGE_SECRET: signer.secret,
   };
-  const ask = (
-    key: string,
-    method: string,
-    path: string,
-    body?: Uint8Array<ArrayBuffer>,
-    size = body?.length,
-  ) =>
-    hosted(
-      new Request("https://a.example" + path, {
-        method,
-        body,
-        headers: {
-          authorization: "Bearer " + key,
-          ...(size === undefined ? {} : { "content-length": String(size) }),
-        },
-      }),
-      env,
-    );
+  /** What a program on the internet reaches. */
+  const send = (async (url: string, init: RequestInit = {}) => {
+    const headers = new Headers(init.headers);
+    const { body } = init;
+    // As fetch does before it sends.
+    if (body && !headers.has("content-length"))
+      headers.set(
+        "content-length",
+        String(
+          typeof body === "string" ? body.length : (body as Buffer).length,
+        ),
+      );
+    const request = new Request(url, { ...init, headers });
+    return url.startsWith(storage) ? s3.answer(request) : hosted(request, env);
+  }) as typeof fetch;
+  const ask = (key: string, method: string, path: string, body?: BodyInit) =>
+    send(server + path, {
+      method,
+      body,
+      headers: { authorization: "Bearer " + key },
+    });
   const status = async (...args: Parameters<typeof ask>) =>
     (await ask(...args)).status;
-  return { items, env, ask, status };
+  /** What the uploader does. */
+  const upload = async (key: string, bytes: Uint8Array<ArrayBuffer>) => {
+    const path = "/replays/" + (await sha256(bytes));
+    const answer = await ask(key, "POST", path + "?size=" + bytes.length);
+    if (answer.status !== 200) return answer.status;
+    const { url, headers } = (await answer.json()) as Grant;
+    return (await send(url, { method: "PUT", headers, body: bytes })).status;
+  };
+  const settings = { server, key: "reader-key", storage, keys: lambda };
+  /** What S3 and the Lambda do afterwards. */
+  const read = async () => {
+    const said = [];
+    for (const path of [...s3.files.keys()])
+      said.push(await readUpload(path, settings, send));
+    return said;
+  };
+  return {
+    base,
+    env,
+    reports,
+    files: s3.files,
+    s3,
+    send,
+    ask,
+    status,
+    upload,
+    read,
+    settings,
+  };
 }
 
-test("a recording is saved once, in the place of its sender", async () => {
-  const { items, status } = await setup();
-  const bytes = replay("a".repeat(100_000));
-  const at = "/replays/" + (await sha256(bytes));
-  assert.equal(await status("ann-key-1", "HEAD", at), 404);
-  assert.equal(await status("ann-key-1", "PUT", at, bytes), 201);
-  assert.equal(await status("ann-key-1", "PUT", at, bytes), 200);
-  assert.equal(await status("ann-key-1", "HEAD", at), 200);
+test("an address is signed exactly as in the example of AWS", async () => {
+  // From "Authenticating Requests: Using Query Parameters". Not a real key.
+  const url = await presign(
+    {
+      method: "GET",
+      address: "https://examplebucket.s3.amazonaws.com/test.txt",
+      seconds: 86400,
+      now: new Date("2013-05-24T00:00:00Z"),
+    },
+    {
+      id: "AKIAIOSFODNN7EXAMPLE",
+      secret: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+      region: "us-east-1",
+    },
+  );
+  assert.match(
+    url,
+    /&X-Amz-Signature=aeeed9bbccd4d02ee5c0109b86d86835f995330da4c265957d157751f604d404$/,
+  );
+});
+
+test("a replay becomes a report and is deleted", async () => {
+  const { upload, read, files, reports, status, base } = await setup();
+  const bytes = recording();
+  const hash = await sha256(bytes);
+  assert.equal(await upload("ann-key-1", bytes), 200);
+  assert.deepEqual([...files.keys()], ["ann/" + hash + "/1"]);
+  assert.deepEqual(await read(), ["read"]);
+  assert.equal(files.size, 0);
+  const [report] = parseReports(
+    gunzipSync(reports.get("ann/" + hash)!).toString(),
+  );
+  assert.equal(report.roster![report.squadSuggestion.host].name, "Bea");
+  // No account number leaves the reader.
+  assert.doesNotMatch(JSON.stringify(report), /7656119/);
+  assert.equal(await upload("ann-key-1", bytes), 204);
   // Bob learns nothing about what Ann sent.
-  assert.equal(await status("bob-key-1", "HEAD", at), 404);
-  const [[key, saved]] = items;
-  assert.equal(key, "ann/" + (await sha256(bytes)));
-  assert.deepEqual(saved.bytes, bytes);
+  assert.equal(await upload("bob-key-1", bytes), 200);
+  assert.deepEqual(await read(), ["no-name"]);
+  assert.equal(files.size, 1, "Kept for a while, for another name");
+  assert.equal(await upload("bob-key-1", bytes), 204);
+  // The owner can remove one, and then it may come again.
+  assert.equal(
+    await status("owner-key", "DELETE", "/reports/ann/" + hash),
+    204,
+  );
+  assert.equal(reports.size, 0);
+  assert.equal(await upload("ann-key-1", bytes), 200);
+  assert.equal(base.prepare("SELECT * FROM replays").all().length, 2);
 });
 
 test("only known keys get in, each with its own rights", async () => {
-  const { items, status } = await setup();
-  const bytes = replay("a");
+  const { status, base } = await setup();
+  const hash = "a".repeat(64);
+  const place = "/reports/ann/" + hash;
+  const wish = "/replays/" + hash + "?size=5";
+  for (const key of ["", "short", "wrong-key", await digest("ann-key-1")])
+    for (const path of [wish, place, "/reports", "/stopped"])
+      assert.equal(await status(key, "POST", path), 401, key + path);
+  assert.equal(await status("ann-key-1", "POST", wish), 200);
+  // People send and never read.
+  for (const path of ["/reports", place, "/stopped", "/"])
+    for (const method of ["GET", "PUT", "DELETE"])
+      assert.equal(await status("ann-key-1", method, path), 404, path);
+  // The reader answers only what was asked for, and sees no reports.
+  assert.equal(await status("reader-key", "GET", place), 200);
+  assert.equal(await status("reader-key", "GET", "/reports/bob/" + hash), 404);
+  assert.equal(await status("reader-key", "GET", "/reports/cat/" + hash), 404);
+  for (const path of ["/reports", "/stopped", wish])
+    assert.equal(await status("reader-key", "GET", path), 404, path);
+  assert.equal(await status("reader-key", "DELETE", place), 405);
+  // The owner sends no replays and writes no reports.
+  assert.equal(await status("owner-key", "POST", wish), 404);
+  assert.equal(await status("owner-key", "PUT", place, "x"), 405);
+  assert.equal(base.prepare("SELECT * FROM replays").all().length, 1);
+  // An uploader from before.
+  assert.equal(await status("ann-key-1", "HEAD", "/replays/" + hash), 426);
+  assert.equal(await status("ann-key-1", "PUT", "/replays/" + hash, "x"), 426);
+});
+
+test("an address fits one file, once, for a short time", async () => {
+  const { ask, send, files, s3 } = await setup();
+  const bytes = fakeReplay("a".repeat(1000));
   const hash = await sha256(bytes);
-  const at = "/replays/" + hash;
-  for (const key of ["", "short", "wrong-key", hash, await digest("ann-key-1")])
-    assert.equal(await status(key, "PUT", at, bytes), 401, key);
-  // The owner reads and never sends. The others send and never read.
-  assert.equal(await status("owner-key", "PUT", at, bytes), 405);
-  assert.equal(await status("ann-key-1", "PUT", at, bytes), 201);
-  for (const path of ["/replays", at, "/replays/ann/" + hash])
-    assert.notEqual(await status("ann-key-1", "GET", path), 200, path);
-  assert.equal(await status("ann-key-1", "DELETE", at), 405);
-  assert.equal(items.size, 1);
+  const wish = "/replays/" + hash + "?size=" + bytes.length;
+  const grant = async () =>
+    (await (await ask("ann-key-1", "POST", wish)).json()) as Grant;
+  const { url, headers } = await grant();
+  const put = async (to: string, body: Uint8Array<ArrayBuffer>, more = {}) =>
+    (await send(to, { method: "PUT", headers: { ...headers, ...more }, body }))
+      .status;
+  const same = bytes.slice().fill(1);
+  assert.equal(await put(url, same), 400, "Other content");
+  assert.equal(await put(url, fakeReplay("a")), 403, "Smaller");
+  assert.equal(await put(url, new Uint8Array(1e6)), 403, "Larger");
+  const other = Buffer.from(await sha256(same), "hex").toString("base64");
+  assert.equal(await put(url, same, { "x-amz-checksum-sha256": other }), 403);
+  assert.equal(await put(url, bytes, { "if-none-match": "x" }), 403);
+  assert.equal(await put(url.replace("/ann/", "/bob/"), bytes), 403);
+  assert.equal(
+    await put(url.replace("Expires=" + limits.seconds, "Expires=9999"), bytes),
+    403,
+  );
+  assert.equal((await send(url)).status, 403, "Reading");
+  assert.equal((await send(url, { method: "DELETE" })).status, 403);
+  const late = new Request(url, {
+    method: "PUT",
+    headers: { ...headers, "content-length": String(bytes.length) },
+    body: bytes,
+  });
+  assert.equal(
+    (await s3.answer(late, Date.now() + (limits.seconds + 1) * 1000)).status,
+    403,
+  );
+  assert.equal(files.size, 0);
+  assert.equal(await put(url, bytes), 200);
+  assert.equal(await put(url, bytes), 412, "Again");
+  // A second address for the same replay is for a file of its own.
+  assert.equal(await put((await grant()).url, bytes), 200);
+  assert.deepEqual(
+    [...files.keys()],
+    ["ann/" + hash + "/1", "ann/" + hash + "/2"],
+  );
 });
 
-test("anything but a complete recording of that content is refused", async () => {
-  const { items, status } = await setup();
-  const bytes = replay("a".repeat(100_000));
-  const at = "/replays/" + (await sha256(bytes));
-  const other = replay("b".repeat(100_000));
-  assert.equal(await status("ann-key-1", "PUT", at, other), 503);
-  assert.equal(await status("ann-key-1", "PUT", at, bytes, 99_000), 503);
-  assert.equal(await status("ann-key-1", "PUT", at, bytes, 999_000), 503);
-  assert.equal(await status("ann-key-1", "PUT", at, bytes, 65 << 20), 413);
-  assert.equal(await status("ann-key-1", "PUT", at, bytes, 0), 411);
-  for (const bad of [replay("a", 1), new Uint8Array(500)])
-    assert.equal(
-      await status("ann-key-1", "PUT", "/replays/" + (await sha256(bad)), bad),
-      422,
+test("sizes that make no sense get no address", async () => {
+  const { status, base } = await setup();
+  const at = "/replays/" + "a".repeat(64);
+  for (const size of [
+    "",
+    "?size=",
+    "?size=0",
+    "?size=-1",
+    "?size=1.5",
+    "?size=x",
+    "?size=1e99",
+  ])
+    assert.equal(await status("ann-key-1", "POST", at + size), 400, size);
+  const most = "?size=" + limits.replay;
+  assert.equal(await status("ann-key-1", "POST", at + most + "1"), 413);
+  for (const path of [
+    "/",
+    "/replays/x",
+    at + "a",
+    "/replays/ann/" + "a".repeat(64),
+  ])
+    assert.equal(await status("ann-key-1", "POST", path + most), 404, path);
+  assert.equal(base.prepare("SELECT * FROM days").all().length, 0);
+  assert.equal(await status("ann-key-1", "POST", at + most), 200);
+});
+
+test("limits hold for one person, for everybody and for storage", async () => {
+  const { env, base, status } = await setup();
+  let next = 0;
+  const ask = (key = "ann-key-1") =>
+    status(
+      key,
+      "POST",
+      "/replays/" + String(next++).padStart(64, "0") + "?size=9",
     );
-  for (const path of ["/", "/replays/x", "/replays/ann/" + at.slice(9)])
-    assert.equal(await status("ann-key-1", "PUT", path, bytes), 404, path);
-  assert.equal(items.size, 0);
+  // All at once, so that a gap between looking and counting would show.
+  const many = await Promise.all(
+    Array.from({ length: limits.each + 20 }, () => ask()),
+  );
+  assert.equal(many.filter((x) => x === 200).length, limits.each);
+  assert.equal(many.filter((x) => x === 429).length, 20);
+  assert.equal(await ask("bob-key-1"), 200);
+  const used = (who: string) =>
+    base.prepare("SELECT used FROM days WHERE who = ?").get(who)!.used;
+  assert.equal(used("*"), limits.each + 1, "Refused ones do not count");
+  base.prepare("UPDATE days SET used = ? WHERE who = '*'").run(limits.all - 1);
+  assert.equal(await ask("bob-key-1"), 200);
+  assert.equal(await ask("bob-key-1"), 429);
+  assert.equal(used("bob"), 2);
+  // A new day.
+  base.exec("UPDATE days SET day = '2000-01-01'");
+  assert.equal(await ask(), 200);
+
+  const fill = (person: string, size: number) =>
+    base
+      .prepare(
+        "INSERT OR REPLACE INTO replays (person, hash, at, size) VALUES (?, 'x', 0, ?)",
+      )
+      .run(person, size);
+  fill("ann", limits.mine);
+  assert.equal(await ask(), 507);
+  assert.equal(await ask("bob-key-1"), 200);
+  fill("cat", limits.ours - limits.mine);
+  assert.equal(await ask("bob-key-1"), 507);
+  base.exec("DELETE FROM replays");
+
+  // The switch of the owner.
+  assert.equal(await status("owner-key", "PUT", "/stopped"), 204);
+  assert.equal(await ask(), 429);
+  assert.equal(await status("owner-key", "DELETE", "/stopped"), 204);
+  assert.equal(await ask(), 200);
+  env.PACE.limit = async ({ key }) => ({ success: key !== "ann" });
+  assert.equal(await ask(), 429);
+  assert.equal(await ask("bob-key-1"), 200);
 });
 
-test("limits hold for one person, for a day and for everything", async () => {
-  const { items, env, status } = await setup();
-  const bytes = replay("a");
-  const at = "/replays/" + (await sha256(bytes));
-  const fill = (person: string, count: number, size: number, days = 0) => {
-    items.clear();
-    const uploaded = new Date(Date.now() - days * 86_400_000);
-    for (let i = 0; i < count; i++)
-      items.set(person + "/" + i, { bytes, size, uploaded });
-  };
-  const put = () => status("ann-key-1", "PUT", at, bytes);
-  fill("ann", 1, room.each);
-  assert.equal(await put(), 507);
-  fill("ann", room.daily, 1);
-  assert.equal(await put(), 507);
-  fill("ann", room.daily, 1, 2);
-  assert.equal(await put(), 201);
-  fill("bob", 4, room.all / 4);
-  assert.equal(await put(), 507);
-  fill("bob", 1001, 1);
-  assert.equal(await put(), 507);
-  fill("bob", 4, room.each / 4);
-  assert.equal(await put(), 201);
-  env.PACE.limit = async ({ key }) => ({ success: key !== "ann" });
-  assert.equal(await put(), 429);
-  assert.equal(await status("bob-key-1", "HEAD", at), 404);
+test("the reader trusts nothing in a file", async () => {
+  const { upload, read, files, base, send, settings, s3 } = await setup();
+  const states = () =>
+    base
+      .prepare("SELECT state FROM replays ORDER BY rowid")
+      .all()
+      .map((x) => x.state);
+  assert.equal(await upload("ann-key-1", new Uint8Array(500)), 200);
+  assert.equal(await upload("ann-key-1", fakeReplay("live", 1)), 200);
+  assert.deepEqual(await read(), ["no-replay", "no-replay"]);
+  assert.equal(files.size, 0);
+  // The right start, and then nonsense. Kept, because a new decoder may help.
+  const broken = fakeReplay("a".repeat(5000));
+  assert.equal(await upload("ann-key-1", broken), 200);
+  assert.deepEqual(await read(), ["unreadable"]);
+  assert.equal(files.size, 1);
+  assert.deepEqual(states(), ["no-replay", "no-replay", "unreadable"]);
+  assert.equal(await upload("ann-key-1", broken), 204);
+  files.clear();
+
+  // Files that nobody asked for, or that S3 should never have let in.
+  const good = recording();
+  const hash = await sha256(good);
+  files.set("bob/" + hash + "/1", good);
+  files.set("../x", good);
+  assert.deepEqual(await read(), ["unwanted", "strange"]);
+  assert.deepEqual([...files.keys()], ["../x"]);
+  files.clear();
+  assert.equal(await upload("ann-key-1", good), 200);
+  const path = "ann/" + hash + "/1";
+  files.set(path, fakeReplay("b"));
+  assert.deepEqual(await read(), ["different"]);
+  base.exec("UPDATE replays SET state = 'asked'");
+  files.set(path, new Uint8Array(limits.replay + 1));
+  assert.deepEqual(await read(), ["no-replay"]);
+  base.exec("UPDATE replays SET state = 'asked'");
+  assert.equal(await readUpload(path, settings, send), "gone");
+  // Trouble on the way keeps the file, for another try.
+  files.set(path, good);
+  const down = (async (url: string, init: RequestInit) =>
+    init.method === "PUT"
+      ? new Response(null, { status: 503 })
+      : send(url, init)) as typeof fetch;
+  await assert.rejects(readUpload(path, settings, down), /Server 503/);
+  assert.equal(s3.files.size, 1);
+  assert.deepEqual(await read(), ["read"]);
+});
+
+test("the reader's answers have limits too", async () => {
+  const { ask, status, reports } = await setup();
+  const hash = "a".repeat(64);
+  const at = "/reports/ann/" + hash;
+  await ask("ann-key-1", "POST", "/replays/" + hash + "?size=9");
+  assert.equal(await status("reader-key", "PUT", at), 411);
+  assert.equal(await status("reader-key", "PUT", at, "gone wrong"), 400);
+  assert.equal(
+    await status("reader-key", "PUT", at, "x".repeat(limits.report + 1)),
+    413,
+  );
+  assert.equal(await status("reader-key", "GET", at), 200);
+  assert.equal(reports.size, 0);
 });
 
 test("the file Cloudflare starts exports only the handler", () => {
@@ -175,10 +378,12 @@ test("the file Cloudflare starts exports only the handler", () => {
 
 test("trouble in storage says only to try again", async () => {
   const { env } = await setup();
-  env.REPLAYS.head = () => Promise.reject(Error("private detail"));
+  env.DB.prepare = () => {
+    throw Error("private detail");
+  };
   const request = () =>
-    new Request("https://a.example/replays/" + "0".repeat(64), {
-      method: "HEAD",
+    new Request(server + "/replays/" + "0".repeat(64) + "?size=5", {
+      method: "POST",
       headers: { authorization: "Bearer ann-key-1" },
     });
   const answer = await worker.fetch(request(), env);
@@ -190,45 +395,47 @@ test("trouble in storage says only to try again", async () => {
   );
 });
 
-test("the owner collects each recording once, and checks it", async () => {
-  const { items, env, status } = await setup();
-  const sent = [];
-  for (const [key, text] of [
-    ["ann-key-1", "a"],
-    ["bob-key-1", "b"],
-  ]) {
-    const bytes = replay(text);
-    sent.push(await sha256(bytes));
-    assert.equal(
-      await status(key, "PUT", "/replays/" + sent.at(-1), bytes),
-      201,
-    );
+test("the owner collects each report once, and checks it", async () => {
+  const { upload, read, send, base, reports } = await setup();
+  await upload("ann-key-1", recording());
+  await upload("bob-key-1", recording());
+  await upload("ann-key-1", fakeReplay("a"));
+  await read();
+  // More than one page of others, and something that is no report.
+  const add = base.prepare(
+    "INSERT INTO replays (person, hash, at, state) VALUES (?, ?, ?, 'read')",
+  );
+  for (let i = 1; i <= 600; i++) add.run("cat", "c" + i, i);
+  for (const [i, bad] of [
+    gzipSync("{}"),
+    Buffer.from("junk"),
+    gzipSync(Buffer.alloc(80e6)),
+  ].entries()) {
+    const hash = String(i).repeat(64);
+    add.run("ann", hash, 700 + i);
+    reports.set("ann/" + hash, new Uint8Array(bad));
   }
-  // A thousand more, so that the list needs a second page.
-  const [first] = items.values();
-  for (let i = 0; i < 1000; i++) items.set("aaa/" + i, first);
-  // Something else under a right name.
-  items.set("cat/" + "0".repeat(64), first);
-  const mine = new Map<string, Uint8Array>();
+  const mine = new Map<string, Report>();
   const said: string[] = [];
+  const shelf = {
+    has: (source: string) => mine.has(source),
+    add: (match: Report, source: string) => void mine.set(source, match),
+  };
   const look = (key: string) =>
     collector(
-      { server: "https://a.example", key },
-      {
-        has: async (hash) => mine.has(hash),
-        save: async (hash, bytes) => void mine.set(hash, bytes),
-      },
+      { server, key, person: "ann" },
+      shelf,
       (text) => said.push(text),
-      (url, init) => hosted(new Request(url as string, init), env),
+      send,
     );
   const again = look("owner-key");
-  await again();
-  await again();
-  assert.deepEqual([...mine.keys()].sort(), sent.sort());
-  assert.deepEqual(said.sort(), [
-    "Collected a new replay.",
-    "Collected a new replay.",
-    "Skipped a file that is not a complete replay.",
+  assert.equal(await again(), 1);
+  assert.equal(await again(), 0);
+  assert.equal(await look("owner-key")(), 0, "After a restart");
+  assert.equal(mine.size, 1);
+  assert.deepEqual(said.slice(0, 4), [
+    ...Array(3).fill("Skipped a report that is not valid."),
+    "One replay could not be read (unreadable).",
   ]);
   await assert.rejects(look("ann-key-1")(), /404/);
   await assert.rejects(look("wrong-key")(), KeyRefused);

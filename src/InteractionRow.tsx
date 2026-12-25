@@ -115,7 +115,7 @@ export function InteractionRow({ m, id, row, next, time, light }: Props) {
             </span>
           ) : (
             <span className={s.cause}>
-              {!row.other && <Cause size={18} />}
+              {!row.other && <Cause size={14} />}
               {name}
             </span>
           )}

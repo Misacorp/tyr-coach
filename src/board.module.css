@@ -94,14 +94,39 @@ small,
   fill: currentColor;
   stroke: var(--canvas);
 }
+/* Closer together inside a tank than between two tanks. */
 .team {
   display: flex;
   flex-direction: column;
-  gap: var(--tight);
+  gap: var(--control);
   min-width: 0;
 }
-.team h2 {
-  font-size: var(--body);
+/* Stays in view, so the numbers below always have a name. */
+.head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--control);
+  padding: var(--tight) var(--control);
+  border-bottom: var(--hair) solid var(--line);
+  background: var(--panel);
+}
+.head h2,
+.head small {
+  font-family: var(--mono);
+  font-size: var(--micro);
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+}
+.head h2 {
+  flex: 1;
+  font-size: var(--caption);
+  white-space: nowrap;
+}
+.open {
+  background: var(--panel);
 }
 .portrait,
 .lost {
@@ -123,6 +148,7 @@ small,
 }
 .who {
   flex: 1;
+  line-height: var(--dense);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -138,10 +164,21 @@ small,
   color: var(--muted);
   font-weight: var(--normal);
 }
-.hp {
+.hp,
+.stack {
   color: var(--text);
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
+}
+/* What a number is, above the number. Beside it, names would lose their room. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin: 0;
+  font-size: var(--caption);
+  line-height: var(--dense);
+  color: var(--muted);
 }
 .life {
   display: block;
@@ -149,7 +186,7 @@ small,
   height: var(--tight);
 }
 .hits {
-  padding: var(--control) 0;
+  padding: var(--control) var(--tight);
   color: var(--text);
 }
 .flow {
@@ -165,10 +202,13 @@ small,
   justify-content: flex-end;
   gap: var(--tight);
 }
+/* Words need more room than a tank, so they use the padding of the row. */
 .cause {
   display: flex;
   align-items: center;
   gap: var(--tight);
+  margin-right: calc(-1 * var(--control));
+  font-size: var(--micro);
 }
 .cause svg {
   flex: none;
@@ -471,6 +511,7 @@ h2 {
   display: flex;
   align-items: center;
   gap: var(--control);
+  padding-right: var(--tight);
 }
 .totals dl {
   flex: 1 0 auto;

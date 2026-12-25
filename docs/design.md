@@ -83,6 +83,16 @@ A click followed by the space key leaves no ring: `useSpaceKey` lets go of a but
 | Patterns | What keeps happening? | Five graphs, for any tank and map |
 | Recent matches | Which match was that? | A drawer, not a page. Map picture, tank, result, date and the main tip |
 
+## Team lists in the replay
+
+The owner found that the team names blended in with the tanks and that nothing said what the numbers were (version 19). Now:
+
+- The header is a band in monospaced capitals. It stays in view while the list scrolls, and names the numbers below it once: Health.
+- Everything in that column is health. A lost tank shows a skull above the time it was lost, in a muted color, so a time never reads as health.
+- The name, the player and the health bar of one tank are closer together than two tanks are.
+- The open tank has a lighter background around everything that belongs to it.
+- What a number is stands above it, not beside it. In a column of 192 pixels, a word beside the number cut off the names of tanks.
+
 ## The small map on the home page
 
 It plays the highlight behind the chosen tip. The upper left corner says so in words, "Action replay" and the name of the tip. "View full replay" is there twice, and the owner wants both: in the upper right corner of the map, next to what it opens, and at the end of the left column, where a reader arrives after the lesson. Do not remove one as a duplicate. The page must fit 1280×720 and 1024×600 without scrolling. A tip has a chevron on its right side, because it leads to its moment on that map.

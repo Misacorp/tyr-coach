@@ -1,3 +1,4 @@
+import { Skull } from "lucide-react";
 import { healthAt } from "./combat";
 import { model } from "./tanks";
 import { roleOf } from "./role";
@@ -38,10 +39,14 @@ export function TeamList({
     .sort((a, b) => Number(b.id === host) - Number(a.id === host));
   return (
     <section className={s.team} aria-label={title}>
-      <h2 className={s.row}>
-        {title}
-        <span>{pool ? count(pool.hp) : msg.dash}</span>
-      </h2>
+      {/* Names the column once. A lost tank swaps its health for a skull. */}
+      <header className={s.head}>
+        <h2>{title}</h2>
+        <p className={s.stack}>
+          <small>{msg.health}</small>
+          <b className={s.hp}>{pool ? count(pool.hp) : msg.dash}</b>
+        </p>
+      </header>
       {players.map((p) => {
         const tank = model(m, p.id);
         const loss = m.deaths.find((d) => d.victim === p.id);
@@ -49,7 +54,12 @@ export function TeamList({
         const health = healthAt(m, p.id, time);
         const active = focus === p.id;
         return (
-          <div key={p.id} className={roleOf(m, p.id)}>
+          <div
+            key={p.id}
+            className={[roleOf(m, p.id), active && s.open]
+              .filter(Boolean)
+              .join(" ")}
+          >
             <Button
               variant="row"
               pressed={active}
@@ -72,7 +82,8 @@ export function TeamList({
                   {p.id === host ? msg.you : (m.roster?.[p.id].name ?? p.id)}
                 </small>
               </span>
-              <span className={s.hp}>
+              <span className={lost ? s.stack : s.hp}>
+                {lost && <Skull size={14} aria-label={msg.destroyed} />}
                 {lost ? clock(loss.t) : health ? count(health.hp) : msg.dash}
               </span>
             </Button>

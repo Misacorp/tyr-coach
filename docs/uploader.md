@@ -1,6 +1,6 @@
 # Uploading replays
 
-Tyr saves each match in `%LOCALAPPDATA%\Tyr\Saved\Demos`, for example `C:\Users\you\AppData\Local\Tyr\Saved\Demos`, once **Settings > Game > Enable Replays** is on. By default it keeps ten files and reuses their names. [Tyr HQ](https://www.tyrhq.com/guides/faq) and the [Tyr wiki](https://tyrgame.wiki/guides/controls/) name this folder. Not checked on a Windows computer yet.
+Tyr saves each match in `%LOCALAPPDATA%\Tyr\Saved\Demos`, for example `C:\Users\you\AppData\Local\Tyr\Saved\Demos`, once **Settings > Game > Enable Replays** is on. By default it keeps ten files and reuses their names. [Tyr HQ](https://www.tyrhq.com/guides/faq) and the [Tyr wiki](https://tyrgame.wiki/guides/controls/) name this folder. The uploader found the replays there on a real gaming PC on 25 December 2026.
 
 | Part | Runs on | Does |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ The receiver prints an invite. Copy it on the PC, then right-click the uploader'
 
 ## Choosing how to build and ship it
 
-Compared and decided on 24 December 2026: **Rust, as an `.msi` on GitHub Releases, from a public repository.** The first test release, [0.1.0](https://github.com/Misacorp/tyr-coach-uploader/releases/tag/v0.1.0), came out the same day. It is not signed yet. The public repository lets players read what the program does, gives free Windows machines for the build, and is what SignPath Foundation asks for. The first version is not signed. On a clean GitHub Windows machine the `.msi` installs, connects with an invite, uploads a made-up replay and removes itself. Not tried with the real game yet. The Node program stays until the `.msi` has worked on a real gaming PC.
+Compared and decided on 24 December 2026: **Rust, as an `.msi` on GitHub Releases, from a public repository.** The first test release, [0.1.0](https://github.com/Misacorp/tyr-coach-uploader/releases/tag/v0.1.0), came out the same day. It is not signed yet. The public repository lets players read what the program does, gives free Windows machines for the build, and is what SignPath Foundation asks for. The first version is not signed. On a clean GitHub Windows machine the `.msi` installs, connects with an invite, uploads a made-up replay and removes itself. On 25 December 2026 the owner used it on a real gaming PC: it connected to a receiver on a Mac at home and sent all ten replays that were there. A match played while it runs has not been tried yet. The Node program stays until that has worked.
 
 ### Shipping and signing
 

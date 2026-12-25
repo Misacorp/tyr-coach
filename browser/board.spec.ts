@@ -27,6 +27,12 @@ for (const [width, height] of sizes) {
     const slider = page.getByRole("slider");
     await expect(slider).toBeVisible();
     await expect(page.getByRole("region", { name: "Our team" })).toBeVisible();
+    // The numbers have a name, and nothing in the header is cut off.
+    for (const name of ["Our team", "Opponents"]) {
+      const head = page.getByRole("region", { name }).locator("header");
+      await expect(head.getByText("Health")).toBeVisible();
+      expect(await head.evaluate((x) => x.scrollWidth - x.clientWidth)).toBe(0);
+    }
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(width);

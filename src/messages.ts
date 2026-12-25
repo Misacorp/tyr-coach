@@ -318,6 +318,7 @@ export const msg = {
   you: "You",
   rivals: "Opponents",
   yourTeam: "Our team",
+  health: "Health",
   meters: "m",
   separator: " · ",
   dash: "—",

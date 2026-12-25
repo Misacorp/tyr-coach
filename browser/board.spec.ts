@@ -347,7 +347,7 @@ test("a summary finding opens its moment", async ({ page }) => {
   await replay(page);
   const summary = page.getByRole("region", { name: "Match summary" });
   await expect(summary.getByRole("img", { name: /shells/ })).toBeVisible();
-  await summary.getByRole("button").first().click();
+  await summary.getByRole("button", { name: /\d:\d\d/ }).first().click();
   await expect(page.getByRole("slider")).not.toHaveValue("0");
   await clean(page);
 });
@@ -773,7 +773,7 @@ test("tanks turn on the map, and numbers show who dealt and who took", async ({
   await expect(number(144).locator("xpath=../*")).toHaveCount(2);
   await expect(number(111).locator("xpath=../*")).toHaveCount(1);
 });
-test("the scoreboard's damage leads, next to what was recorded", async ({
+test("the scoreboard's damage leads, next to what the replay holds", async ({
   page,
 }) => {
   const m = dated(1, "2026-01-01T10:00:00", "Newport");
@@ -785,7 +785,7 @@ test("the scoreboard's damage leads, next to what was recorded", async ({
   await load(page, [m]);
   const top = page.getByRole("region", { name: "Match report" });
   await expect(top.getByText("4,321", { exact: true })).toBeVisible();
-  await expect(top.getByText(/^[\d,]+ recorded$/)).toBeVisible();
+  await expect(top.getByText(/^[\d,]+ in replay$/)).toBeVisible();
   // The tip and the player summary in the replay name the same number.
   const tip = /^Dealt 4,321 damage with/;
   await expect(top.getByText(tip)).toBeVisible();
@@ -793,7 +793,47 @@ test("the scoreboard's damage leads, next to what was recorded", async ({
   const summary = page.getByRole("region", { name: "Match summary" });
   await expect(summary.getByText(tip)).toBeVisible();
   await expect(summary.getByText("4,321", { exact: true })).toBeVisible();
-  await expect(summary.getByText("Recorded", { exact: true })).toBeVisible();
+  // The two parts add up to the total, and a popup says why there are two.
+  const amount = async (name: string) =>
+    Number(
+      (await summary
+        .getByText(name, { exact: true })
+        .locator("xpath=following-sibling::dd")
+        .textContent())!.replace(",", ""),
+    );
+  expect((await amount("In replay")) + (await amount("Not in replay"))).toBe(
+    4321,
+  );
+  // A real pointer comes from somewhere else first.
+  await summary.getByText("Taken", { exact: true }).hover();
+  await summary.getByRole("button", { name: "About Dealt" }).hover();
+  await expect(page.getByRole("tooltip")).toContainText("scoreboard");
+});
+
+test("both teams stay in view in a square window", async ({ page }) => {
+  await page.goto("/#/match/1/replay");
+  for (const [width, height] of [
+    [900, 1000],
+    [1000, 1000],
+    [1100, 1000],
+    [1450, 1000],
+    [1000, 760],
+    [900, 800],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const box = async (name: string) =>
+      (await page.getByRole("region", { name }).locator("..").boundingBox())!;
+    for (const name of ["Our team", "Opponents"]) {
+      const { x, y, width: wide, height: tall } = await box(name);
+      expect(y + tall).toBeLessThanOrEqual(height);
+      expect(tall).toBeGreaterThan(200);
+      // No empty strip beside the lists.
+      expect(Math.round(x + wide)).toBe(width);
+    }
+    const rivals = page.getByRole("region", { name: "Opponents" });
+    for (const tank of await rivals.getByRole("button").all())
+      await expect(tank).toBeInViewport({ ratio: 1 });
+  }
 });
 
 test("controls next to each other keep a gap", async ({ page }) => {

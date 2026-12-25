@@ -6,9 +6,14 @@ import {
   TooltipTrigger,
 } from "react-aria-components";
 import styles from "./ui.module.css";
-type Props = { label: string; children: string };
+type Props = {
+  label: string;
+  children: string;
+  // To the left and up, where it would hide the numbers it explains.
+  beside?: boolean;
+};
 /** Use when a title needs an explanation that most visits can do without. */
-export function Info({ label, children }: Props) {
+export function Info({ label, children, beside }: Props) {
   const [open, setOpen] = useState(false);
   return (
     <TooltipTrigger
@@ -25,7 +30,12 @@ export function Info({ label, children }: Props) {
       >
         <Icon size={14} />
       </Primitive>
-      <Tooltip className={styles.tip}>{children}</Tooltip>
+      <Tooltip
+        className={styles.tip}
+        placement={beside ? "left bottom" : "top"}
+      >
+        {children}
+      </Tooltip>
     </TooltipTrigger>
   );
 }

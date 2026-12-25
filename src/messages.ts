@@ -174,9 +174,13 @@ export const msg = {
   replayOf: "Replay: ",
   notLoaded: "That match is not loaded here, so this is the last one.",
   explain: (name: string) => "About " + name,
-  recorded: "Recorded",
-  recordedOf: (n: string, usual?: string) =>
-    n + " recorded" + (usual ? ", usually " + usual : ""),
+  inReplay: "In replay",
+  notInReplay: "Not in replay",
+  inReplayOf: (n: string, usual?: string) =>
+    n + " in replay" + (usual ? ", usually " + usual : ""),
+  aboutDealt:
+    "The scoreboard counts every hit. The replay file misses some, so its hits add up to less.",
+  aboutParts: " Unspotted, Ramming and Glom are parts of those hits.",
   tally: (wins: number, losses: number, open: number) =>
     [
       wins + (wins === 1 ? " win" : " wins"),

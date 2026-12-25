@@ -92,6 +92,16 @@ The owner found that the team names blended in with the tanks and that nothing s
 - The name, the player and the health bar of one tank are closer together than two tanks are.
 - The open tank has a lighter background around everything that belongs to it.
 - What a number is stands above it, not beside it. In a column of 192 pixels, a word beside the number cut off the names of tanks.
+- In a window that is about square, both lists stand to the right of the map, one above the other, and use all the room there is. The team without the open tank stays whole, in rows of one line. The team with the open tank scrolls. Before 25 December 2026 the opponents got a quarter of the height there, and the owner could not find them.
+
+## Damage dealt
+
+The parts must add up, because the owner read 2,206 dealt, 1,364 recorded and 110 ramming as numbers that contradict each other. So:
+
+- **Dealt** is the total of the scoreboard. **In replay** and **Not in replay** stand below it and add up to it.
+- **Unspotted**, **Ramming** and **Glom** are parts of what is in the replay, so they are indented below that.
+- An icon beside Dealt explains why there are two amounts. It is there only when they differ.
+- "Recorded" was the old word. It did not say by whom, and the scoreboard records too.
 
 ## The small map on the home page
 
@@ -150,7 +160,7 @@ Sources: [Primer](https://primer.style/accessibility/design-guidance/app-like-we
 
 ## Facts about the data that shape the design
 
-- **Recordings miss some of the damage a player deals.** Four matches with a scoreboard hold 82% of it. Where the scoreboard is known, lead with its total and name the recorded amount beside it. The replay lists only recorded hits. "Usually" and the rules behind the tips compare recorded amounts with recorded amounts. The Good trade tip shows the scoreboard total, so that it matches the number next to it. Never compare a scoreboard total with a recorded one.
+- **Recordings miss some of the damage a player deals.** Four matches with a scoreboard hold 82% of it. Where the scoreboard is known, lead with its total and name the amount in the replay beside it. The replay lists only recorded hits. "Usually" and the rules behind the tips compare recorded amounts with recorded amounts. The Good trade tip shows the scoreboard total, so that it matches the number next to it. Never compare a scoreboard total with a recorded one.
 - **Many recordings stop before the result.** Six of the first ten. Unknown is a state of its own, not a loss.
 - **Some shooters are never shown.** Their shells have no distance and no name. Give them their own row or say that they are missing.
 - **Tanks differ too much to mix.** "Usually" looks only at earlier matches in the same tank, and never at later ones.

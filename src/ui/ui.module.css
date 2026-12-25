@@ -159,6 +159,7 @@
 }
 .info {
   display: inline-grid;
+  vertical-align: top;
   place-items: center;
   width: var(--section);
   height: var(--section);

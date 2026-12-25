@@ -65,6 +65,8 @@
   text-align: right;
 }
 .duel dt {
+  /* As high as the icon that only one of the two has. */
+  min-height: var(--section);
   color: var(--muted);
   font-family: var(--mono);
   font-size: var(--micro);

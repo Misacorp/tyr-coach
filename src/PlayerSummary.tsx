@@ -5,6 +5,7 @@ import { scored, shotSummary } from "./shots";
 import { ShellFigure } from "./ShellFigure";
 import type { Report } from "./report";
 import { Tip } from "./Tip";
+import { Info } from "./ui/Info";
 import { count, msg } from "./messages";
 import s from "./board.module.css";
 type Props = {
@@ -33,18 +34,21 @@ export function PlayerSummary({ m, id, lit, seek }: Props) {
     [msg.rammed, sums.ram],
     [msg.glom, sums.glom],
   ] as const;
-  const totals: [string, string, boolean?][] = [[msg.dealt, count(dealt)]];
-  // Also when nothing was recorded, or the empty hit list looks wrong.
-  if (dealt !== sums.dealt)
-    totals.push([msg.recorded, count(sums.dealt), true]);
+  // The hits in the replay and the rest add up to the total of the scoreboard.
+  const missing = dealt - sums.dealt;
+  const shown = parts.filter(([, amount]) => amount);
+  const totals: [string, string, string?][] = [[msg.dealt, count(dealt)]];
+  // Also when the replay holds no hit, or the empty hit list looks wrong.
+  if (missing) totals.push([msg.inReplay, count(sums.dealt), s.part]);
   totals.push(
-    ...parts
-      .filter(([, amount]) => amount)
-      .map(([name, amount]): [string, string, boolean] => [
-        name,
-        count(amount),
-        true,
-      ]),
+    ...shown.map(([name, amount]): [string, string, string] => [
+      name,
+      count(amount),
+      missing ? s.deeper : s.part,
+    ]),
+  );
+  if (missing) totals.push([msg.notInReplay, count(missing), s.part]);
+  totals.push(
     [msg.taken, count(sums.taken)],
     [msg.blocked, blocked ? guess + count(blocked.amount) : msg.dash],
   );
@@ -55,8 +59,15 @@ export function PlayerSummary({ m, id, lit, seek }: Props) {
         <ShellFigure m={m} id={id} lit={lit} />
         <dl>
           {totals.map(([label, value, part]) => (
-            <div key={label} className={part ? s.part : undefined}>
-              <dt>{label}</dt>
+            <div key={label} className={part}>
+              <dt>
+                {label}
+                {label === msg.dealt && missing > 0 && (
+                  <Info label={msg.explain(label)} beside>
+                    {msg.aboutDealt + (shown.length ? msg.aboutParts : "")}
+                  </Info>
+                )}
+              </dt>
               <dd>{value}</dd>
             </div>
           ))}

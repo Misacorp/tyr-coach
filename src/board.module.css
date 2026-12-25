@@ -563,8 +563,15 @@ h2 {
   font-family: var(--mono);
   font-weight: var(--bold);
 }
+.totals dt {
+  display: flex;
+  align-items: center;
+}
 .part {
   padding-left: var(--control);
+}
+.deeper {
+  padding-left: var(--group);
 }
 .hull {
   width: var(--hull);
@@ -838,7 +845,7 @@ h2 {
   display: flex;
   gap: var(--tight);
 }
-/* Squarer windows put both teams beside the map. */
+/* Squarer windows put both teams beside the map, one above the other. */
 @media (max-aspect-ratio: 3/2) {
   .layout {
     grid-template-columns:
@@ -853,19 +860,36 @@ h2 {
   .ours,
   .rivals {
     grid-column: 2;
-    justify-self: start;
+    justify-self: stretch;
+    max-width: none;
   }
 }
-/* The open tank gets most of the shared column. */
-@media (max-aspect-ratio: 3/2) and (min-aspect-ratio: 1001/1000) {
+/* The team without the open tank stays whole, in short rows. The other one
+ * scrolls in what is left. */
+@media (max-aspect-ratio: 3/2) and (min-aspect-ratio: 801/1000) and (min-width: 601px) {
   .layout:has(.ours .hits) {
-    grid-template-rows: minmax(0, 3fr) minmax(0, 1fr) var(--dock);
+    grid-template-rows: minmax(0, 1fr) fit-content(55%) var(--dock);
   }
   .layout:has(.rivals .hits) {
-    grid-template-rows: minmax(0, 1fr) minmax(0, 3fr) var(--dock);
+    grid-template-rows: fit-content(55%) minmax(0, 1fr) var(--dock);
+  }
+  .team {
+    gap: var(--tight);
+  }
+  .team > div > button {
+    min-height: var(--page);
+    padding-block: 0;
+  }
+  .who {
+    display: flex;
+    align-items: baseline;
+    gap: var(--control);
+  }
+  .who b {
+    flex: none;
   }
 }
-@media (max-aspect-ratio: 1/1) {
+@media (max-aspect-ratio: 4/5), (max-width: 600px) {
   .layout {
     height: auto;
     grid-template-columns: repeat(2, minmax(0, 1fr));

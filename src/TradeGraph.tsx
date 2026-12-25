@@ -103,7 +103,7 @@ export function TradeGraph({ reports }: Props) {
                       ...(total !== null && total > dealt
                         ? [
                             {
-                              label: msg.recorded,
+                              label: msg.inReplay,
                               value: count(dealt),
                               look: "part" as const,
                             },

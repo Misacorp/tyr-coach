@@ -149,7 +149,12 @@ Use when a title needs an explanation that most visits can do without.
 
 ```ts
 import { Info } from "./src/ui/Info"
-type Props = { label: string; children: string };
+type Props = {
+  label: string;
+  children: string;
+  // To the left and up, where it would hide the numbers it explains.
+  beside?: boolean;
+};
 ```
 
 ## Link

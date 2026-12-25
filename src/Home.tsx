@@ -3,6 +3,7 @@ import { advice } from "./advice";
 import { Duel } from "./Duel";
 import { Habit } from "./Habit";
 import { habit, usual } from "./history";
+import { MatchSteps } from "./MatchSteps";
 import { Preview } from "./Preview";
 import { ReplayLink } from "./ReplayLink";
 import { Result } from "./Result";
@@ -42,8 +43,12 @@ export function Home({ reports, m, note }: Props) {
   return (
     <section className={s.home} aria-label={msg.feedback}>
       <div className={s.lesson}>
-        <div className={h.group}>
-          <Result m={m} note={note} />
+        <div>
+          {/* Holds still, for whoever presses it again and again. */}
+          <MatchSteps reports={reports} m={m} />
+          <div className={h.group}>
+            <Result m={m} note={note} />
+          </div>
         </div>
         <div className={[h.group, s.tips].join(" ")}>
           {!tips.length && <p className={s.advice}>{msg.nothing}</p>}

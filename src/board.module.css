@@ -660,7 +660,7 @@ h2 {
 /* A small Discord panel still holds two long tips without scrolling. */
 @media (max-height: 640px) {
   .home {
-    padding-block: var(--group);
+    padding-block: var(--control);
   }
   .lesson {
     gap: var(--control);

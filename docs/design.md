@@ -20,25 +20,25 @@ A player finishes a match and wants to know one thing to repeat and one to try. 
 
 The look is inspired by the game's own site, [playtyr.com](https://www.playtyr.com/), and does not copy it.
 
-| Element | Our choice | Why |
-|---|---|---|
-| Corners | Square everywhere. `var(--round)` is for real circles, such as the handle of the timeline | Tyr's site has no rounded corners. The owner asked for this |
-| Panels | Dark, with a hairline border, over the background | Clear edges without shadows |
-| Labels | Short, in monospaced capitals with a little letter spacing: menu, main button, names of graphs | Borrowed from Tyr. Sentences stay in the normal font |
-| Accent | Lime, for the player, the logo and the main action | Our own. Tyr uses cyan |
-| Place in the menu | A lime line on the left edge | More than a shade, so it does not depend on color |
-| Background | Contour lines in petrol, `src/Scenery.tsx` | Chosen from four drafts. The others were removed |
-| Slanted bands | Mark how a match ended: green for a win, red for a loss. On the home page they tint the picture of the map | The owner loves the win and loss coloring. Keep it |
-| Logo | A speech bubble with two chevrons, square | "Coach's advice", chosen from several rounds |
+| Element           | Our choice                                                                                                 | Why                                                         |
+| ----------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Corners           | Square everywhere. `var(--round)` is for real circles, such as the handle of the timeline                  | Tyr's site has no rounded corners. The owner asked for this |
+| Panels            | Dark, with a hairline border, over the background                                                          | Clear edges without shadows                                 |
+| Labels            | Short, in monospaced capitals with a little letter spacing: menu, main button, names of graphs             | Borrowed from Tyr. Sentences stay in the normal font        |
+| Accent            | Lime, for the player, the logo and the main action                                                         | Our own. Tyr uses cyan                                      |
+| Place in the menu | A lime line on the left edge                                                                               | More than a shade, so it does not depend on color           |
+| Background        | Contour lines in petrol, `src/Scenery.tsx`                                                                 | Chosen from four drafts. The others were removed            |
+| Slanted bands     | Mark how a match ended: green for a win, red for a loss. On the home page they tint the picture of the map | The owner loves the win and loss coloring. Keep it          |
+| Logo              | A speech bubble with two chevrons, square                                                                  | "Coach's advice", chosen from several rounds                |
 
 Colors keep one meaning on every screen. Blue is damage dealt and the own team, orange is damage taken, salmon is opponents, green is good or a win, red is bad or a loss, yellow is something to look at. Damage numbers on the map have their own rule. On opponents the color says who dealt it, on our team it says who took it:
 
-| Number | Color | Token |
-|---|---|---|
-| You dealt it | Lime, as everything else that is yours | `--primary` |
-| A teammate dealt it, or nobody knows who | Blue | `--friendly` |
-| A teammate took it | Amber | `--amber` |
-| You took it | Red | `--harm` |
+| Number                                   | Color                                  | Token        |
+| ---------------------------------------- | -------------------------------------- | ------------ |
+| You dealt it                             | Lime, as everything else that is yours | `--primary`  |
+| A teammate dealt it, or nobody knows who | Blue                                   | `--friendly` |
+| A teammate took it                       | Amber                                  | `--amber`    |
+| You took it                              | Red                                    | `--harm`     |
 
 These four were tested for color blindness and against each other. `--ember` was too close to red. A burst in front of a number is a hit on the crit module.
 
@@ -50,11 +50,11 @@ Groups on the home page appear one after the other, once, in under half a second
 
 Each state has its own sign, so that two at once never draw two boxes around each other (owner feedback on version 17).
 
-| State | Sign |
-| --- | --- |
-| Under the pointer | A lighter background, never a border |
-| Chosen | Lime text and a lime border |
-| Keyboard focus | A white ring in the place of the border |
+| State             | Sign                                    |
+| ----------------- | --------------------------------------- |
+| Under the pointer | A lighter background, never a border    |
+| Chosen            | Lime text and a lime border             |
+| Keyboard focus    | A white ring in the place of the border |
 
 A click followed by the space key leaves no ring: `useSpaceKey` lets go of a button that was only clicked. Buttons side by side keep at least the `tight` gap, text next to a button the `control` gap. A browser test measures this on every page. Marks for the current page keep their room when they are off, so text does not shift.
 
@@ -76,13 +76,13 @@ A click followed by the space key leaves no ring: `useSpaceKey` lets go of a but
 
 ## Pages
 
-| Page | Question | Holds |
-|---|---|---|
-| Last match | How did it go, and what now? | Result, one tip to try and one to repeat, dealt against taken, an action replay of the moment |
-| Replay | What exactly happened there? | The map as large as possible, both teams, exchanges in step with the timeline |
-| Patterns | What keeps happening? | Five graphs, for any tank and map |
-| Settings | Who am I here? | The player, and signing out |
-| Recent matches | Which match was that? | A drawer, not a page. Map picture, tank, result, date and the main tip |
+| Page           | Question                     | Holds                                                                                         |
+| -------------- | ---------------------------- | --------------------------------------------------------------------------------------------- |
+| Last match     | How did it go, and what now? | Result, one tip to try and one to repeat, dealt against taken, an action replay of the moment |
+| Replay         | What exactly happened there? | The map as large as possible, both teams, exchanges in step with the timeline                 |
+| Patterns       | What keeps happening?        | Five graphs, for any tank and map                                                             |
+| Settings       | Who am I here?               | The player, and signing out                                                                   |
+| Recent matches | Which match was that?        | A drawer, not a page. Map picture, tank, result, date and the main tip                        |
 
 ## Team lists in the replay
 
@@ -108,6 +108,10 @@ The parts must add up, because the owner read 2,206 dealt, 1,364 recorded and 11
 
 It plays the highlight behind the chosen tip. The upper left corner says so in words, "Action replay" and the name of the tip. "View full replay" is there twice, and the owner wants both: in the upper right corner of the map, next to what it opens, and at the end of the left column, where a reader arrives after the lesson. Do not remove one as a duplicate. The page must fit 1280×720 and 1024×600 without scrolling. A tip has a chevron on its right side, because it leads to its moment on that map.
 
+## From match to match
+
+Previous, latest and next match stand above the result, small and gray, because the lesson is what the page is for (owner feedback of 25 December 2026). Previous is the older one. An impossible step leaves its place empty, and the row does not fade in, so pressing the same spot again goes one match further. Next to the newest match leads to the address of the last match, which also follows new ones.
+
 ## Saved matches
 
 Opened matches are saved without asking and without a message. The way to remove them is at the end of Recent matches, where the matches themselves are, and it asks once. A match is shown before it is saved. A message appears only when saving failed or a saved match no longer fits the app. A private single-file page keeps its own copy of a match when both have it.
@@ -128,13 +132,13 @@ Tanks are seen from above. The hull turns with the hull and the gun with the gun
 
 Trade, Range, Opponents, Survival and Armor. What each one asks, its thresholds and the evidence are in [replays](replays.md#patterns). Choose the type of graph by the question:
 
-| Question | Type |
-|---|---|
-| Two amounts for each match | Bars up and down from one line |
-| Two amounts for each step of a scale | Bars to the left and right of the scale |
-| The gap between two amounts, by name | Two marks on a line, sorted by the gap |
-| Where single matches land | One mark for each match |
-| Directions around the tank | Slices around it. The area counts, not the length |
+| Question                             | Type                                              |
+| ------------------------------------ | ------------------------------------------------- |
+| Two amounts for each match           | Bars up and down from one line                    |
+| Two amounts for each step of a scale | Bars to the left and right of the scale           |
+| The gap between two amounts, by name | Two marks on a line, sorted by the gap            |
+| Where single matches land            | One mark for each match                           |
+| Directions around the tank           | Slices around it. The area counts, not the length |
 
 The page was called Progress until 24 December 2026. The owner chose Patterns, because the page shows what keeps happening and does not compare early matches with late ones.
 

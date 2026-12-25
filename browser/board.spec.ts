@@ -414,6 +414,39 @@ async function load(page: Page, matches: object[]) {
   });
   await expect(page.getByText("Demo")).toHaveCount(0);
 }
+test("matches can be walked through one by one", async ({ page }) => {
+  await load(page, [
+    dated(1, "2026-01-03T10:00:00", "Newport"),
+    dated(2, "2026-01-01T10:00:00", "Oldham"),
+    dated(3, "2026-01-02T10:00:00", "Midway"),
+  ]);
+  const title = page.getByRole("heading", { level: 2 });
+  const steps = page.getByRole("navigation", { name: "Other matches" });
+  const step = (name: string) => steps.getByRole("link", { name });
+  await expect(title).toHaveText("Ranger on Newport");
+  // The last match has nothing after it.
+  await expect(steps.getByRole("link")).toHaveCount(1);
+  const place = await step("Previous match").boundingBox();
+  await step("Previous match").click();
+  await expect(title).toHaveText("Ranger on Midway");
+  await expect(steps.getByRole("link")).toHaveCount(3);
+  // A second press on the same spot goes one further.
+  expect(await step("Previous match").boundingBox()).toEqual(place);
+  await step("Previous match").click();
+  await expect(title).toHaveText("Ranger on Oldham");
+  await expect(step("Previous match")).toHaveCount(0);
+  await step("Next match").click();
+  await expect(title).toHaveText("Ranger on Midway");
+  await step("Next match").click();
+  await expect(title).toHaveText("Ranger on Newport");
+  // This address follows a new match, as the menu's does.
+  expect(new URL(page.url()).hash).toBe("#/");
+  await page.goBack();
+  await page.goBack();
+  await expect(title).toHaveText("Ranger on Oldham");
+  await step("Latest match").click();
+  await expect(title).toHaveText("Ranger on Newport");
+});
 test("the main page leads with the newest match", async ({ page }) => {
   await load(page, [
     dated(1, "2026-01-03T10:00:00", "Newport"),

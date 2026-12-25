@@ -614,6 +614,14 @@ test("a squad comes from the party, then the clan", () => {
   assert.equal(suggestSquad(s, rows(nobody), "1")?.source, "clan");
   assert.equal(suggestSquad(s, rows(), "2"), undefined);
 });
+test("a name loses the characters that nobody can see", () => {
+  const name = (text: string) =>
+    displayRoster(state(), [row(text, 0)], 43444).p1.name;
+  assert.equal(name("Bea"), "Bea");
+  assert.equal(name("B\u202ee\u0007a "), "Bea");
+  assert.equal(name("\u0007"), "?");
+  assert.equal(name("ä".repeat(200)).length, 128);
+});
 test("a tank name needs the known build and agreeing sources", () => {
   const s = state();
   const kind = "BP_TyrPlayerState_C";

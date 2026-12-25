@@ -144,6 +144,14 @@ const byClass = new Map(
 );
 const byTag = new Map(TANKS.map(([, tag, name]) => [tag, name]));
 
+/** A name without characters that hide or turn text around. A game name can
+ * hold them, and the report check refuses them. */
+const visible = (name: string) =>
+  name
+    .replace(/[\p{Cc}\p{Bidi_Control}]/gu, "")
+    .trim()
+    .slice(0, 128) || "?";
+
 /** Names and tanks for display. Never holds account or party ids. */
 export function displayRoster(
   state: State,
@@ -176,7 +184,7 @@ export function displayRoster(
       throw new Error("Ambiguous display name");
     const found = tanks.get(name);
     const tank = build === BUILD && found?.size === 1 ? [...found][0] : null;
-    result["p" + (i + 1)] = { name, tank };
+    result["p" + (i + 1)] = { name: visible(name), tank };
   }
   return result;
 }

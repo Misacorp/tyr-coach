@@ -19,13 +19,13 @@ Inspect staged changes before committing. Hooks are local and bypassable. Secret
 
 ## Matches saved in the browser
 
-The app keeps the matches a player opens in IndexedDB, in that browser only (`src/saved.ts`). They hold player names, times and movements, and no keys or logins. Nothing is sent anywhere. Anybody with access to the browser profile can read them, so treat them as private but not as secret. Everything read back passes the same checks as an opened file, because any script on the same address could have changed it. **Forget all matches** under Recent matches removes them all. Pages opened as a file from disk may share their storage with each other, depending on the browser.
+The app keeps the matches a player opens in IndexedDB, in that browser only (`src/saved.ts`). They hold player names, times and movements, and no keys or logins. Nothing is sent anywhere. Anybody with access to the browser profile can read them, so treat them as private but not as secret. Everything read back passes the same checks as an opened file, because any script on the same address could have changed it. **Forget all matches** under Recent matches removes them all. Matches from the hosted part are not saved this way. The browser's cache holds them until **Sign out**. Pages opened as a file from disk may share their storage with each other, depending on the browser.
 
 ## Uploaded replays
 
 The receiver listens on this computer only, unless started with `--network`. It checks the key, size, content hash and header of each upload, chooses the file name itself and saves files for the owner only. The key is in `.uploader-key` in the recordings folder. Delete that file and restart the receiver to make a new one. Each file is read in a thread with limits on work, memory and time. Do not give the key to others yet, for the reasons in the uploader notes. See [docs/uploader.md](docs/uploader.md).
 
-A hosted part runs on Cloudflare and AWS since 25 December 2026, for the owner only. Its secrets are in `.owner-key`, `.reader-key` and `.hosted.json` in the recordings folder, readable by the owner only. The last one also holds the names of players in the game. None belongs in the checkout. Rights, limits and one known hole are in [docs/hosting.md](docs/hosting.md).
+A hosted part runs on Cloudflare and AWS since 25 December 2026, for the owner only. Its secrets are in `.owner-key`, `.reader-key` and `.hosted.json` in the recordings folder, readable by the owner only. The last one also holds the names of players in the game. None belongs in the checkout. Since the app itself is hosted, `.hosted.json` also holds the secret of our app at Discord, the secret that signs sessions and the numbers of linked Discord accounts. Rights, limits and one known hole are in [docs/hosting.md](docs/hosting.md).
 
 ## GitHub setup before production
 

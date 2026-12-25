@@ -289,7 +289,7 @@ export const msg = {
     "This browser could not save the match. It is gone when you leave the page.",
   unforgotten: "The saved matches could not be removed. Try again.",
   forget: "Forget all matches",
-  keptHere: "Matches are saved only in this browser.",
+  keptHere: "Matches you open are saved only in this browser.",
   forgetSure: (n: number) =>
     "Remove " +
     (n === 1 ? "1 match" : n + " matches") +
@@ -303,6 +303,14 @@ export const msg = {
     " of " +
     of +
     " files. Only finished Tyr replays and saved reports work.",
+  signIn: "Sign in with Discord",
+  signInFailed: "Discord did not confirm who you are. Try again.",
+  stranger:
+    "This Discord account has no matches here yet. Send its number to the person who invited you:",
+  otherAccount: "Use another account",
+  signOut: "Sign out",
+  signedOut: "You are signed out. Load the page again to sign in.",
+  unreachable: "New matches cannot be loaded right now. Trying again.",
   victory: "Victory",
   defeat: "Defeat",
   win: "Win",

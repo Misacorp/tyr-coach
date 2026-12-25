@@ -3,6 +3,7 @@ import {
   FolderOpen,
   House,
   List,
+  LogOut,
   type LucideIcon,
   Menu as Lines,
 } from "lucide-react";
@@ -23,6 +24,8 @@ type Props = {
   here?: "home" | "patterns";
   matches: () => void;
   open: (files: File[]) => void;
+  // Only for somebody who is signed in.
+  leave?: () => void;
 };
 /** Use when moving between the parts of the app, on every page. */
 export function Menu(props: Props) {
@@ -80,6 +83,11 @@ export function Menu(props: Props) {
           {inside(ChartNoAxesCombined, msg.patterns)}
         </Link>
         <Import label={msg.open} wide={wide} open={props.open} />
+        {props.leave && (
+          <Button variant="nav" {...shown(msg.signOut)} action={props.leave}>
+            {inside(LogOut, msg.signOut)}
+          </Button>
+        )}
       </div>
     </nav>
   );

@@ -3,8 +3,12 @@
 import { sha256 } from "../shared/replay.ts";
 import { limits, reasons } from "../shared/limits.ts";
 import { type Keys, presign } from "../shared/sign.ts";
+import { viewer } from "./viewer.ts";
 
 // Only what is used here of the runtime's own types.
+type Pace = {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
+};
 type Statement = {
   bind(...values: (string | number)[]): Statement;
   first<T>(): Promise<T | null>;
@@ -17,7 +21,9 @@ export type Env = {
     put(key: string, value: ArrayBuffer): Promise<void>;
     delete(key: string): Promise<void>;
   };
-  PACE: { limit(options: { key: string }): Promise<{ success: boolean }> };
+  PACE: Pace;
+  // Reading is many small requests at once.
+  BROWSE: Pace;
   // Name to person, as JSON. See people.ts.
   PEOPLE: string;
   // The bucket, such as https://name.s3.region.amazonaws.com
@@ -26,9 +32,15 @@ export type Env = {
   // Of a user who can add files to that bucket and nothing else.
   STORAGE_KEY: string;
   STORAGE_SECRET: string;
+  // Of the app at Discord that people sign in with.
+  DISCORD_ID: string;
+  DISCORD_SECRET: string;
+  // Signs what a browser keeps after that.
+  SESSION: string;
 };
-/** The SHA-256 of a key, and the name in the game of who has it. */
-export type Person = { key: string; player?: string };
+/** The SHA-256 of a key, and who has it: the name in the game and the number
+ * of the Discord account that may read the reports. */
+export type Person = { key: string; player?: string; discord?: string };
 
 /** Reads every report. Sends no replays. */
 export const owner = "owner";
@@ -218,11 +230,13 @@ async function manage(request: Request, env: Env, url: URL) {
 }
 const place = /^\/reports\/([a-z0-9-]{1,32})\/([0-9a-f]{64})$/;
 
-export async function hosted(request: Request, env: Env) {
+export async function hosted(request: Request, env: Env, send = fetch) {
   const url = new URL(request.url);
   // Cloudflare answers here too. A key must never travel in the open.
   if (url.protocol !== "https:" && url.hostname !== "localhost")
     return reply(403);
+  const page = await viewer(request, env, send);
+  if (page) return page;
   const person = await personOf(request, env.PEOPLE);
   if (!person) return reply(401);
   if (person.name === owner) return manage(request, env, url);

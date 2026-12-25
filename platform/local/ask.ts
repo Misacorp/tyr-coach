@@ -25,19 +25,23 @@ export function recordings(folder: string | undefined, usage: string) {
   return path;
 }
 
-/** Ask for the in-game name without showing it. */
-export async function askName(whose = "Your") {
+/** Ask for something without showing it. */
+export async function ask(what: string) {
   const silent = new Writable({ write: (_, __, done) => done() });
   const input = createInterface({
     input: process.stdin,
     output: silent,
     terminal: process.stdin.isTTY,
   });
-  process.stdout.write(whose + " in-game name (typing stays hidden): ");
+  process.stdout.write(what + " (typing stays hidden): ");
   const closed = new Promise<string>((r) => input.once("close", () => r("")));
   input.once("SIGINT", () => input.close());
-  const name = await Promise.race([input.question(""), closed]);
+  const text = await Promise.race([input.question(""), closed]);
   input.close();
   console.log();
-  return plain(name) || stop("A confirmed display name is required");
+  return text;
 }
+
+export const askName = async (whose = "Your") =>
+  plain(await ask(whose + " in-game name")) ||
+  stop("A confirmed display name is required");

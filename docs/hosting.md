@@ -8,14 +8,16 @@ Gaming PC --1. may I send this?--> Worker --2. address for one file
     3. the file                       | 5. the report
     v                                 |
 Private S3 bucket --4. event--> Lambda, then the file is deleted
+
+Browser --6. sign in with Discord, then my reports--> Worker
 ```
 
 | Folder in `platform` | Holds |
 | --- | --- |
-| `cloudflare` | `hosted.ts` is the Worker: it knows people, gives out addresses and keeps reports. `worker.ts` is where Cloudflare starts, because its runtime refuses a file that exports plain values. `schema.sql` is the bookkeeping in D1 |
+| `cloudflare` | `hosted.ts` is the Worker: it knows people, gives out addresses and keeps reports. `worker.ts` is where Cloudflare starts, because its runtime refuses a file that exports plain values. `viewer.ts` is everything a browser may do, `session.ts` signs who it is. `schema.sql` is the bookkeeping in D1 |
 | `aws` | `stack.ts` lists everything at AWS, in CDK. `reader` is the code of the Lambda. [`kill-switch`](../platform/aws/kill-switch/README.md) is a separate tool for any project |
 | `shared` | What several places use: the limits, the signatures for S3 and stand-ins for tests |
-| `local` | The owner's computer: `people.ts` makes and withdraws keys and turns uploads off and on. `collect.ts` brings the reports of one person here. Also the watcher and the receiver |
+| `local` | The owner's computer: `people.ts` makes and withdraws keys and turns uploads off and on. It also links a Discord account to a player. `collect.ts` brings the reports of one person here. Also the watcher and the receiver |
 | `discord` | The check for a later Discord activity |
 
 ## Decisions
@@ -25,6 +27,8 @@ Private S3 bucket --4. event--> Lambda, then the file is deleted
 - **The Worker gives out the addresses**, not a second Lambda. So nothing of ours at AWS can be called by a stranger.
 - **A replay is deleted once it is read.** The owner accepts that a better decoder cannot read old matches again. One that cannot be read stays for 7 days.
 - **Reports in KV, bookkeeping in D1.** KV has twice the free room of one D1 database and takes the bytes as they are.
+- **Sign in with Discord**, by the owner's choice on 25 December 2026. A private link would work for whoever finds it. Cloudflare Access [asks for payment details](https://developers.cloudflare.com/cloudflare-one/setup/) even on its free plan and does not help inside Discord.
+- **The web page first, the Discord Activity later.** The Activity needs the same app at Discord, the same sign-in and the same reports, and more on top.
 - **AWS in TypeScript with CDK**, by the owner's wish. It is used on this computer only. The code for the Lambda has no packages.
 
 ## Before an address is given out
@@ -46,6 +50,21 @@ At 1,000 matches a day the room for reports is full after four days. Uploads the
 ## What an address allows
 
 One file, under a name the server chose, for 2 minutes. S3 checks the time when the upload ends, so 9 MB need about 0.6 Mbit/s. The exact size, the SHA-256 and `If-None-Match: *` are part of the signature, so another file is refused, and so is the same file while it is there. Once the Lambda deleted it, the same content fits again until the time is up. The Worker then says it is not wanted, and it is deleted again. The rules of the bucket demand the last one again, refuse signatures older than 4 minutes and allow no public access. The Worker's own AWS key can add files and do nothing else.
+
+## In the browser
+
+The app is the content of `dist`. Cloudflare serves these files [without the Worker and without a limit](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/). Everybody may load them, because they hold only the code, the made-up demo and Stoke's pictures with their license. `public/_headers` forbids everything the page does not need, such as other servers and frames.
+
+1. `/sign-in` sends the browser to [Discord](https://docs.discord.com/developers/topics/oauth2) and asks for `identify` only: no email and no servers. A cookie holds a random `state` and the PKCE secret, for ten minutes.
+2. `/signed-in` accepts only the browser that began. It asks Discord for the account number and forgets the token.
+3. The browser keeps the number, a date in 30 days and our signature, in a cookie that scripts cannot read. Nothing is stored on the server. **Sign out** deletes it, and the reports in the browser's cache.
+4. `/mine` lists the newest 100 reports of the player linked to that number, and `/mine/<sha256>` is one of them. The link is looked up each time. The app asks again every minute while it is in view.
+
+An account that nobody linked sees only its own number, to send to the owner. A browser never gets the rights of a key, and a key never those of a browser. Limits: 60 sign-ins a minute for one internet address and 300 reports a minute for one person.
+
+The number of a match in an address is the minute it began, counted from 2020, so it is the same on every device.
+
+A replay that could not be read is missing without a word in the app. Only `collect` says so.
 
 ## In the Lambda
 
@@ -94,6 +113,8 @@ Somebody can also use up the 100,000 free requests of a day. Then uploads stop u
 
 Only with the owner's word. `$FOLDER` is a private folder outside this checkout. The address of the Worker is `https://tyr-coach.<subdomain>.workers.dev`.
 
+Build the app with `npm run build` before each deployment of the Worker, because that sends `dist` too.
+
 1. `npm run people -- "$FOLDER" add owner`, then the same with `reader`. For now `storage https://not-yet.invalid eu-north-1` with a made-up key, because the Worker comes first and does not start without these secrets.
 2. `npx wrangler@4.177.0 login`, by the owner. Then `npx wrangler@4.177.0 deploy --config platform/cloudflare/wrangler.jsonc --secrets-file "$FOLDER/.hosted.json"`. It makes the database and the KV space by itself, and shows the address. For some minutes a new address answers 404 now and then.
 3. `npx wrangler@4.177.0 d1 execute tyr-coach --remote --file platform/cloudflare/schema.sql --config platform/cloudflare/wrangler.jsonc`
@@ -105,6 +126,14 @@ Only with the owner's word. `$FOLDER` is a private folder outside this checkout.
 9. Connect the uploader, version 0.2 or later. Then `npm run collect -- "$FOLDER" <address> <name>`.
 
 Use `collect` or `watch` in one folder, not both at once.
+
+For the app in the browser:
+
+1. The owner makes an application in the [Discord Developer Portal](https://discord.com/developers/applications) and adds `<address of the Worker>/signed-in` under OAuth2, Redirects.
+2. `npm run people -- "$FOLDER" discord <application id>` asks for the client secret and keeps typing hidden. Then deploy the Worker.
+3. The player signs in and sees a number. `npm run people -- "$FOLDER" link <name> <number>`, then deploy the Worker again.
+
+A new client secret from Discord needs step 2 again. To sign everybody out, delete `SESSION` from `.hosted.json` first.
 
 ### Proven on the real accounts
 
@@ -123,6 +152,7 @@ Use `collect` or `watch` in one folder, not both at once.
 ## When something is wrong
 
 - **Stop everything:** `npm run people -- "$FOLDER" stop <address>`. If that is not enough, set off [the switch](../platform/aws/kill-switch/README.md#try-it) by hand.
+- **A lost Discord account:** remove its number from `.hosted.json`, or the whole person as below, then deploy the Worker.
 - **A lost key:** `npm run people -- "$FOLDER" remove <name>`, then step 2.
 - **A game update breaks the decoder.** Replays that could not be read stay in the bucket for 7 days. Copy them to a private folder, repair the decoder and repeat step 5. Then start the Lambda by hand with `{"Records":[{"awsRegion":"eu-north-1","s3":{"bucket":{"name":"<bucket>"},"object":{"key":"<name of the file>"}}}]}`.
 - **The Worker was away for longer than two tries.** The file stays, but nobody reads it. The uploader sends it again after its next start, if the game still has it.
@@ -130,7 +160,8 @@ Use `collect` or `watch` in one folder, not both at once.
 ## Before other people get a key
 
 - [Consent and terms](uploader.md#before-other-people-upload). A replay holds names and account numbers of everybody in the match.
-- A way to see one's own reports. Today only the owner can collect them.
+- A way to delete one's own reports. Today only the owner can.
+- The [question about the pictures from above](../public/stoke/README.md) to Stoke Games.
 - The list of people is one secret of at most 5 KB, which is room for about 40.
 
 ## Other places considered

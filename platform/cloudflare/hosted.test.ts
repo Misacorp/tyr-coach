@@ -44,6 +44,7 @@ async function setup() {
       delete: async (key) => void reports.delete(key),
     },
     PACE: { limit: async () => ({ success: true }) },
+    BROWSE: { limit: async () => ({ success: true }) },
     PEOPLE: JSON.stringify({
       owner: { key: await digest("owner-key") },
       reader: { key: await digest("reader-key") },
@@ -54,6 +55,9 @@ async function setup() {
     STORAGE_REGION: signer.region,
     STORAGE_KEY: signer.id,
     STORAGE_SECRET: signer.secret,
+    DISCORD_ID: "1".repeat(18),
+    DISCORD_SECRET: "app-secret",
+    SESSION: "f".repeat(64),
   };
   /** What a program on the internet reaches. */
   const send = (async (url: string, init: RequestInit = {}) => {

@@ -44,7 +44,7 @@ Use when an app holds matches that arrive as replays or saved reports.
 
 ```ts
 import { useIntake } from "./src/hooks/useIntake"
-type Signature = (saved: Saved, arrived: (m: Report | undefined, last: boolean) => void) => ReturnType<typeof useIntake>
+type Signature = (saved: Saved, online: Report[], arrived: (m: Report | undefined, last: boolean) => void) => ReturnType<typeof useIntake>
 ```
 
 ## useMenu
@@ -54,6 +54,15 @@ Use when the menu should stay as its user left it.
 ```ts
 import { useMenu } from "./src/hooks/useMenu"
 type Signature = (over: boolean) => ReturnType<typeof useMenu>
+```
+
+## useOnline
+
+Use when matches that the server read should appear by themselves.
+
+```ts
+import { useOnline } from "./src/hooks/useOnline"
+type Signature = (online?: Online) => ReturnType<typeof useOnline>
 ```
 
 ## useRoute

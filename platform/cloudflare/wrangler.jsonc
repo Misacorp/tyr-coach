@@ -9,12 +9,22 @@
   "observability": { "enabled": false },
   "d1_databases": [{ "binding": "DB", "database_name": "tyr-coach" }],
   "kv_namespaces": [{ "binding": "REPORTS" }],
-  // Per person. A first start asks for ten replays.
+  // The app itself, from `npm run build`. Cloudflare serves these files without
+  // starting the Worker, so they are free. There is nothing private in them.
+  "assets": { "directory": "../../dist" },
   "ratelimits": [
+    // Uploads per person. A first start asks for ten replays. Also sign-ins per
+    // address on the internet.
     {
       "name": "PACE",
       "namespace_id": "1001",
       "simple": { "limit": 60, "period": 60 },
+    },
+    // Reports per person. A new browser asks for up to a hundred.
+    {
+      "name": "BROWSE",
+      "namespace_id": "1002",
+      "simple": { "limit": 300, "period": 60 },
     },
   ],
   // A deployment without one of these fails.
@@ -25,6 +35,9 @@
       "STORAGE_REGION",
       "STORAGE_KEY",
       "STORAGE_SECRET",
+      "DISCORD_ID",
+      "DISCORD_SECRET",
+      "SESSION",
     ],
   },
 }

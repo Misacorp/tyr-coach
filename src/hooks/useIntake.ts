@@ -1,8 +1,9 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { example } from "../example";
 import { newest } from "../history";
 import { include, includeAll, playerOf, rejoin } from "../intake";
 import { msg } from "../messages";
+import { minuteOf } from "../online";
 import { readReplay } from "../readReplay";
 import { parseReports, reportByteLimit, type Report } from "../report";
 import { forget, savable, save } from "../saved";
@@ -22,11 +23,15 @@ const orExample = (list: Report[]) => (list.length ? newest(list) : [example]);
 /** Use when an app holds matches that arrive as replays or saved reports. */
 export function useIntake(
   saved: Saved,
+  // From the server. More may come at any time.
+  online: Report[],
   arrived: (m: Report | undefined, last: boolean) => void,
 ) {
   const [{ own, ...first }] = useState(carried);
-  const [reports, update] = useState(() =>
-    orExample(rejoin(own, saved.reports)),
+  const [opened, update] = useState(() => rejoin(own, saved.reports));
+  const reports = useMemo(
+    () => orExample(rejoin(includeAll([], online), opened)),
+    [online, opened],
   );
   // How many of them this browser keeps.
   const [kept, keep] = useState(
@@ -74,7 +79,12 @@ export function useIntake(
           ask(found.names);
           break;
         }
-        const next = include(list, found.match);
+        const { played } = found.match;
+        const next = include(
+          list,
+          found.match,
+          online.length && played ? minuteOf(played) : undefined,
+        );
         list = next.reports;
         last = next.added;
         fresh.push(last);
@@ -115,7 +125,7 @@ export function useIntake(
     player.current = undefined;
     keep(new Set());
     fail("");
-    update(orExample(own));
+    update(own);
     arrived(undefined, true);
   }
   return {

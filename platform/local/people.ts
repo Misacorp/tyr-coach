@@ -2,7 +2,7 @@
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { askName, recordings, stop } from "./ask.ts";
+import { ask, askName, recordings, stop } from "./ask.ts";
 import { owner, type Person, reader } from "../cloudflare/hosted.ts";
 import { save } from "./library.ts";
 import { sha256 } from "../shared/replay.ts";
@@ -14,6 +14,8 @@ const usage = `Usage: npm run people -- <folder> add owner
        npm run people -- <folder> remove <name>
        npm run people -- <folder> list
        npm run people -- <folder> storage <address> <region> < key.json
+       npm run people -- <folder> discord <application id>
+       npm run people -- <folder> link <name> <number of a Discord account>
        npm run people -- <folder> stop <https://server>    no more uploads
        npm run people -- <folder> start <https://server>`;
 const [place, action, name, address] = process.argv.slice(2);
@@ -44,6 +46,16 @@ else if (action === "storage") {
     STORAGE_SECRET: made.SecretAccessKey,
   });
   console.log("Saved. Deploy again to use it.");
+} else if (action === "discord") {
+  if (!/^\d{17,20}$/.test(name ?? "")) stop(usage);
+  write({
+    DISCORD_ID: name,
+    DISCORD_SECRET:
+      (await ask("Client secret")).trim() || stop("A secret is required"),
+    // A new one would sign everybody out.
+    SESSION: secrets.SESSION ?? randomBytes(32).toString("hex"),
+  });
+  console.log("Saved. Deploy again to use it.");
 } else if (action === "stop" || action === "start") {
   const server = serverAddress(name ?? "") ?? stop(usage);
   const key = readFileSync(join(folder, ".owner-key"), "utf8").trim();
@@ -61,6 +73,14 @@ else if (action === "remove") {
   delete people[name];
   write();
   console.log("Removed. Deploy again, or the key keeps working.");
+} else if (action === "link") {
+  if (!people[name]?.player) stop("No player has that name here");
+  if (!/^\d{17,20}$/.test(address ?? "")) stop(usage);
+  if (Object.values(people).some((other) => other.discord === address))
+    stop("That account belongs to somebody already");
+  people[name].discord = address;
+  write();
+  console.log("Linked. Deploy again to use it.");
 } else if (action === "add") {
   if (Object.hasOwn(people, name)) stop("That name has a key already");
   const tool = name === owner || name === reader;

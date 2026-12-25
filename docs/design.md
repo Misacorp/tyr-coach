@@ -101,6 +101,12 @@ It plays the highlight behind the chosen tip. The upper left corner says so in w
 
 Opened matches are saved without asking and without a message. The way to remove them is at the end of Recent matches, where the matches themselves are, and it asks once. A match is shown before it is saved. A message appears only when saving failed or a saved match no longer fits the app. A private single-file page keeps its own copy of a match when both have it.
 
+## Hosted matches
+
+Without a sign-in there is one page: logo, name and one button, over the contour lines. No demo and no explanation, because only invited people come here. An account that is not linked sees its number and what to do with it.
+
+New matches appear by themselves, and the page of the last match changes to the new one. That is what a player wants after a match. An older match or a replay on screen stays. Trouble with the connection is one line at the top, and goes away by itself. **Sign out** is the last entry of the menu, and only there when somebody is signed in.
+
 ## Tanks on the map
 
 Tanks are seen from above. The hull turns with the hull and the gun with the gun, so "Turned toward the fire" can be seen without another indicator. Do not add arrows or cones for direction. Tanks are drawn far larger than the map's scale but keep their sizes to each other. The outline carries the side (lime, blue, salmon) and its bright part the health, from left to right on the screen. A report from before version 16 has no directions and shows the pictures from the side.

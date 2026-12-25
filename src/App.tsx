@@ -6,21 +6,28 @@ import { Home } from "./Home";
 import { useFileDrop } from "./hooks/useFileDrop";
 import { useIntake, type Saved } from "./hooks/useIntake";
 import { useMenu } from "./hooks/useMenu";
+import { useOnline, type Online } from "./hooks/useOnline";
 import { useRoute } from "./hooks/useRoute";
 import { MatchDrawer } from "./MatchDrawer";
 import { Menu } from "./Menu";
 import { driven, newest } from "./history";
 import { Patterns } from "./Patterns";
 import { Scenery } from "./Scenery";
+import { signOut } from "./signOut";
 import { Button } from "./ui/Button";
 import { Drawer } from "./ui/Drawer";
 import s from "./board.module.css";
-type Props = { saved: Saved };
-export function App({ saved }: Props) {
+type Props = {
+  saved: Saved;
+  // The server with the player's own matches, if there is one.
+  online?: Online;
+};
+export function App({ saved, online }: Props) {
   // The match page gives feedback on one match. The replay plays it.
   const { route, step, kept, go, keep } = useRoute();
   const [listing, list] = useState(false);
-  const intake = useIntake(saved, (m, last) =>
+  const { matches, trouble } = useOnline(online);
+  const intake = useIntake(saved, matches, (m, last) =>
     go({ page: "match", match: last ? undefined : m?.number }),
   );
   const { reports, reading, error, asking, open, answer } = intake;
@@ -73,15 +80,16 @@ export function App({ saved }: Props) {
             list(true);
           }}
           open={open}
+          leave={online && signOut}
         />
       </div>
       <main className={s.page}>
         <h1 ref={top} tabIndex={-1} className={s.name}>
           {title}
         </h1>
-        {error && (
+        {(error || trouble) && (
           <p role="alert" className={s.alert}>
-            {error}
+            {error || trouble}
           </p>
         )}
         {wanted !== undefined && !found && (

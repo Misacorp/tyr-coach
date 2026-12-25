@@ -15,8 +15,12 @@ CREATE TABLE IF NOT EXISTS replays (
 );
 CREATE INDEX IF NOT EXISTS replays_by_size ON replays (person, size);
 CREATE INDEX IF NOT EXISTS replays_by_time ON replays (at);
+-- Few, so that each look can ask for them.
+CREATE INDEX IF NOT EXISTS replays_unread ON replays (person, at)
+  WHERE state NOT IN ('asked', 'read');
 
--- Addresses given out per day. '*' is everybody together.
+-- Addresses given out per day. '*' is everybody together. Also what one Discord
+-- account wrote, as 'insights <account>', and 'insights' for everybody.
 CREATE TABLE IF NOT EXISTS days (
   who TEXT NOT NULL,
   day TEXT NOT NULL,
@@ -83,3 +87,25 @@ CREATE TABLE IF NOT EXISTS links (
   discord TEXT PRIMARY KEY,
   player INTEGER NOT NULL
 ) WITHOUT ROWID;
+
+-- What players write about their matches. See src/insight.ts.
+CREATE TABLE IF NOT EXISTS insights (
+  discord TEXT NOT NULL,
+  game TEXT NOT NULL,
+  -- tank, map, match, or the kind of a tip.
+  about TEXT NOT NULL,
+  player INTEGER NOT NULL,
+  played TEXT NOT NULL,
+  tank TEXT,
+  map TEXT NOT NULL,
+  -- The version of the tips that the player saw.
+  rules INTEGER NOT NULL,
+  text TEXT NOT NULL,
+  -- 1 when a tip is right, 0 when it is wrong.
+  fits INTEGER,
+  -- Seconds into the replay.
+  t INTEGER,
+  at INTEGER NOT NULL,
+  PRIMARY KEY (discord, game, about)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS insights_by_time ON insights (at);

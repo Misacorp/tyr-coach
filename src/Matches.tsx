@@ -3,13 +3,15 @@ import { Forget } from "./Forget";
 import type { Matches as Source } from "./hooks/useMatches";
 import { useNearEnd } from "./hooks/useNearEnd";
 import { MatchRow } from "./MatchRow";
-import { day, msg } from "./messages";
+import { day, msg, stamp } from "./messages";
 import { pageSize } from "./online";
 import { QuickLook } from "./QuickLook";
 import h from "./home.module.css";
 import s from "./matches.module.css";
 type Props = {
   matches: Source;
+  // When own replays arrived that nobody could read.
+  unread: number[];
   // The match that was on screen before.
   last?: number;
   // How many matches this browser keeps, and the way to remove them.
@@ -17,7 +19,7 @@ type Props = {
   clear: () => void;
 };
 /** Use when a player looks for one of their matches. */
-export function Matches({ matches, last, kept, clear }: Props) {
+export function Matches({ matches, unread, last, kept, clear }: Props) {
   const { list, more, older } = matches;
   const from = list.findIndex((b) => b.number === last);
   const [size, resize] = useState(Math.max(0, from) + pageSize);
@@ -45,6 +47,11 @@ export function Matches({ matches, last, kept, clear }: Props) {
     <section className={s.page} aria-label={msg.recent}>
       <div className={h.group}>
         <h2 className={s.title}>{msg.recent}</h2>
+        {unread.length > 0 && (
+          <p className={s.unread}>
+            {msg.missedAll(unread.map((at) => stamp(new Date(at))))}
+          </p>
+        )}
         <ul ref={place} className={s.list}>
           {list.slice(0, size).map((b, i) => {
             const date = day(b);

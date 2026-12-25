@@ -1,16 +1,19 @@
 import { defineConfig } from "@playwright/test";
+// Two checkouts can test at the same time with a PORT each.
+const port = process.env.PORT ?? "5189";
 export default defineConfig({
   testDir: "./browser",
   use: {
-    baseURL: "http://127.0.0.1:5189",
+    baseURL: "http://127.0.0.1:" + port,
     channel: process.platform === "darwin" ? "chrome" : undefined,
     reducedMotion: "reduce",
     actionTimeout: 5000,
   },
   webServer: {
     command:
-      "node_modules/.bin/vite preview --host 127.0.0.1 --port 5189 --strictPort",
-    url: "http://127.0.0.1:5189",
+      "node_modules/.bin/vite preview --host 127.0.0.1 --strictPort --port " +
+      port,
+    url: "http://127.0.0.1:" + port,
     reuseExistingServer: false,
   },
   // Every test has its own page and only reads the built files.

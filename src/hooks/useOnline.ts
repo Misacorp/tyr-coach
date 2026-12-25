@@ -16,6 +16,8 @@ export function useOnline(online?: Online) {
   const [trouble, say] = useState(
     online && !online.first ? msg.unreachable : "",
   );
+  // When own replays arrived lately that nobody could read.
+  const [unread, miss] = useState(online?.first?.unread ?? []);
   useEffect(() => {
     if (!online) return;
     let timer = 0,
@@ -32,6 +34,7 @@ export function useOnline(online?: Online) {
         if (answer.is === "in") {
           say("");
           call(answer.name);
+          miss(answer.unread);
           if (answer.fresh) update(online!.pool.matches());
         } else {
           over = true;
@@ -65,5 +68,14 @@ export function useOnline(online?: Online) {
     },
     [pool],
   );
-  return { name, matches, trouble, older, more: pool?.more() ?? false };
+  return {
+    name,
+    matches,
+    trouble,
+    older,
+    more: pool?.more() ?? false,
+    unread,
+    // The newest replay is one of them, so somebody may be waiting for it.
+    missed: unread[0] > (pool?.latest() ?? 0) ? unread[0] : undefined,
+  };
 }

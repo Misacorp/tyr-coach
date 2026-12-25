@@ -1,5 +1,6 @@
 import { briefOf, joinBriefs, readBrief, type Brief } from "./brief.ts";
 import { newest } from "./history.ts";
+import { type Insight, isEmpty, type Words } from "./insight.ts";
 import { join, type Part } from "./merge.ts";
 import { parseReports, reportByteLimit, type Report } from "./report.ts";
 
@@ -24,7 +25,8 @@ export type Answer =
   // Signed in, but has not said yet which player this is.
   | { is: "new" }
   // The matches known so far, and whether this look changed anything.
-  | { is: "in"; name: string; fresh: boolean };
+  // Also when own replays arrived lately that nobody could read, newest first.
+  | { is: "in"; name: string; fresh: boolean; unread: number[] };
 
 /** The minute a match began. The same on every device, so addresses of
  * matches keep working. No player begins two matches in a minute. */
@@ -113,17 +115,18 @@ export function online(send: typeof fetch = fetch) {
     if (answer.status === 403 && json) return { is: "new" };
     if (answer.status === 404 || (answer.ok && !json)) return { is: "alone" };
     if (!answer.ok) throw Error("Server " + answer.status);
-    const { name, now, matches } = (await answer.json()) as {
+    const { name, now, matches, unread } = (await answer.json()) as {
       name: string;
       now: number;
       matches: Row[];
+      unread?: number[];
     };
     if (!last) {
       down = oldest(matches);
       ended = gamesIn(matches) < pageSize;
     }
     last = now;
-    return { is: "in", name, fresh: learn(matches) };
+    return { is: "in", name, fresh: learn(matches), unread: unread ?? [] };
   }
   /** Another page of older matches, or as many as it takes. */
   async function older(want: "page" | "all" | number = "page") {
@@ -194,7 +197,7 @@ export function online(send: typeof fetch = fetch) {
   }
   /** The match out of all its recordings, or nothing if it is gone. */
   function report(number: number): Promise<Report | undefined> {
-    const game = [...joined].find(([, b]) => b.number === number)?.[0];
+    const game = gameOf(number);
     if (!game) return Promise.resolve(undefined);
     const parts = games.get(game)!.size;
     const old = whole.get(game);
@@ -205,9 +208,61 @@ export function online(send: typeof fetch = fetch) {
     for (const key of [...whole.keys()].slice(0, -few)) whole.delete(key);
     return m;
   }
+  const gameOf = (number: number) =>
+    [...joined].find(([, b]) => b.number === number)?.[0];
+
+  let told: Promise<Insight[]> | undefined;
+  /** Everything this account wrote, newest first. Asked for once. */
+  function insights() {
+    told ??= send("/insights", { cache: "no-store", signal: patience() }).then(
+      (answer) => {
+        if (!answer.ok) throw Error("Server " + answer.status);
+        return answer.json() as Promise<Insight[]>;
+      },
+    );
+    told.catch(() => (told = undefined));
+    return told;
+  }
+  /** Keeps what somebody writes about a match, instead of what was there. */
+  async function tell(
+    where: number | Insight,
+    about: string,
+    { text, fits, t }: Words,
+  ) {
+    let place: Pick<Insight, "game" | "played" | "tank" | "map">;
+    if (typeof where === "number") {
+      const game = gameOf(where);
+      const b = game && joined.get(game);
+      if (!b) throw Error("Unknown match");
+      place = { game, played: b.played!, tank: b.tank, map: b.map };
+    } else place = where;
+    const { game, played, tank, map } = place;
+    const answer = await send("/insights/about/" + about, {
+      method: "PUT",
+      body: JSON.stringify({ text, fits, t, played }),
+      signal: patience(),
+    });
+    if (!answer.ok) throw Error("Server " + answer.status);
+    const others = (await insights()).filter(
+      (x) => x.game !== game || x.about !== about,
+    );
+    const at = Date.now();
+    const mine = { game, played, about, tank, map, text, fits, t, at };
+    told = Promise.resolve(isEmpty(mine) ? others : [mine, ...others]);
+  }
+  /** When the newest known match was read. */
+  const latest = () =>
+    Math.max(
+      0,
+      ...[...games.values()].flatMap((g) => [...g.values()].map((r) => r.at)),
+    );
   return {
     look,
     older,
+    insights,
+    tell,
+    gameOf,
+    latest,
     before,
     report,
     matches: () => newest([...joined.values()]),

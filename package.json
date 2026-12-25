@@ -20,6 +20,7 @@
     "collect": "npm run -s build && node platform/local/collect.ts",
     "people": "node platform/local/people.ts",
     "refill": "node platform/local/refill.ts",
+    "insights": "node platform/local/insights.ts",
     "uploader": "node scripts/uploader.mjs",
     "aws": "node scripts/lambda.mjs && cd platform/aws && mise exec -- cdk"
   },

@@ -1,4 +1,10 @@
-import { ChevronRight, Play, ThumbsUp, TrendingUp } from "lucide-react";
+import {
+  ChevronRight,
+  MessageSquareText,
+  Play,
+  ThumbsUp,
+  TrendingUp,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import type { Finding } from "./advice";
 import { Button } from "./ui/Button";
@@ -14,11 +20,13 @@ type Props = {
   chosen?: boolean;
   // Or lead to the report, where it plays.
   href?: string;
+  // Asks whether the tip fits.
+  tell?: () => void;
   children?: ReactNode;
 };
 /** Use when telling a player one thing to repeat or to try, with its moment. */
 export function Tip(props: Props) {
-  const { finding: f, seek, choose, chosen, href, children } = props;
+  const { finding: f, seek, choose, chosen, href, tell, children } = props;
   const { title, detail } = msg.advice[f.kind](count(f.amount), count(f.of));
   const Icon = f.good ? ThumbsUp : TrendingUp;
   const t = f.t;
@@ -50,6 +58,13 @@ export function Tip(props: Props) {
             <Play size={12} />
             {clock(t)}
           </Button>
+        )}
+        {tell && (
+          <span className={s.over}>
+            <Button variant="small" label={msg.ask.tip} action={tell}>
+              <MessageSquareText size={16} />
+            </Button>
+          </span>
         )}
       </h3>
       <p>{detail}</p>

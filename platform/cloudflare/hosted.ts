@@ -4,6 +4,8 @@ import { sha256 } from "../shared/replay.ts";
 import { limits, reasons } from "../shared/limits.ts";
 import { type Keys, presign } from "../shared/sign.ts";
 import { header, unpack } from "../shared/seats.ts";
+import { count, dayOf } from "./count.ts";
+import { allInsights } from "./insights.ts";
 import { remember } from "./pool.ts";
 import { viewer } from "./viewer.ts";
 
@@ -12,7 +14,7 @@ type Pace = {
   limit(options: { key: string }): Promise<{ success: boolean }>;
 };
 type Statement = {
-  bind(...values: (string | number)[]): Statement;
+  bind(...values: (string | number | null)[]): Statement;
   first<T>(): Promise<T | null>;
   all<T>(): Promise<{ results: T[] }>;
 };
@@ -69,23 +71,6 @@ async function personOf(request: Request, people: string) {
   return found && { name: found[0], player: found[1].player };
 }
 
-/** Count one more address, or refuse. One statement, so that two requests at
- * the same moment cannot both take the last one. */
-async function count(db: Env["DB"], person: string, day: string) {
-  const { results } = await db
-    .prepare(
-      `INSERT INTO days (who, day, used)
-       SELECT value, ?2, 1 FROM json_each(json_array(?1, '*'))
-       WHERE NOT EXISTS (SELECT 1 FROM stopped) AND NOT EXISTS (
-         SELECT 1 FROM days WHERE day = ?2
-         AND used >= CASE who WHEN ?1 THEN ?3 WHEN '*' THEN ?4 END)
-       ON CONFLICT DO UPDATE SET used = used + 1
-       RETURNING who`,
-    )
-    .bind(person, day, limits.each, limits.all)
-    .all();
-  return results.length === 2;
-}
 async function room(db: Env["DB"], person: string) {
   const used = await db
     .prepare(
@@ -108,9 +93,9 @@ async function grant(env: Env, person: string, hash: string, size: number) {
   if (!Number.isSafeInteger(size) || size <= 0) return reply(400);
   if (size > limits.replay) return reply(413);
   const now = Date.now();
-  const day = new Date(now).toISOString().slice(0, 10);
   // Neither is the fault of the file, so the uploader asks again later.
-  if (!(await count(env.DB, person, day))) return reply(429);
+  if (!(await count(env.DB, [person, "*"], dayOf(now), limits)))
+    return reply(429);
   if (!(await room(env.DB, person))) return reply(507);
   const row = await env.DB.prepare(
     `INSERT INTO replays (person, hash, at) VALUES (?, ?, ?)
@@ -189,7 +174,8 @@ async function answer(
   return reply(201);
 }
 
-/** For the owner: what there is, one report, and the switch. */
+/** For the owner: what there is, one report, what players write, and the
+ * switch. */
 async function manage(request: Request, env: Env, url: URL) {
   const { method } = request;
   if (url.pathname === "/stopped") {
@@ -209,6 +195,10 @@ async function manage(request: Request, env: Env, url: URL) {
       .bind(Number(url.searchParams.get("after")) || 0)
       .all();
     return Response.json(results, { headers: fresh });
+  }
+  if (url.pathname === "/insights/all" && method === "GET") {
+    const after = Number(url.searchParams.get("after")) || 0;
+    return Response.json(await allInsights(env.DB, after), { headers: fresh });
   }
   const [, person, hash] = place.exec(url.pathname) ?? [];
   if (!person) return reply(404);

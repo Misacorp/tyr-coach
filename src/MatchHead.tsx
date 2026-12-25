@@ -2,12 +2,17 @@ import type { ReactNode } from "react";
 import type { Brief } from "./brief";
 import { bannerOf } from "./banners";
 import { endingOf } from "./ending";
-import { mapName, msg, when } from "./messages";
+import { mapName, msg, timeOf, when } from "./messages";
 import { TankIcon } from "./TankIcon";
 import s from "./match.module.css";
-type Props = { b: Brief; children?: ReactNode };
+type Props = {
+  b: Brief;
+  // Below a title with the day, the time is enough.
+  dated?: boolean;
+  children?: ReactNode;
+};
 /** Use when one match needs to be recognised in a list or a popup. */
-export function MatchHead({ b, children }: Props) {
+export function MatchHead({ b, dated, children }: Props) {
   const banner = bannerOf(b.map);
   const { word, look, guess } = endingOf(b);
   return (
@@ -32,7 +37,7 @@ export function MatchHead({ b, children }: Props) {
           {guess && word + msg.separator}
           <strong className={look && s[look]}>{guess ?? word}</strong>
           {msg.separator}
-          {when(b) ?? "#" + b.number}
+          {(dated ? timeOf(b) : when(b)) ?? "#" + b.number}
         </small>
         {children}
       </span>

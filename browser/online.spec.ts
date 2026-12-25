@@ -3,6 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { briefOf } from "../src/brief";
 import { minuteOf } from "../src/online";
+import type { Insight } from "../src/insight";
 import { example } from "../src/example";
 // The server is made up here. Its own tests are in platform/cloudflare.
 type Match = { hash: string; played: string };
@@ -228,4 +229,134 @@ test("an address of an old match works, and a removed one says so", async ({
   await page.goto("/#/match/" + minuteOf(matches[1].played) + "/replay");
   await expect(page.getByText(/could not be loaded/)).toBeVisible();
   await clean(page);
+});
+
+/** The part of the server that keeps what players write. */
+async function writing(page: Page) {
+  const said = new Map<string, Insight>();
+  await page.route(/\/insights$/, (route) =>
+    route.fulfill({ json: [...said.values()] }),
+  );
+  await page.route(/\/insights\/about\/\w+$/, (route) => {
+    const about = route.request().url().split("/").at(-1)!;
+    const words = route.request().postDataJSON();
+    if (words.text || words.fits !== null)
+      said.set(about, {
+        ...words,
+        about,
+        game: "a",
+        tank: "Maul",
+        map: example.map,
+        at: 1,
+      });
+    else said.delete(about);
+    return route.fulfill({ status: 204 });
+  });
+  return said;
+}
+test("a player answers a question and says whether a tip fits", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 600 });
+  const matches = [{ hash: "a", played: "2026-12-01T10:00:00" }];
+  await serve(page, matches);
+  const said = await writing(page);
+  await page.goto("/");
+  // The page still fits without scrolling.
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollHeight - window.innerHeight,
+    ),
+  ).toBeLessThanOrEqual(0);
+  await page
+    .getByRole("button", { name: /^(What works in|Where do you go on)/ })
+    .click();
+  const box = page.getByRole("dialog", { name: "Your insight" });
+  const text = box.getByRole("textbox");
+  const save = box.getByRole("button", { name: "Save" });
+  await expect(save).toBeDisabled();
+  await text.fill("Good at corners.");
+  await clean(page);
+  await page.screenshot({ path: "test-results/insight.png" });
+  // What was begun stays while looking at another subject.
+  await box.getByRole("button", { name: "This match" }).click();
+  await expect(text).toHaveValue("");
+  await box
+    .getByRole("group", { name: "Subject" })
+    .getByRole("button")
+    .filter({ hasNotText: "This match" })
+    .first()
+    .click();
+  // Either the tank or the map was asked about, and the other one is empty.
+  if (!(await text.inputValue()))
+    await box
+      .getByRole("group", { name: "Subject" })
+      .getByRole("button")
+      .nth(1)
+      .click();
+  await expect(text).toHaveValue("Good at corners.");
+  await save.click();
+  await expect(box.getByRole("status")).toHaveText(/Saved/);
+  expect(said.size).toBe(1);
+  // The keyboard still closes it after saving.
+  await page.keyboard.press("Escape");
+  await expect(box).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Does this tip fit" }).first().click();
+  await box.getByRole("button", { name: "Does not fit" }).click();
+  await page.route(/\/insights\/about/, (route) =>
+    route.fulfill({ status: 503 }),
+  );
+  await save.click();
+  await expect(box.getByRole("alert")).toHaveText(/Try again/);
+  await page.unroute(/\/insights\/about/);
+  await save.click();
+  await expect(box.getByRole("status")).toHaveText(/Saved/);
+  expect([...said.values()].filter((x) => x.fits === false)).toHaveLength(1);
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("link", { name: "Settings" }).click();
+  const list = page.getByRole("region", { name: "Settings" });
+  await expect(list.getByRole("listitem")).toHaveCount(2);
+  await clean(page);
+  await list
+    .getByRole("button", { name: "Remove this insight" })
+    .first()
+    .click();
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+});
+test("writing in the replay keeps the moment, and space is a letter", async ({
+  page,
+}) => {
+  await serve(page, [{ hash: "a", played: "2026-12-01T10:00:00" }]);
+  const said = await writing(page);
+  await page.goto("/#/replay?t=20");
+  await page.getByRole("button", { name: "Write about this moment" }).click();
+  const box = page.getByRole("dialog", { name: "Your insight" });
+  await box.getByRole("textbox").pressSequentially("a b");
+  await expect(box.getByRole("textbox")).toHaveValue("a b");
+  await box.getByRole("button", { name: "Save" }).click();
+  await expect(box.getByRole("status")).toHaveText(/Saved/);
+  expect([...said.values()][0].t).toBe(20);
+});
+test("a replay that nobody could read is not missing without a word", async ({
+  page,
+}) => {
+  await serve(page, [{ hash: "a", played: "2026-12-01T10:00:00" }]);
+  await page.route(/\/mine(\?|$)/, async (route) => {
+    const matches = pageOf(
+      [{ hash: "a", played: "2026-12-01T10:00:00" }],
+      new URLSearchParams(),
+    );
+    const at = Date.parse("2026-12-02T10:00:00");
+    return route.fulfill({
+      json: { name: "Ada", now: 2, matches, unread: [at, at - 36e5] },
+    });
+  });
+  await page.goto("/");
+  await expect(
+    page.getByText(/Your replay from .*10:00 could not/),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Recent matches" }).first().click();
+  await expect(page.getByText(/^2 replays could not be read/)).toBeVisible();
 });

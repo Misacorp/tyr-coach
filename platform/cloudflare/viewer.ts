@@ -1,13 +1,16 @@
 // What a browser may do here: sign in with Discord, say once which player it
 // is, and read the matches of that player.
-import type { Env } from "./hosted.ts";
+import type { Env, Person } from "./hosted.ts";
+import { insightsOf, tell } from "./insights.ts";
 import {
   find,
+  fold,
   link,
   matchesAfter,
   matchesOf,
   playerOf,
   senderOf,
+  unreadOf,
 } from "./pool.ts";
 import { base64, seal, unseal } from "./session.ts";
 
@@ -128,6 +131,12 @@ async function arrive(
   return go("/", over, keep(session, sealed, month, "Strict"));
 }
 
+/** Those with a key who say that they are this player. */
+const sendersNamed = (people: string, name: string) =>
+  Object.entries(JSON.parse(people) as Record<string, Person>)
+    .filter(([, { player }]) => player && fold(player) === fold(name))
+    .map(([person]) => person);
+
 /** Answers a browser, or nothing if this is no address for one. */
 export async function viewer(
   request: Request,
@@ -137,11 +146,11 @@ export async function viewer(
   const url = new URL(request.url);
   const { method } = request;
   const path =
-    /^\/(sign-in|signed-in|sign-out|players|mine|mine\/([0-9a-f]{64})|player\/(\d{1,15}))$/.exec(
+    /^\/(sign-in|signed-in|sign-out|players|mine|mine\/([0-9a-f]{64})|player\/(\d{1,15})|insights|insights\/about\/([a-z]{2,20}))$/.exec(
       url.pathname,
     );
   if (!path) return;
-  const [, page, hash, chosen] = path;
+  const [, page, hash, chosen, about] = path;
   // Another site must not be able to change anything.
   const ours = request.headers.get("origin") === url.origin;
   if (page === "sign-out") {
@@ -152,7 +161,8 @@ export async function viewer(
     answer.headers.set("clear-site-data", '"cache"');
     return answer;
   }
-  if (chosen ? method !== "PUT" || !ours : method !== "GET") return reply(405);
+  if (chosen || about ? method !== "PUT" || !ours : method !== "GET")
+    return reply(405);
   if (page === "sign-in" || page === "signed-in") {
     // Strangers get here, and it makes us ask Discord something.
     const from = request.headers.get("cf-connecting-ip") ?? "";
@@ -174,19 +184,25 @@ export async function viewer(
   const player = await playerOf(env.DB, id);
   // Signed in, but has not said yet who it is.
   if (!player) return Response.json({}, { status: 403, headers: base });
+  if (about) return reply(await tell(env.DB, id, player.id, about, request));
+  if (page === "insights")
+    return Response.json(await insightsOf(env.DB, id), { headers: base });
   if (!hash) {
     const ask = (name: string) => url.searchParams.get(name) ?? "";
     const after = Number(ask("after"));
     const now = Date.now();
-    const matches = after
-      ? await matchesAfter(env.DB, player.id, after)
-      : await matchesOf(env.DB, player.id, {
-          before: ask("before") || "9",
-          from: ask("from"),
-          tank: ask("tank"),
-          most: Math.min(most, Math.max(1, Number(ask("most")) || pageSize)),
-        });
-    const body = { name: player.name, now, matches };
+    const [matches, unread] = await Promise.all([
+      after
+        ? matchesAfter(env.DB, player.id, after)
+        : matchesOf(env.DB, player.id, {
+            before: ask("before") || "9",
+            from: ask("from"),
+            tank: ask("tank"),
+            most: Math.min(most, Math.max(1, Number(ask("most")) || pageSize)),
+          }),
+      unreadOf(env.DB, sendersNamed(env.PEOPLE, player.name), now),
+    ]);
+    const body = { name: player.name, now, matches, unread };
     return Response.json(body, { headers: base });
   }
   const at = Number(url.searchParams.get("at")) || 0;

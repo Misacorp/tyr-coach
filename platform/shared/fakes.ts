@@ -13,7 +13,7 @@ export function fakeDatabase() {
   );
   const prepare = (
     sql: string,
-    values: (string | number)[] = [],
+    values: (string | number | null)[] = [],
   ): ReturnType<Env["DB"]["prepare"]> => ({
     bind: (...next) => prepare(sql, next),
     first: async <T>() => (base.prepare(sql).get(...values) ?? null) as T,

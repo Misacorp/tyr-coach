@@ -347,6 +347,39 @@ export const msg = {
   nobody:
     "No player here has a name that begins like this. You appear after a match with somebody who records.",
   notNow: "That did not work. Try again in a moment.",
+  missed: (when: string) =>
+    "Your replay from " +
+    when +
+    " could not be read, so that match is missing.",
+  missedAll: (times: string[]) =>
+    (times.length === 1
+      ? "A replay could not be read: "
+      : times.length + " replays could not be read: ") +
+    times.join(msg.separator),
+  // The label of a button that asks what only a player knows.
+  ask: {
+    tank: (tank: string) => "What works in " + tank + ", and what does not?",
+    map: (map: string) => "Where do you go on " + map + ", and why?",
+    match: "What decided this match?",
+    tip: "Does this tip fit what happened?",
+  },
+  yourInsight: "Your insight",
+  yourInsights: "Your insights",
+  tellNow: "Write about this moment",
+  subject: "Subject",
+  thisMatch: "This match",
+  fits: "Fits",
+  fitsNot: "Does not fit",
+  moment: (at: string) => "At " + at,
+  save: "Save",
+  insightSaved: "Saved. Thank you!",
+  insightRemoved: "Removed.",
+  removeInsight: "Remove this insight",
+  noInsights:
+    "Nothing yet. A report asks you about your tank, the map and its tips.",
+  loadingInsights: "Loading what you wrote…",
+  whoReads:
+    "English or Finnish. Only you and the maker of Tyr Coach can read it. It helps to improve the tips.",
   settings: "Settings",
   player: "Player",
   aboutPlayer:
@@ -392,6 +425,16 @@ export function when(
   const start = new Date(m.played);
   const ago = (now.getTime() - start.getTime()) / 1000 - m.durationS;
   if (ago > -60 && ago < 600) return msg.justNow;
+  return stamp(start, now);
+}
+export const timeOf = (m: { played?: string }) =>
+  m.played &&
+  new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(m.played));
+/** Day and time, or only the time when it is today. */
+export function stamp(start: Date, now = new Date()) {
   const today = start.toDateString() === now.toDateString();
   return new Intl.DateTimeFormat("en-GB", {
     ...(today ? {} : { day: "numeric", month: "short" }),

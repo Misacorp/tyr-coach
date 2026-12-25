@@ -43,6 +43,11 @@
   right: var(--page);
   transform: translateY(-50%);
 }
+.unread {
+  margin: 0;
+  color: var(--highlight);
+  font-size: var(--caption);
+}
 .rest {
   color: var(--muted);
 }

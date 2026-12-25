@@ -32,8 +32,10 @@ type Props = {
   start: number;
   // Remembers the playhead, for whoever comes back to this replay.
   keep: (time: number) => void;
+  // Opens the place to write about a moment, if there is a server.
+  tell?: (about: string | undefined, t: number) => void;
 };
-export function Board({ matches, m, start, keep }: Props) {
+export function Board({ matches, m, start, keep, tell }: Props) {
   const timer = useClock(m.durationS, Math.min(m.durationS, start));
   useSpaceKey(timer.toggle);
   useEffect(() => keep(timer.time), [timer.time]);
@@ -142,7 +144,19 @@ export function Board({ matches, m, start, keep }: Props) {
         </p>
         {list(1 - side)}
       </div>
-      <Playback m={m} timer={timer} layers={layers} change={setLayers} />
+      <Playback
+        m={m}
+        timer={timer}
+        layers={layers}
+        change={setLayers}
+        tell={
+          tell &&
+          (() => {
+            timer.pause();
+            tell(undefined, timer.time);
+          })
+        }
+      />
     </div>
   );
 }

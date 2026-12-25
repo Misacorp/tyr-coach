@@ -27,7 +27,7 @@ export function MatchRow({ m, current }: Props) {
         href={hrefOf({ page: "replay", match: m.number })}
         current={current}
       >
-        <MatchHead b={m}>
+        <MatchHead b={m} dated>
           <span className={s.tips}>
             {m.tips.map((f) => (
               <span key={f.kind} className={b.aside}>

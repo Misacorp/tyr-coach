@@ -8,6 +8,7 @@ import { useAlike } from "./hooks/useAlike";
 import type { Matches } from "./hooks/useMatches";
 import { MatchSteps } from "./MatchSteps";
 import { Preview } from "./Preview";
+import { Question } from "./Question";
 import { ReplayLink } from "./ReplayLink";
 import { Result } from "./Result";
 import { sceneOf, type Scene } from "./scenes";
@@ -24,9 +25,11 @@ type Props = {
   // The tip whose moment plays first.
   tip?: string;
   note?: string;
+  // Opens the place to write about this match, if there is a server.
+  tell?: (about?: string) => void;
 };
 /** Use when greeting a player with what one match says about their own play. */
-export function Home({ matches, b, m, tip, note }: Props) {
+export function Home({ matches, b, m, tip, note, tell }: Props) {
   const [chosen, choose] = useState(tip);
   const scenes = useMemo(() => {
     if (!m) return [];
@@ -59,6 +62,7 @@ export function Home({ matches, b, m, tip, note }: Props) {
               finding={f}
               choose={f.t === null ? undefined : () => choose(f.kind)}
               chosen={scene?.kind === f.kind}
+              tell={tell && (() => tell(f.kind))}
             >
               {!f.good && b.tank && streak.length >= 5 && (
                 <Habit streak={streak} tank={b.tank} />
@@ -71,6 +75,7 @@ export function Home({ matches, b, m, tip, note }: Props) {
         </div>
         <div className={[h.group, h.wide].join(" ")}>
           <ReplayLink number={b.number} scene={scene} />
+          {tell && <Question b={b} tell={tell} />}
         </div>
       </div>
       {m && scene ? (

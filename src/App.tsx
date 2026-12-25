@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { example } from "./example";
-import { mapName, msg } from "./messages";
+import { mapName, msg, stamp } from "./messages";
 import { Board } from "./Board";
-import { briefOf } from "./brief";
+import { type Brief, briefOf } from "./brief";
 import { Home } from "./Home";
 import { useFileDrop } from "./hooks/useFileDrop";
 import { useIntake, type Saved } from "./hooks/useIntake";
+import { useInsights } from "./hooks/useInsights";
 import { useMatches } from "./hooks/useMatches";
 import { useMenu } from "./hooks/useMenu";
 import { useOnline, type Online } from "./hooks/useOnline";
@@ -13,6 +14,7 @@ import { useReport } from "./hooks/useReport";
 import { useRoute } from "./hooks/useRoute";
 import type { Route } from "./routes";
 import { Matches } from "./Matches";
+import { InsightDrawer, type Topic } from "./InsightDrawer";
 import { Menu } from "./Menu";
 import { Patterns } from "./Patterns";
 import { Scenery } from "./Scenery";
@@ -46,6 +48,9 @@ export function App({ saved, online }: Props) {
   const { opened, reading, error, asking, open, answer } = intake;
   const matches = useMatches(opened, hosted, online?.pool);
   const { list, more, older } = matches;
+  const insights = useInsights(online?.pool);
+  // What somebody is about to write about.
+  const [topic, write] = useState<Topic>();
   const dropping = useFileDrop(open);
   const latest = list[0];
   const wanted =
@@ -64,6 +69,10 @@ export function App({ saved, online }: Props) {
   const { m, gone } = useReport(matches, single ? b : undefined, trouble);
   const shown = useRef<number>(undefined);
   if (single) shown.current = b.number;
+  const tell = (b: Brief) =>
+    hosted.matches.includes(b)
+      ? (about?: string, t?: number) => write({ b, about, t })
+      : undefined;
   const menu = useMenu(over);
   const bar = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLHeadingElement>(null);
@@ -74,6 +83,7 @@ export function App({ saved, online }: Props) {
         ? msg[route.page]
         : (over ? msg.replayOf : "") +
           msg.drove(b.tank ?? msg.unknownTank, mapName(b.map));
+  useEffect(() => write(undefined), [step]);
   useEffect(() => {
     document.title = title + msg.separator + msg.title;
   }, [title]);
@@ -117,6 +127,11 @@ export function App({ saved, online }: Props) {
             {error || trouble}
           </p>
         )}
+        {route.page === "match" && hosted.missed && (
+          <p role="status" className={s.alert}>
+            {msg.missed(stamp(new Date(hosted.missed)))}
+          </p>
+        )}
         {missing && !seeking && (
           <p role="status" className={s.alert}>
             {msg.notLoaded}
@@ -128,9 +143,10 @@ export function App({ saved, online }: Props) {
           </p>
         )}
         {route.page === "settings" ? (
-          <Settings name={hosted.name} />
+          <Settings name={hosted.name} insights={insights} />
         ) : route.page === "matches" ? (
           <Matches
+            unread={hosted.unread}
             last={shown.current}
             matches={matches}
             kept={intake.kept}
@@ -156,6 +172,7 @@ export function App({ saved, online }: Props) {
             b={m ? briefOf(m) : b}
             m={m}
             tip={route.page === "match" ? route.tip : undefined}
+            tell={tell(b)}
             note={m === example ? msg.demo : undefined}
           />
         ) : m ? (
@@ -165,6 +182,7 @@ export function App({ saved, online }: Props) {
             m={m}
             start={kept?.time ?? route.at ?? 0}
             keep={(time) => keep({ time })}
+            tell={tell(b)}
           />
         ) : (
           !gone && (
@@ -186,6 +204,11 @@ export function App({ saved, online }: Props) {
           </Button>
         ))}
       </Drawer>
+      <InsightDrawer
+        topic={topic}
+        insights={insights}
+        close={() => write(undefined)}
+      />
       {(dropping || reading) && (
         <p role="status" className={s.drop}>
           {reading ? msg.reading : msg.drop}

@@ -14,6 +14,10 @@ export const limits = {
    * need 0.6 Mbit/s. Not longer, because S3 charges for each request with a
    * good address, also for those it refuses. */
   seconds: 120,
+  /** Texts a day that one player may write, change or remove, and everybody
+   * together. At the worst that is 1.5 MB a day, of the 500 MB in D1. */
+  insights: 50,
+  allInsights: 500,
 };
 /** Why a replay became no report. */
 export const reasons = ["different", "no-replay", "no-name", "unreadable"];

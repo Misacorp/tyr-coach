@@ -11,6 +11,7 @@ import {
   Route,
   Skull,
   CircleHelp,
+  MessageSquareText,
 } from "lucide-react";
 import { ourSide } from "./data";
 import { TimelineSlider } from "./ui/TimelineSlider";
@@ -25,8 +26,9 @@ type Props = {
   timer: ReturnType<typeof useClock>;
   layers: Layers;
   change: (layers: Layers) => void;
+  tell?: () => void;
 };
-export function Playback({ m, timer, layers, change }: Props) {
+export function Playback({ m, timer, layers, change, tell }: Props) {
   const { playing, speed, rate, time, seek, toggle } = timer;
   const max = Math.max(1, ...m.teamHealth.map((h) => h.hp));
   const x = (t: number) => (1000 * t) / Math.ceil(m.durationS);
@@ -137,6 +139,11 @@ export function Playback({ m, timer, layers, change }: Props) {
             <Icon size={17} />
           </Button>
         ))}
+        {tell && (
+          <Button variant="quiet" label={msg.tellNow} action={tell}>
+            <MessageSquareText size={17} />
+          </Button>
+        )}
       </div>
     </div>
   );

@@ -120,6 +120,22 @@ export async function matchesOf(
   return results;
 }
 
+const week = 7 * 24 * 3600 * 1000;
+/** When replays arrived that nobody could read, for whoever sent them. */
+export async function unreadOf(db: DB, people: string[], now: number) {
+  // Most players send nothing, and then there is nothing to ask.
+  if (!people.length) return [];
+  const { results } = await db
+    .prepare(
+      `SELECT replays.at FROM json_each(?1) JOIN replays ON person = value
+       WHERE state NOT IN ('asked', 'read') AND replays.at > ?2
+       ORDER BY replays.at DESC LIMIT 20`,
+    )
+    .bind(JSON.stringify(people), now - week)
+    .all<{ at: number }>();
+  return results.map((row) => row.at);
+}
+
 /** Who sent the replay behind a report that this player may read. */
 export const senderOf = async (
   db: DB,

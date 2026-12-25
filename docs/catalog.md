@@ -47,6 +47,15 @@ import { useGround } from "./src/hooks/useGround"
 type Signature = (matches: Matches, m: Report) => ReturnType<typeof useGround>
 ```
 
+## useInsights
+
+Use when a screen shows or changes what the player wrote.
+
+```ts
+import { useInsights } from "./src/hooks/useInsights"
+type Signature = (pool?: Pool) => ReturnType<typeof useInsights>
+```
+
 ## useIntake
 
 Use when an app holds matches that arrive as replays or saved reports.
@@ -259,6 +268,20 @@ Use when a long list of buttons should be one tab stop, with arrow keys inside.
 ```ts
 import { Steps } from "./src/ui/Steps"
 type Props = { label: string; children: ReactNode };
+```
+
+## TextBox
+
+Use when somebody answers in their own words.
+
+```ts
+import { TextBox } from "./src/ui/TextBox"
+type Props = {
+  label: string;
+  value: string;
+  change: (value: string) => void;
+  most: number;
+};
 ```
 
 ## TimelineSlider

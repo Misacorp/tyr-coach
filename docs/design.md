@@ -87,7 +87,7 @@ Everything in the menu reaches from edge to edge, the logo too, so that the whol
 | Report         | How did this match go?       | Result, one tip to try and one to repeat, dealt against taken, an action replay of the moment |
 | Replay         | What exactly happened there? | The map as large as possible, both teams, exchanges in step with the timeline                 |
 | Patterns       | What keeps happening?        | Five graphs, for any tank and map                                                             |
-| Settings       | Who am I here?               | The player, and signing out                                                                   |
+| Settings       | Who am I here?               | The player, own insights, and signing out                                                     |
 
 ### Names and icons
 
@@ -103,7 +103,8 @@ One name and one icon for each thing, everywhere: on buttons, in titles, in the 
 | Action replay  | The small map in a report that plays the moment of a tip      | none                   |
 | Tip            | One thing to try or to repeat                                 | Rising line / thumb up |
 | Patterns       | Graphs over many matches                                      | Bars with a line       |
-| Settings       | The player, and signing out                                   | Gear                   |
+| Insight        | What a player writes about a match, tank, map or tip          | Speech bubble          |
+| Settings       | The player, own insights, and signing out                     | Gear                   |
 
 "Last match" became "Home", because a new player looked for a way home and did not find it. "Match report", "feedback" and "last match" are no longer used. Every way to a report is `src/ReportLink.tsx`: green in the replay, and a dark badge on the picture of the map in a list, so that it does not stick out of the row.
 
@@ -170,7 +171,22 @@ Without a sign-in there is one page: logo, name and one button, over the contour
 
 New matches appear by themselves, and the page of the last match changes to the new one. That is what a player wants after a match. An older match or a replay on screen stays. Trouble with the connection is one line at the top, and goes away by itself.
 
-**Settings** is alone at the bottom of the menu, below a line, by the owner's wish. It holds the player, a way to change it, and **Sign out**. It is only there when somebody is signed in, because without a server there is nothing to set.
+**Settings** is alone at the bottom of the menu, below a line, by the owner's wish. It holds the player, a way to change it, everything they wrote, and **Sign out**. It is only there when somebody is signed in, because without a server there is nothing to set.
+
+A replay that could not be read says so once, at the top, while it is newer than every match. The list keeps the line for a week. Before, such a match was missing without a word.
+
+## What players write
+
+The owner wants every player to be able to write what they know (26 December 2026): about their tank, the map, the match, or whether a tip fits. The owner reads these now and then, and tips improve from there. Nobody else sees them.
+
+- **A drawer, from three places**: one question at the end of a report, a small speech bubble on each tip, and the same bubble in the replay, which keeps the moment on screen.
+- **One question for each match**, and it takes turns between tank and map. A list of questions would be homework.
+- A tip can be answered with one press, **Fits** or **Does not fit**. Words are optional there.
+- One text for each subject in a match. Writing again replaces it, and an empty one removes it.
+- The drawer says who can read it. It invites Finnish, because people know more in their own language.
+- Only for somebody signed in. A text about a dropped file would have no match behind it.
+
+Speaking instead of writing is [planned](voice.md).
 
 ## Tanks on the map
 

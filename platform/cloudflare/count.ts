@@ -1,0 +1,27 @@
+// Limits for each day. They stand in the way of a bill and of a full database.
+import type { Env } from "./hosted.ts";
+
+export const dayOf = (now: number) => new Date(now).toISOString().slice(0, 10);
+/** Count one more, or refuse. One statement, so that two requests at the same
+ * moment cannot both take the last one. */
+export async function count(
+  db: Env["DB"],
+  // Whom to count, and the name for everybody together.
+  [who, all]: [string, string],
+  day: string,
+  most: { each: number; all: number },
+) {
+  const { results } = await db
+    .prepare(
+      `INSERT INTO days (who, day, used)
+       SELECT value, ?2, 1 FROM json_each(json_array(?1, ?5))
+       WHERE NOT EXISTS (SELECT 1 FROM stopped) AND NOT EXISTS (
+         SELECT 1 FROM days WHERE day = ?2
+         AND used >= CASE who WHEN ?1 THEN ?3 WHEN ?5 THEN ?4 END)
+       ON CONFLICT DO UPDATE SET used = used + 1
+       RETURNING who`,
+    )
+    .bind(who, day, most.each, most.all, all)
+    .all();
+  return results.length === 2;
+}

@@ -127,6 +127,15 @@ small,
   font-size: var(--body);
   font-weight: var(--normal);
 }
+/* A button of its own inside a card that reacts as a whole. */
+.over {
+  position: relative;
+  z-index: 1;
+  margin-left: auto;
+}
+.advice h3 .over svg {
+  color: var(--muted);
+}
 .back {
   color: var(--canvas);
 }

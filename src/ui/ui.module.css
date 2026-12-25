@@ -260,7 +260,8 @@
   color: var(--muted);
   font-size: var(--caption);
 }
-.search input {
+.search input,
+.search textarea {
   font: inherit;
   font-size: var(--body);
   width: 100%;
@@ -269,6 +270,10 @@
   border: var(--hair) solid var(--line);
   background: var(--canvas);
   color: var(--text);
+}
+.search textarea {
+  resize: vertical;
+  padding: var(--control);
 }
 .nav {
   font: inherit;

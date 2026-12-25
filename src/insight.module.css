@@ -1,0 +1,55 @@
+/* What a player writes about a match, and the list of it in the settings. */
+.form,
+.list,
+.list li {
+  display: grid;
+  gap: var(--control);
+}
+.form {
+  gap: var(--group);
+}
+.form p,
+.list p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--caption);
+}
+.form p:empty {
+  display: none;
+}
+.form p[role="status"] {
+  color: var(--gain);
+}
+.form p[role="alert"] {
+  color: var(--harm);
+}
+.chips,
+.end,
+.list li > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--control);
+}
+.end {
+  justify-content: flex-end;
+}
+.list {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.list li {
+  padding-top: var(--control);
+  border-top: var(--hair) solid var(--line);
+  gap: var(--tight);
+}
+.list b {
+  flex: 1;
+}
+.list p {
+  color: var(--text);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}

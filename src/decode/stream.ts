@@ -48,6 +48,7 @@ const CALLS = new Set([
   "field7",
   "NetMulticast_InvokeGameplayCueExecuted_WithParams",
   "field25",
+  "StatTags",
 ]);
 const MAX_CALLS = 20_000; // Per name.
 const MAX_SCOREBOARDS = 50;

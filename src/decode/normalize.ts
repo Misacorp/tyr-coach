@@ -3,6 +3,7 @@ import { aim, findBlocked } from "./aim.ts";
 import { distance, findHits, readHealth, readShots } from "./combat.ts";
 import { findContacts, FUSE, readCharges } from "./contact.ts";
 import { type Container } from "./container.ts";
+import { readCounts } from "./counts.ts";
 import { headings } from "./headings.ts";
 import { attribute, readModules } from "./modules.ts";
 import { addTo, after, pushTo, round, spend } from "./exact.ts";
@@ -16,6 +17,7 @@ import {
   vehicleLinks,
 } from "./roster.ts";
 import { type Death, readDeaths, readScoreboard } from "./scoreboard.ts";
+import { readReloads } from "./reloads.ts";
 import { labelSources, readCues } from "./sources.ts";
 import { readSpotting } from "./spotting.ts";
 import { type Vector } from "./reader.ts";
@@ -114,10 +116,15 @@ export function readTracks(state: State) {
     const samples: Position[] = [];
     for (const pawn of tanks.get(actor) ?? []) {
       if (drivers.get(pawn)!.size !== 1) continue;
-      for (const { t, x, y } of state.movement.get(pawn)?.steps ?? []) {
+      for (const { t, x, y, z } of state.movement.get(pawn)?.steps ?? []) {
         const link = timeline[after(timeline, t, (row) => row.t) - 1];
         if (link?.pawn === pawn)
-          samples.push({ t, x: metres(x), y: metres(y) });
+          samples.push({
+            t,
+            x: metres(x),
+            y: metres(y),
+            z: round(metres(z), 1) + 0, // Never negative zero.
+          });
       }
     }
     result.set(name, samples);
@@ -305,6 +312,8 @@ export function normalize(
       list,
       shots,
     ),
+    counts: ordered(readCounts(state, ids), durationS),
+    reloads: ordered(readReloads(state, pawns), durationS),
     squadSuggestion,
     number,
     outcome: outcomeOf(status, teamHealth, host.team),

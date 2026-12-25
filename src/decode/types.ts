@@ -1,5 +1,6 @@
-/** A moment of a tank. Seconds since the start, metres on the map. */
-export type Position = { t: number; x: number; y: number };
+/** A moment of a tank. Seconds since the start, metres on the map. `z` is the
+ * height, on a scale of the map. */
+export type Position = { t: number; x: number; y: number; z?: number };
 /** World directions of hull and gun in whole degrees, after a clear turn. */
 export type Heading = { t: number; hull: number; gun: number };
 export type Player = {
@@ -53,6 +54,11 @@ export type Broken = {
   x: number | null;
   y: number | null;
 };
+export type Stat = "damage" | "assist" | "taken" | "blocked" | "kills";
+/** A running total of the game. It arrives up to two seconds after the hit. */
+export type Count = { t: number; player: string; stat: Stat; total: number };
+/** From `t` to `end` the main gun was loading. */
+export type Reload = { t: number; end: number; player: string };
 export type Squad = {
   host: string;
   members: string[];
@@ -75,6 +81,8 @@ export type DecodedMatch = {
   spotted: { t: number; player: string; seen: boolean | null }[];
   modules: Broken[];
   blocked: Blocked[];
+  counts: Count[];
+  reloads: Reload[];
   squadSuggestion: Squad;
   number: number;
   outcome: "win" | "loss" | null;

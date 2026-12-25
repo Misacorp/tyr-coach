@@ -1,5 +1,14 @@
 export type Point = { x: number; y: number };
-export type Sample = Point & { t: number };
+// The height is missing in reports from before 25 December 2026.
+export type Sample = Point & { t: number; z?: number };
+export const statNames = [
+  "damage",
+  "assist",
+  "taken",
+  "blocked",
+  "kills",
+] as const;
+export type StatName = (typeof statNames)[number];
 export const moduleNames = [
   "ability",
   "bonus",
@@ -75,6 +84,12 @@ export interface Match {
     y: number | null;
   }[];
   spotted?: { t: number; player: string; seen: boolean | null }[];
+  // The game's running totals, for everybody. They arrive up to two seconds
+  // late. A destroyed tank counts at the full damage of the last shell.
+  counts?: { t: number; player: string; stat: StatName; total: number }[];
+  // When a gun was loading. Only for tanks in sight, so no row is no proof of
+  // a loaded gun.
+  reloads?: { t: number; end: number; player: string }[];
 }
 
 // Only use fresh observations available by the time of the decision.

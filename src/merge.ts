@@ -99,6 +99,26 @@ export function complete(m: Report, other: Report): Report {
     later(rows).map((row) => ({ ...row, player: id(row.player) }));
   if (m.health) result.health = [...m.health, ...named(other.health)];
   if (m.spotted) result.spotted = [...m.spotted, ...named(other.spotted)];
+  // Running totals of the game, so nothing counts twice.
+  if (m.counts) result.counts = [...m.counts, ...named(other.counts)];
+  if (m.reloads) {
+    const theirs = (other.reloads ?? []).map((r) => ({
+      t: when(r.t),
+      end: when(r.end),
+      player: id(r.player),
+    }));
+    result.reloads = [
+      // The end of the first recording cut a reload short. The other one knows
+      // how long it took.
+      ...m.reloads.map((r) => {
+        const same = theirs.find(
+          (x) => x.player === r.player && x.t <= cut && x.end > cut,
+        );
+        return r.end >= cut && same ? { ...r, end: same.end } : r;
+      }),
+      ...theirs.filter((x) => x.t > cut),
+    ];
+  }
   type Shot = {
     t: number;
     victim: string;

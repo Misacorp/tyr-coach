@@ -1,7 +1,7 @@
 // Ported from tyr_replay, MIT License. Copyright (c) 2026 legomaster188,
 // Copyright (c) 2019 Shiqan. The full notice is at the top of stream.ts.
 import { loadObject } from "./objects.ts";
-import { round } from "./exact.ts";
+import { pushTo, round } from "./exact.ts";
 import { type BitReader, fail, recover } from "./reader.ts";
 import {
   type Action,
@@ -16,12 +16,14 @@ import {
 } from "./state.ts";
 
 export const ABILITIES = "AbilitySystemComponent";
+const AMMUNITION = "TyrAmmunitionComponent";
 const TURRET = "BPC_TurretBaseComponent_C";
 const TAG_FIELDS = new Set(["handle66", "MinimalReplicationTags"]);
 const MATCH_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const MAX_LINKS = 20_000;
 const MAX_DEATHS = 5000;
 const MAX_ATTRIBUTES = 200_000;
+const MAX_RELOADS = 50_000;
 /** Positions arrive as hundredths of a centimetre. */
 const LOCATION_SCALE = 100;
 
@@ -46,6 +48,8 @@ function actionFor(kind: string, name: string): Action | null {
     if (name === "KillerRef" && kind === PLAYER_STATE) return "reference";
     return PLAYER_FIELDS.get(name) ?? null;
   }
+  if (kind === AMMUNITION && /^(StartServerTime|Duration)$/.test(name))
+    return "reload";
   if (kind === GAME_STATE)
     return name === "Matchdetailsid"
       ? "game"
@@ -78,14 +82,14 @@ function movement(value: BitReader, t: number): Step | undefined {
       const spinning = bits.bit();
       const frame = bits.bit();
       const handle = bits.bit();
-      const [x, y] = bits.vector(LOCATION_SCALE);
+      const [x, y, z] = bits.vector(LOCATION_SCALE);
       const [, yaw] = bits.rotation(width);
       bits.vector(1); // Velocity.
       if (spinning) bits.vector(1);
       if (frame) bits.packed();
       if (handle) bits.packed();
       if (bits.bit()) bits.vector(1); // Acceleration.
-      if (bits.done) return { t, x, y, yaw };
+      if (bits.done) return { t, x, y, z, yaw };
     } catch (error) {
       recover(error);
     }
@@ -222,7 +226,20 @@ function store(state: State, p: Property) {
     }
     case "clock": {
       const ahead = size === 64 ? value.f64() - state.time : NaN;
-      if (ahead > (state.ahead ?? 0) && ahead < 1e6) state.ahead = ahead;
+      if (!(ahead > 0 && ahead < 1e6)) return;
+      state.drift = ahead;
+      if (ahead > (state.ahead ?? 0)) state.ahead = ahead;
+      return;
+    }
+    case "reload": {
+      if (size !== 32 || state.reloadUpdates >= MAX_RELOADS) return;
+      state.reloadUpdates++;
+      const seconds = value.f32();
+      if (!Number.isFinite(seconds)) return;
+      if (p.name === "Duration")
+        pushTo(state.reloads, actor, { t, length: seconds });
+      else if (state.drift !== undefined)
+        pushTo(state.reloads, actor, { t, start: seconds - state.drift });
       return;
     }
     case "attribute":

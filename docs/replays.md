@@ -184,6 +184,32 @@ Baseline over ten matches: an ally's stretch lasts 12 s (median), 53% include a 
 
 **Chases were tested and left out.** A trial rule looked for a player moving 50 m or more towards an opponent below 40% health within 8 s. It found 55 cases. The target died in 27 of them, 4 to the chaser. The chaser died in 4. Movement towards a weak opponent does not prove intent, and 55 cases are too few to judge the choice. Run the trial again once about 50 recordings are available, and compare with moves towards healthy opponents.
 
+## Running totals, reloads and height
+
+Added on 25 December 2026. All three are optional in a report. Older reports stay valid without them, and nothing on the screen uses them yet. They make a compressed report about 8% larger, 0.27 MB on average.
+
+| Field | Content | Checked with 24 recordings |
+| --- | --- | --- |
+| `counts` | Each change of the game's own totals, for all sixteen players: `damage`, `assist`, `taken`, `blocked` and `kills`. `total` is the sum so far. | 764 of 768 final values equal the scoreboard. The other four are assists, where the running total is higher. |
+| `reloads` | From `t` to `end` the main gun was loading. `end` is earlier when something stopped it, such as other ammunition. | 2,736 of 2,741 shots start one. 24 shots, 22 of them by the Ikarus, fall inside one. |
+| `z` of a position | Height in metres. Each map has its own zero. | Every position has one. |
+
+- **Totals arrive late**, by up to 2.1 seconds. Do not use them to order events.
+- **A last shell counts in full.** The total holds the whole damage of a shell that destroys a tank, but `hits` holds only the health it took. So never match a destroying hit by its amount.
+- **This explains most of the missing damage.** For the owner, `hits` name 25,184 of 33,059. Full last shells are 2,771 of the rest, and hits without a known shooter another 4,253.
+- **Assist** holds a flat 100 for the first sight of an opponent and a share of what teammates then hit. It may also hold damage on tanks with broken tracks.
+- **No reload is no proof of a loaded gun.** Opponents only have reloads while they are in sight.
+- Reloads use the server's clock. It drifts against the recording by up to 1.3 seconds in a match, so the decoder uses its latest update.
+- Totals show how much the other team did, also out of sight. A tip must not use that, because the player could not know it.
+
+### Tried with these: tanks that add nothing
+
+The owner asked for a tip for tanks that stay back and do not contribute. Tried on the recording team of 24 matches, not built.
+
+- Over a whole match it is rare. Ten of 192 players dealt under 300 damage and assist, nine of them in lost or cut-off matches.
+- A quiet minute is better: no damage, assist, damage taken or blocked shell, every known opponent at least 250 m away, a teammate lost, and the team not ahead. It happens 18 times in 9 matches. Most of these tanks were driving to another place, which is no mistake. Of those that stood still, five in four matches remain, none of them the owner's.
+- Moving at least 50 m closer was not clearly better than staying. In the next 45 seconds both added about 360 damage and assist. Nothing at all came from 22% against 37%, but those who moved took more damage (435 against 248), and 12% against 6% fell. That is 50 and 35 cases, too few to prove anything.
+
 ## Good and bad ground
 
 Ground v2 (`src/ground.ts`) colors the replay map with one switch. It adds up every loaded match on the same map and build, for our team only. Each hit counts where our tank fired, as damage dealt, and where our tank stood when hit, as damage taken. It is spread over 60 m around that place. Green places dealt more than they took, red places took more. Hits without a position are left out. A hit without a known shooter still counts as damage taken, so the total leans slightly red.
@@ -279,7 +305,7 @@ The build 43444 lookup in `src/decode/roster.ts` combines [decoder class notes](
 | Survival: how early do you fall? | one mark per match on your place in the order your team fell | 5 matches |
 | Armor: which side meets the shells, and does it hold? | shells by direction around the tank | 10 shells, and 10 on each side to compare them |
 
-**Recordings miss some of the damage you deal.** In the four matches with a scoreboard, the recordings hold 5,550 of 6,782 damage dealt, between 42% and 99% per match. The reason is not known. So a graph never says you lose unless you took at least one and a half times what you dealt. The main page and the player summary lead with the scoreboard total and name the recorded amount below it. The Good trade tip shows the same total, at the owner's request. Trade shows the scoreboard total as an outline, and says "at least" while a match without a scoreboard could still change the count.
+**Recordings miss some of the damage you deal.** In the four matches with a scoreboard, the recordings hold 5,550 of 6,782 damage dealt, between 42% and 99% per match. [Most of the reason](#running-totals-reloads-and-height) became known on 25 December 2026. So a graph never says you lose unless you took at least one and a half times what you dealt. The main page and the player summary lead with the scoreboard total and name the recorded amount below it. The Good trade tip shows the same total, at the owner's request. Trade shows the scoreboard total as an outline, and says "at least" while a match without a scoreboard could still change the count.
 
 Shells from tanks the recording does not show have no distance and no name. In the first ten matches that was 3,859 of 20,000 damage taken. Range gives them their own row, because they may well come from far away. That is also why the headline speaks only about close fights.
 

@@ -377,7 +377,8 @@ test("a parked tank keeps its place and a real gap stays open", () => {
 });
 test("a long track reaches the end with less detail", () => {
   const long = new Track();
-  for (let i = 0; i < 60_000; i++) long.add({ t: i / 30, x: i, y: 0, yaw: 0 });
+  for (let i = 0; i < 60_000; i++)
+    long.add({ t: i / 30, x: i, y: 0, z: 0, yaw: 0 });
   assert.ok(long.steps.length < 5000);
   assert.equal(long.steps[0].t, 0);
   assert.ok(long.steps.at(-1)!.t > 1999);

@@ -37,6 +37,16 @@ const whole: Report = {
       y: null,
     },
   ],
+  counts: [
+    { t: 80, player: "p1", stat: "damage", total: 200 },
+    { t: 130, player: "p1", stat: "damage", total: 450 },
+    { t: 140, player: "p9", stat: "kills", total: 1 },
+  ],
+  reloads: [
+    { t: 100, end: 108, player: "p1" },
+    { t: 115, end: 125, player: "p9" },
+    { t: 126, end: 134, player: "p1" },
+  ],
 };
 const until = <T extends { t: number }>(rows: T[], end: number) =>
   rows.filter((row) => row.t <= end);
@@ -60,6 +70,13 @@ const cut = (m: Report, end: number): Report => ({
   ...(m.hits && { hits: until(m.hits, end) }),
   ...(m.blocked && { blocked: until(m.blocked, end) }),
   ...(m.spotted && { spotted: until(m.spotted, end) }),
+  ...(m.counts && { counts: until(m.counts, end) }),
+  ...(m.reloads && {
+    reloads: until(m.reloads, end).map((r) => ({
+      ...r,
+      end: Math.min(r.end, end),
+    })),
+  }),
   ...(m.modules && {
     modules: until(m.modules, end).map((b) => ({
       ...b,
@@ -121,6 +138,20 @@ test("the clock of the server lines two recordings up", () => {
   assert.deepEqual(full.deaths, whole.deaths);
   assert.deepEqual(full.hits, whole.hits);
   assert.deepEqual(full.modules, whole.modules);
+  assert.deepEqual(full.counts, whole.counts);
+  assert.deepEqual(full.reloads, whole.reloads);
+});
+
+test("a report from before the totals is completed without them", () => {
+  const { counts: _, reloads: __, ...old } = cut(whole, 120);
+  const full = valid(complete(old, elsewhere(whole, "p2", 0)));
+  assert.equal(full.durationS, whole.durationS);
+  assert.equal(full.counts, undefined);
+  assert.equal(full.reloads, undefined);
+  // The other way round, what the first recording has stays.
+  const { counts: _c, reloads: _r, ...plain } = whole;
+  const kept = valid(complete(cut(whole, 120), elsewhere(plain, "p2", 0)));
+  assert.deepEqual(kept.counts, cut(whole, 120).counts);
 });
 
 test("a hit at the seam counts once", () => {

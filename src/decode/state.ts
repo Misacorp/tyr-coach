@@ -22,7 +22,8 @@ export type Action =
   | "tags"
   | "turret"
   | "game"
-  | "clock";
+  | "clock"
+  | "reload";
 
 /** Names of the replicated fields of one class. */
 export type Group = {
@@ -182,7 +183,7 @@ export type Identity = {
   clan?: string;
   vehicle?: number;
 };
-export type Step = { t: number; x: number; y: number; yaw: number };
+export type Step = { t: number; x: number; y: number; z: number; yaw: number };
 export type Call = {
   t: number;
   actor: number;
@@ -198,6 +199,7 @@ export type Opened = {
 };
 export type Link = { t: number; actor: number; pawn: number };
 export type Pool = { team?: number; health: { t: number; hp: number }[] };
+export type ReloadUpdate = { t: number; start?: number; length?: number };
 export type TagUpdate = { t: number; actor: number; payload: BitReader };
 
 /** Updates of one tank, at about eight samples a second. */
@@ -257,6 +259,11 @@ export class State {
   /** Seconds that the server's clock is ahead of this recording's. An update
    * can only arrive late, so the largest difference is the closest. */
   ahead?: number;
+  /** The same by the latest update. It drifts by up to a second in a match. */
+  drift?: number;
+  /** Start and length of reloads by tank, in seconds of this recording. */
+  readonly reloads = new Map<number, ReloadUpdate[]>();
+  reloadUpdates = 0;
   attributes = 0;
   aliveUpdates = 0;
   /** Exact time of the current frame, and the same time to the millisecond. */

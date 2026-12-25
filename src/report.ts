@@ -1,4 +1,4 @@
-import { moduleNames, type Match } from "./analysis.ts";
+import { moduleNames, statNames, type Match } from "./analysis.ts";
 
 import { isTank } from "./tanks.ts";
 export type Report = Match & {
@@ -77,7 +77,7 @@ const launched = (fired: unknown, t: unknown) =>
 
 function series(
   value: unknown,
-  keys: string,
+  keys: string | ((sample: object) => string),
   limit: number,
   duration: number,
   validate: (v: Record<string, unknown>) => void,
@@ -85,7 +85,7 @@ function series(
   list(value, limit);
   let previous = 0;
   for (const sample of value) {
-    fields(sample, keys);
+    fields(sample, typeof keys === "string" ? keys : keys(Object(sample)));
     check(bounded(sample.t, duration + 0.001, previous));
     previous = sample.t;
     validate(sample);
@@ -106,7 +106,9 @@ function validateMatch(
       (Object.hasOwn(Object(m), "hits") ? " health hits" : "") +
       (Object.hasOwn(Object(m), "spotted") ? " spotted" : "") +
       (Object.hasOwn(Object(m), "modules") ? " modules" : "") +
-      (Object.hasOwn(Object(m), "blocked") ? " blocked" : ""),
+      (Object.hasOwn(Object(m), "blocked") ? " blocked" : "") +
+      (Object.hasOwn(Object(m), "counts") ? " counts" : "") +
+      (Object.hasOwn(Object(m), "reloads") ? " reloads" : ""),
   );
   check(
     m.version === 1 && natural(m.number) && natural(m.build) && mapLabel(m.map),
@@ -154,8 +156,13 @@ function validateMatch(
         ? m.scoreboard !== "present"
         : natural(player.damage) && m.scoreboard !== "missing",
     );
-    series(player.positions, "t x y", 10000, m.durationS, (p) =>
-      check(location(p.x, p.y)),
+    // Reports from before 25 December 2026 have no height.
+    const place = (p: object) => "t x y" + (Object.hasOwn(p, "z") ? " z" : "");
+    series(player.positions, place, 10000, m.durationS, (p) =>
+      check(
+        location(p.x, p.y) &&
+          (p.z === undefined || bounded(p.z, 100000, -100000)),
+      ),
     );
     if (player.headings !== undefined)
       series(player.headings, "t hull gun", 10000, m.durationS, (h) =>
@@ -290,6 +297,19 @@ function validateMatch(
       ),
     );
   }
+  if (m.counts !== undefined) {
+    const known: readonly unknown[] = statNames;
+    series(m.counts, "t player stat total", 10000, m.durationS, (c) =>
+      check(roster.has(c.player) && known.includes(c.stat) && natural(c.total)),
+    );
+  }
+  if (m.reloads !== undefined)
+    series(m.reloads, "t end player", 10000, m.durationS, (r) =>
+      check(
+        roster.has(r.player) &&
+          bounded(r.end, m.durationS as number, r.t as number),
+      ),
+    );
   if (m.outcome !== null) {
     const hostTeam = roster.get(squad.host)!;
     check(m.scoreboard === "present" && final.size === 2);

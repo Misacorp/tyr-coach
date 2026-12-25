@@ -19,7 +19,7 @@ function state() {
 }
 function move(s: State, pawn: number, ...rows: [number, number, number][]) {
   const track = new Track();
-  for (const [t, x, y] of rows) track.add({ t, x, y, yaw: 0 });
+  for (const [t, x, y] of rows) track.add({ t, x, y, z: 1234, yaw: 0 });
   s.movement.set(pawn, track);
 }
 const ada = (s: State) => readTracks(s).get("ada");
@@ -27,8 +27,8 @@ const ada = (s: State) => readTracks(s).get("ada");
 test("a track is in metres and belongs to one driver", () => {
   const s = state();
   const whole = [
-    { t: 1, x: 1, y: 0 },
-    { t: 10, x: 2, y: -0.3 },
+    { t: 1, x: 1, y: 0, z: 12.3 },
+    { t: 10, x: 2, y: -0.3, z: 12.3 },
   ];
   assert.deepEqual(ada(s), whole);
   // A shell that refers to the tank it hits does not drive it.
@@ -49,8 +49,8 @@ test("a tank that comes back is another actor", () => {
   s.links.push({ t: 5, actor: 33, pawn: 0 }, { t: 12, actor: 33, pawn: 98 });
   move(s, 98, [11, 0, 0], [13, 300, 200]);
   assert.deepEqual(ada(s), [
-    { t: 1, x: 1, y: 0 },
-    { t: 13, x: 3, y: 2 },
+    { t: 1, x: 1, y: 0, z: 12.3 },
+    { t: 13, x: 3, y: 2, z: 12.3 },
   ]);
 });
 test("two players in one actor stop the import", () => {

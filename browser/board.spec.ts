@@ -347,7 +347,10 @@ test("a summary finding opens its moment", async ({ page }) => {
   await replay(page);
   const summary = page.getByRole("region", { name: "Match summary" });
   await expect(summary.getByRole("img", { name: /shells/ })).toBeVisible();
-  await summary.getByRole("button", { name: /\d:\d\d/ }).first().click();
+  await summary
+    .getByRole("button", { name: /\d:\d\d/ })
+    .first()
+    .click();
   await expect(page.getByRole("slider")).not.toHaveValue("0");
   await clean(page);
 });

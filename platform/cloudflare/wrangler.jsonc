@@ -3,6 +3,9 @@
   "name": "tyr-coach",
   "main": "worker.ts",
   "compatibility_date": "2026-12-01",
+  // Cloudflare makes the DNS record and the certificate.
+  "routes": [{ "pattern": "tyr-coach.misacorp.dev", "custom_domain": true }],
+  // The first address. Off once the Lambda and all uploaders use the new one.
   "workers_dev": true,
   "preview_urls": false,
   // Addresses hold hashes of recordings. Keep no log of requests.

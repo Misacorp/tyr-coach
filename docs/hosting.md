@@ -1,6 +1,6 @@
 # The hosted part
 
-Deployed on 25 December 2026, to `https://tyr-coach.example.workers.dev` and the owner's AWS account `tyr-coach` in `eu-north-1`. Its limits are [proven there with made-up files](#proven-on-the-real-accounts). The first ten real replays came from the gaming PC with uploader 0.2.0 the same day, about five seconds each. Their reports are identical to a direct read. The game keeps only its ten newest replays, so older ones never reach the hosted part. Before that it ran on this computer: the Worker in Cloudflare's own local runtime, the packed code of the Lambda in Node, and a stand-in for S3 that checks signatures. The code of the Windows uploader sent ten real replays. The ten reports were identical to those made directly. After the change to CDK, 13 real replays went through the packed Lambda and the code of the Worker, again with identical reports.
+Deployed on 25 December 2026, to an address under `workers.dev` and the owner's AWS account `tyr-coach` in `eu-north-1`. Its limits are [proven there with made-up files](#proven-on-the-real-accounts). The first ten real replays came from the gaming PC with uploader 0.2.0 the same day, about five seconds each. Their reports are identical to a direct read. The game keeps only its ten newest replays, so older ones never reach the hosted part. Before that it ran on this computer: the Worker in Cloudflare's own local runtime, the packed code of the Lambda in Node, and a stand-in for S3 that checks signatures. The code of the Windows uploader sent ten real replays. The ten reports were identical to those made directly. After the change to CDK, 13 real replays went through the packed Lambda and the code of the Worker, again with identical reports.
 
 ```
 Gaming PC --1. may I send this?--> Worker --2. address for one file
@@ -22,6 +22,7 @@ Browser --6. sign in with Discord, then my reports--> Worker
 
 ## Decisions
 
+- **The address is `https://tyr-coach.misacorp.dev`**, by the owner's wish on 25 December 2026. The first one, under `workers.dev`, held the owner's name. That part belongs to the whole Cloudflare account, so changing it there would change the addresses of other apps too.
 - **No bill may grow without a limit.** This rule of the owner decides the rest. They stay on Cloudflare's free plan, where [D1](https://developers.cloudflare.com/d1/platform/pricing/) and [KV](https://developers.cloudflare.com/kv/platform/pricing/) refuse more work instead of charging. R2 is billed by use and its pages name no cap, so it is not used.
 - **Read in AWS Lambda.** Reading a replay takes 38 to 66 ms of computing. Cloudflare's free plan allows 10 ms.
 - **The Worker gives out the addresses**, not a second Lambda. So nothing of ours at AWS can be called by a stranger.
@@ -111,7 +112,7 @@ Somebody can also use up the 100,000 free requests of a day. Then uploads stop u
 
 `mise.local.toml` selects the AWS profile `tyr-coach` inside this folder. It is not in git, so make it in each clone, with `AWS_PROFILE = "tyr-coach"` under `[env]`, and run `mise trust`. Programs that do not load the shell, such as Claude Code, need `mise exec --` before `aws`. Without it they have no account and fail. `npm run aws -- <command>` packs the Lambda and runs CDK with that profile.
 
-Only with the owner's word. `$FOLDER` is a private folder outside this checkout. The address of the Worker is `https://tyr-coach.<subdomain>.workers.dev`.
+Only with the owner's word. `$FOLDER` is a private folder outside this checkout. The address of the Worker is `https://tyr-coach.misacorp.dev`.
 
 Build the app with `npm run build` before each deployment of the Worker, because that sends `dist` too.
 

@@ -2,16 +2,18 @@ import { useEffect, useRef, useState } from "react";
 import { example } from "./example";
 import { mapName, msg } from "./messages";
 import { Board } from "./Board";
+import { briefOf } from "./brief";
 import { Home } from "./Home";
 import { useFileDrop } from "./hooks/useFileDrop";
 import { useIntake, type Saved } from "./hooks/useIntake";
+import { useMatches } from "./hooks/useMatches";
 import { useMenu } from "./hooks/useMenu";
 import { useOnline, type Online } from "./hooks/useOnline";
+import { useReport } from "./hooks/useReport";
 import { useRoute } from "./hooks/useRoute";
 import type { Route } from "./routes";
-import { MatchDrawer } from "./MatchDrawer";
+import { Matches } from "./Matches";
 import { Menu } from "./Menu";
-import { driven, newest } from "./history";
 import { Patterns } from "./Patterns";
 import { Scenery } from "./Scenery";
 import { Settings } from "./Settings";
@@ -29,32 +31,52 @@ export function App({ saved, online }: Props) {
   // Without a server there is nothing to set.
   const route: Route =
     wish.page === "settings" && !online ? { page: "match" } : wish;
-  const [listing, list] = useState(false);
-  const { name, matches, trouble } = useOnline(online);
-  const intake = useIntake(saved, matches, (m, last) =>
-    go({ page: "match", match: last ? undefined : m?.number }),
+  const hosted = useOnline(online);
+  const { trouble } = hosted;
+  const intake = useIntake(saved, !!online, (m) =>
+    // Only the newest match of all has the address without a number.
+    go({
+      page: "match",
+      match:
+        m && !hosted.matches.some((b) => b.played! > (m.played ?? ""))
+          ? undefined
+          : m?.number,
+    }),
   );
-  const { reports, reading, error, asking, open, answer } = intake;
+  const { opened, reading, error, asking, open, answer } = intake;
+  const matches = useMatches(opened, hosted, online?.pool);
+  const { list, more, older } = matches;
   const dropping = useFileDrop(open);
-  const latest = newest(reports)[0];
+  const latest = list[0];
   const wanted =
     route.page === "match" || route.page === "replay" ? route.match : undefined;
-  const found = reports.find((r) => r.number === wanted);
-  const m = found ?? latest;
+  const found = list.find((b) => b.number === wanted);
+  // An address may lead further back than the matches that are here.
+  const [sought, seek] = useState<number>();
+  const missing = wanted !== undefined && !found;
+  const seeking = missing && more && sought !== wanted;
+  useEffect(() => {
+    if (seeking) older(wanted).then(() => seek(wanted));
+  }, [seeking, wanted]);
+  const b = found ?? latest;
   const over = route.page === "replay";
+  const single = over || route.page === "match";
+  const { m, gone } = useReport(matches, single ? b : undefined, trouble);
+  const shown = useRef<number>(undefined);
+  if (single) shown.current = b.number;
   const menu = useMenu(over);
   const bar = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLHeadingElement>(null);
   const title =
-    route.page === "patterns" || route.page === "settings"
-      ? msg[route.page]
-      : (over ? msg.replayOf : "") +
-        msg.drove(driven(m) ?? msg.unknownTank, mapName(m.map));
+    route.page === "matches"
+      ? msg.recent
+      : route.page === "patterns" || route.page === "settings"
+        ? msg[route.page]
+        : (over ? msg.replayOf : "") +
+          msg.drove(b.tank ?? msg.unknownTank, mapName(b.map));
   useEffect(() => {
     document.title = title + msg.separator + msg.title;
   }, [title]);
-  // Back must not leave a drawer over another page.
-  useEffect(() => list(false), [step]);
   return (
     <div
       className={s.app}
@@ -74,16 +96,14 @@ export function App({ saved, online }: Props) {
           toggle={menu.toggle}
           // An older match has the same page, but is not the last one.
           here={
-            route.page === "patterns" || route.page === "settings"
+            route.page === "patterns" ||
+            route.page === "settings" ||
+            route.page === "matches"
               ? route.page
-              : !over && m === latest
+              : !over && b === latest
                 ? "home"
                 : undefined
           }
-          matches={() => {
-            menu.close();
-            list(true);
-          }}
           open={open}
           settings={!!online}
         />
@@ -97,50 +117,63 @@ export function App({ saved, online }: Props) {
             {error || trouble}
           </p>
         )}
-        {wanted !== undefined && !found && (
+        {missing && !seeking && (
           <p role="status" className={s.alert}>
             {msg.notLoaded}
           </p>
         )}
+        {gone && (
+          <p role="alert" className={s.alert}>
+            {msg.gone}
+          </p>
+        )}
         {route.page === "settings" ? (
-          <Settings name={name} />
+          <Settings name={hosted.name} />
+        ) : route.page === "matches" ? (
+          <Matches
+            last={shown.current}
+            matches={matches}
+            kept={intake.kept}
+            clear={intake.clear}
+          />
         ) : route.page === "patterns" ? (
           <Patterns
-            reports={reports}
+            matches={matches}
             tank={route.tank}
             map={route.map}
             // A filter is a change of this page, not another page.
             filter={(tank, map) => go({ page: "patterns", tank, map }, true)}
           />
-        ) : over ? (
+        ) : seeking ? (
+          <p role="status" className={s.alert}>
+            {msg.loading}
+          </p>
+        ) : !over ? (
+          <Home
+            // Coming back to a tip plays it again.
+            key={[step, b.number].join(" ")}
+            matches={matches}
+            b={m ? briefOf(m) : b}
+            m={m}
+            tip={route.page === "match" ? route.tip : undefined}
+            note={m === example ? msg.demo : undefined}
+          />
+        ) : m ? (
           <Board
-            key={[step, m.number, m.played].join(" ")}
-            reports={reports}
+            key={[step, m.number].join(" ")}
+            matches={matches}
             m={m}
             start={kept?.time ?? route.at ?? 0}
             keep={(time) => keep({ time })}
           />
         ) : (
-          <Home
-            key={[m.number, m.played].join(" ")}
-            reports={reports}
-            m={m}
-            note={m === example ? msg.demo : undefined}
-          />
+          !gone && (
+            <p role="status" className={s.alert}>
+              {msg.loading}
+            </p>
+          )
         )}
       </main>
-      <MatchDrawer
-        reports={reports}
-        m={m}
-        open={listing}
-        close={() => list(false)}
-        page={over ? "replay" : "match"}
-        kept={intake.kept}
-        clear={() => {
-          list(false);
-          intake.clear();
-        }}
-      />
       <Drawer
         title={msg.whoAreYou}
         shut={msg.close}

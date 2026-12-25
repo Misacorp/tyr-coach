@@ -8,7 +8,7 @@ export const matchLabel = (m: Report) =>
   [mapName(m.map), when(m) ?? "#" + m.number, m.outcome && msg[m.outcome]]
     .filter(Boolean)
     .join(msg.separator);
-export function projection(m: Report, reports: Report[] = [m]) {
+export function projection(m: Report) {
   const frame = mapFrame(m.map);
   if (frame) {
     const scale = 800 / frame.size;
@@ -22,15 +22,13 @@ export function projection(m: Report, reports: Report[] = [m]) {
     top = Infinity,
     right = -Infinity,
     bottom = -Infinity;
-  for (const other of reports)
-    if (other.map === m.map && other.build === m.build)
-      for (const player of other.players)
-        for (const p of player.positions) {
-          left = Math.min(p.x, left);
-          right = Math.max(p.x, right);
-          top = Math.min(p.y, top);
-          bottom = Math.max(p.y, bottom);
-        }
+  for (const player of m.players)
+    for (const p of player.positions) {
+      left = Math.min(p.x, left);
+      right = Math.max(p.x, right);
+      top = Math.min(p.y, top);
+      bottom = Math.max(p.y, bottom);
+    }
   if (!Number.isFinite(left)) {
     left = top = 0;
     right = bottom = 500;

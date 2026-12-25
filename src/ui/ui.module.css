@@ -34,6 +34,47 @@
   background: transparent;
   color: var(--muted);
 }
+/* Leads somewhere important, next to something more important. */
+.accent {
+  font: inherit;
+  font-family: var(--mono);
+  font-size: var(--caption);
+  font-weight: var(--bold);
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--control);
+  min-height: var(--target);
+  padding: 0 var(--group);
+  border: var(--hair) solid var(--line);
+  color: var(--primary);
+  transition: background-color var(--quick);
+}
+.accent:hover {
+  background: var(--raised);
+}
+.badge {
+  font-size: var(--micro);
+  font-weight: var(--bold);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tight);
+  min-height: var(--page);
+  padding: 0 var(--control);
+  border: var(--hair) solid var(--line);
+  background: var(--veil);
+  color: var(--text);
+  transition: background-color var(--quick);
+}
+.badge svg {
+  color: var(--primary);
+}
+.badge:hover {
+  background: var(--raised);
+}
 .quiet {
   background: transparent;
   color: var(--muted);
@@ -71,6 +112,7 @@
   filter: brightness(1.1);
 }
 .primary,
+.cover,
 .card,
 .small,
 .brand,
@@ -235,9 +277,10 @@
   display: flex;
   align-items: center;
   gap: var(--group);
-  min-width: var(--target);
-  min-height: var(--target);
-  padding: 0 var(--control);
+  width: 100%;
+  min-height: var(--touch);
+  /* The icon is in the middle of the folded menu. */
+  padding: 0 var(--group);
   border: 0 solid transparent;
   border-left-width: var(--ring);
   background: transparent;
@@ -303,8 +346,9 @@
   display: flex;
   align-items: center;
   gap: var(--control);
-  min-height: var(--target);
-  padding: 0 var(--control) 0 0;
+  flex: 1;
+  min-height: var(--dock);
+  padding: 0 var(--control);
   border: 0;
   background: transparent;
   color: inherit;

@@ -2,7 +2,7 @@ export const msg = {
   unknownTank: "Tank unknown",
   key: "What the symbols mean",
   timelineKey:
-    "Timeline: team health and lost tanks. Faded tank: hidden from the enemy. Yellow icon: broken module. Dotted shell: unseen shooter.",
+    "Timeline: team health and lost tanks. Yellow and green bars: your tips. Faded tank: hidden from the enemy. Yellow icon: broken module. Dotted shell: unseen shooter. Circles around a tank: how far it sees, and how close an enemy must be to spot it. Cover and bushes are not counted.",
   spotted: "Spotted",
   until: "–",
   views: {
@@ -98,9 +98,14 @@ export const msg = {
       detail: "Teammates dealt " + n + " damage to tanks you spotted.",
     }),
   },
-  feedback: "Match report",
   recent: "Recent matches",
   otherMatches: "Other matches",
+  report: "Report",
+  reportOf: (match: string) => "Report: " + match,
+  quickLook: "Quick look",
+  lessons: "Your tips",
+  today: "Today",
+  yesterday: "Yesterday",
   previousMatch: "Previous match",
   nextMatch: "Next match",
   latestMatch: "Latest match",
@@ -125,6 +130,9 @@ export const msg = {
   groundNote: "Where our team dealt or took more damage on this map",
   // On a tank under the pointer, for what its looks already say.
   unspotted: "Unspotted",
+  sees: (n: string) => "Sees " + n + " m",
+  spottedWithin: (n: string) => "Spotted within " + n + " m",
+  usuallyWithin: (n: string) => "Usually spotted within " + n + " m",
   outOfOrder: {
     ability: "Ability module",
     bonus: "Crit module",
@@ -166,9 +174,8 @@ export const msg = {
   menu: "Menu",
   fold: "Show icons only",
   unfold: "Show the menu",
-  home: "Last match",
+  home: "Home",
   patterns: "Patterns",
-  noResult: "The recording stopped before the result",
   anyTank: "Any tank",
   anyMap: "Any map",
   tankFilter: "Tank",
@@ -185,15 +192,31 @@ export const msg = {
   aboutDealt:
     "The scoreboard counts every hit. The replay file misses some, so its hits add up to less.",
   aboutParts: " Unspotted, Ramming and Glom are parts of those hits.",
-  tally: (wins: number, losses: number, open: number) =>
+  tally: (
+    wins: number,
+    losses: number,
+    ahead: number,
+    behind: number,
+    open: number,
+  ) =>
     [
       wins + (wins === 1 ? " win" : " wins"),
       losses + (losses === 1 ? " loss" : " losses"),
+      ahead && ahead + (ahead === 1 ? " likely win" : " likely wins"),
+      behind && behind + (behind === 1 ? " likely loss" : " likely losses"),
       open && open + " without a result",
     ]
       .filter(Boolean)
       .join(" · "),
+  // Nobody saw the end, but the health of both teams says who was winning.
+  leftEarly: "Left early",
+  standing: {
+    ahead: "Likely win",
+    behind: "Likely loss",
+    even: "Too close to call",
+  },
   noOutcome: "No result",
+  noWinner: "Winner unknown",
   early: "Not enough matches yet to say more",
   // One headline for each graph. It says what the matches show, not why.
   stories: {
@@ -284,6 +307,9 @@ export const msg = {
       count: (n: number, of: number) => n + " of " + of + " stopped",
     },
   },
+  loading: "Loading the match…",
+  loadingOlder: "Loading older matches…",
+  gone: "This match could not be loaded.",
   drop: "Drop a replay to review it",
   reading: "Reading the replay…",
   whoAreYou: "Which player are you?",
@@ -372,6 +398,20 @@ export function when(
     hour: "2-digit",
     minute: "2-digit",
   }).format(start);
+}
+/** The day of a match, as a title above the matches of that day. */
+export function day(m: { played?: string }, now = new Date()) {
+  if (!m.played) return;
+  const start = new Date(m.played).toDateString();
+  if (start === now.toDateString()) return msg.today;
+  const before = new Date(now);
+  before.setDate(now.getDate() - 1);
+  if (start === before.toDateString()) return msg.yesterday;
+  return new Intl.DateTimeFormat("en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).format(new Date(m.played));
 }
 export const count = (n: number) =>
   new Intl.NumberFormat("en").format(Math.round(n));

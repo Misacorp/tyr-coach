@@ -73,7 +73,8 @@ export function PlayerSummary({ m, id, lit, seek }: Props) {
           ))}
         </dl>
       </div>
-      {tips.map((f) => (
+      {/* The player's own stand above the lists. */}
+      {(id === m.squadSuggestion.host ? [] : tips).map((f) => (
         <Tip key={f.kind} finding={f} seek={seek} />
       ))}
     </section>

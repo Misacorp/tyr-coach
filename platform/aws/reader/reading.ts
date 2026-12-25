@@ -2,6 +2,8 @@
 // up by the sender, except its address.
 import { gzipSync } from "node:zlib";
 import { decodeWithAccount, HostUnknown } from "../../../src/decode/index.ts";
+import { briefOf } from "../../../src/brief.ts";
+import { seenBy } from "../../../src/merge.ts";
 import { parseReports } from "../../../src/report.ts";
 import { limits } from "../../shared/limits.ts";
 import { replayState, sha256 } from "../../shared/replay.ts";
@@ -29,9 +31,10 @@ async function reportOf(
     const { match, accounts } = decodeWithAccount(bytes, { host: player });
     const text = JSON.stringify({ version: 2, matches: [match] });
     // The same checks as when the app opens it.
-    parseReports(text);
+    const [checked] = parseReports(text);
     const packed = gzipSync(text, { level: 9 });
-    if (packed.length > limits.report) return "unreadable";
+    // Without a date it has no place in any list.
+    if (packed.length > limits.report || !match.played) return "unreadable";
     const { players, roster, game, squadSuggestion } = match;
     const ours = players.find((p) => p.id === squadSuggestion.host)!.team;
     const seats = players
@@ -41,8 +44,12 @@ async function reportOf(
         name: roster[id].name,
         id,
         own: team === ours ? (1 as const) : (0 as const),
+        brief: JSON.stringify({
+          ...briefOf(seenBy(checked, id)),
+          own: id === squadSuggestion.host,
+        }),
       }));
-    return { packed, seats: pack({ game: game?.id, seats }) };
+    return { packed, seats: await pack({ game: game?.id, seats }) };
   } catch (error) {
     return error instanceof HostUnknown ? "no-name" : "unreadable";
   }

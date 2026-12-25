@@ -1,21 +1,21 @@
-import { driven } from "./history";
 import { Mark } from "./Mark";
 import { MatchCard } from "./MatchCard";
 import { count, mapName, msg, when } from "./messages";
 import { hrefOf } from "./routes";
 import { Story } from "./Story";
 import { tradeStory, trades } from "./stories";
-import type { Report } from "./report";
+import type { Brief } from "./brief";
+import { endingOf } from "./ending";
 import { Link } from "./ui/Link";
 import s from "./patterns.module.css";
-type Props = { reports: Report[] };
+type Props = { matches: Brief[] };
 const text = msg.stories.trade;
 // More would leave no room between the bars.
 const longest = 30;
 const percent = (n: number) => n.toFixed(2) + "%";
 /** Use when asking if each match brought more than it cost. */
-export function TradeGraph({ reports }: Props) {
-  const all = trades(reports);
+export function TradeGraph({ matches }: Props) {
+  const all = trades(matches);
   const { ahead, of, open } = tradeStory(all);
   const rows = all.slice(-longest);
   const top = Math.max(
@@ -82,10 +82,10 @@ export function TradeGraph({ reports }: Props) {
                 variant="column"
                 href={hrefOf({ page: "match", match: m.number })}
                 label={[
-                  driven(m),
+                  m.tank,
                   mapName(m.map),
                   when(m),
-                  m.outcome ? msg[m.outcome] : msg.noOutcome,
+                  endingOf(m).guess ?? endingOf(m).word,
                   msg.dealt + " " + count(total ?? dealt),
                   msg.taken + " " + count(taken),
                 ]
@@ -93,7 +93,7 @@ export function TradeGraph({ reports }: Props) {
                   .join(", ")}
                 tip={
                   <MatchCard
-                    m={m}
+                    b={m}
                     rows={[
                       {
                         label: msg.dealt,
@@ -114,7 +114,7 @@ export function TradeGraph({ reports }: Props) {
                   />
                 }
               >
-                <Mark outcome={m.outcome} />
+                <Mark b={m} />
               </Link>
             ))}
           </div>

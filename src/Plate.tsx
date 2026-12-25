@@ -18,7 +18,8 @@ export function Plate({ m, id, at, faded, broken }: Props) {
   const lines = Number(faded) + broken.length;
   // Text near a border grows away from it.
   const edge = at.x < 110 ? "left" : at.x > 690 ? "right" : undefined;
-  const y = at.y > 720 ? at.y - 64 - line * lines : at.y + 44;
+  const y =
+    at.y + 84 + line * lines > 800 ? at.y - 64 - line * lines : at.y + 44;
   return (
     <g
       className={s.plate}

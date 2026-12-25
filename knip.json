@@ -11,6 +11,7 @@
     "platform/local/convert.ts",
     "platform/local/collect.ts",
     "platform/local/people.ts",
+    "platform/local/refill.ts",
     "platform/cloudflare/worker.ts",
     "platform/aws/app.ts",
     "platform/aws/reader/lambda.ts",

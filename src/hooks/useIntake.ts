@@ -1,5 +1,4 @@
-import { useMemo, useRef, useState } from "react";
-import { example } from "../example";
+import { useRef, useState } from "react";
 import { newest } from "../history";
 import { include, includeAll, playerOf, rejoin } from "../intake";
 import { msg } from "../messages";
@@ -19,19 +18,21 @@ function carried() {
     return { own: [], error: msg.bad };
   }
 }
-const orExample = (list: Report[]) => (list.length ? newest(list) : [example]);
+/** With a server, matches have the same number on every device. */
+const numbered = (list: Report[], dated: boolean) =>
+  dated
+    ? list.map((m) => (m.played ? { ...m, number: minuteOf(m.played) } : m))
+    : list;
 /** Use when an app holds matches that arrive as replays or saved reports. */
 export function useIntake(
   saved: Saved,
-  // From the server. More may come at any time.
-  online: Report[],
+  // There is a server with more of them.
+  dated: boolean,
   arrived: (m: Report | undefined, last: boolean) => void,
 ) {
   const [{ own, ...first }] = useState(carried);
-  const [opened, update] = useState(() => rejoin(own, saved.reports));
-  const reports = useMemo(
-    () => orExample(rejoin(includeAll([], online), opened)),
-    [online, opened],
+  const [opened, update] = useState(() =>
+    rejoin(own, numbered(saved.reports, dated)),
   );
   // How many of them this browser keeps.
   const [kept, keep] = useState(
@@ -54,7 +55,7 @@ export function useIntake(
     // Answering who you are is no new attempt, so an error stays.
     if (files.length) fail("");
     ask(undefined);
-    let list = reports.filter((m) => m !== example);
+    let list = opened;
     let last: Report | undefined;
     const fresh: Report[] = [];
     let count = 0,
@@ -65,7 +66,7 @@ export function useIntake(
       try {
         if (!/\.replay$/i.test(file.name)) {
           if (file.size > reportByteLimit) throw Error("Too large");
-          const more = parseReports(await file.text());
+          const more = numbered(parseReports(await file.text()), dated);
           // Without dates nothing tells these matches from the ones here.
           list = more.every(savable) ? includeAll(list, more) : newest(more);
           last = newest(more)[0];
@@ -83,7 +84,7 @@ export function useIntake(
         const next = include(
           list,
           found.match,
-          online.length && played ? minuteOf(played) : undefined,
+          dated && played ? minuteOf(played) : undefined,
         );
         list = next.reports;
         last = next.added;
@@ -129,7 +130,7 @@ export function useIntake(
     arrived(undefined, true);
   }
   return {
-    reports,
+    opened,
     kept: kept.size,
     reading,
     error,

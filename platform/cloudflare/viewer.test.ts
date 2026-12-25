@@ -2,13 +2,22 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { gzipSync } from "node:zlib";
 import { example } from "../../src/example.ts";
-import { bePlayer, findPlayers, minuteOf, online } from "../../src/online.ts";
+import { briefOf } from "../../src/brief.ts";
+import { seenBy } from "../../src/merge.ts";
+import {
+  bePlayer,
+  findPlayers,
+  minuteOf,
+  online,
+  type Pool,
+} from "../../src/online.ts";
 import { fakeDatabase } from "../shared/fakes.ts";
 import { sha256 } from "../shared/replay.ts";
 import { type Env, hosted } from "./hosted.ts";
 import type { Report } from "../../src/report.ts";
 import { account } from "../../tests/recording.ts";
 import { find, remember } from "./pool.ts";
+import { refill } from "./refill.ts";
 import { base64, seal, unseal } from "./session.ts";
 
 const server = "https://a.example";
@@ -132,7 +141,7 @@ async function setup() {
     at: number,
     { game = "", change = {} as Partial<Report>, all = names } = {},
   ) => {
-    const hash = name.repeat(64);
+    const hash = name.repeat(64).slice(0, 64);
     const match = { ...example, played: day(at % 28 || 28), ...change };
     reports.set(
       person + "/" + hash,
@@ -144,11 +153,18 @@ async function setup() {
       .prepare("INSERT INTO replays (person, hash, at) VALUES (?, ?, 0)")
       .run(person, hash);
     const host = Number(match.squadSuggestion.host.slice(1));
+    const roster = Object.fromEntries(
+      match.players.map((p) => [p.id, { name: p.id, tank: null }]),
+    );
     const seats = all.map((name, i) => ({
       account: account(names.indexOf(name) + 1),
       name,
       id: "p" + (i + 1),
       own: i < 8 === host <= 8 ? (1 as const) : (0 as const),
+      brief: JSON.stringify({
+        ...briefOf(seenBy({ roster, ...match }, "p" + (i + 1))),
+        own: i + 1 === host,
+      }),
     }));
     const more = { person, hash, at, size: 1 };
     await remember(DB, { game: game || undefined, seats }, more);
@@ -205,10 +221,20 @@ test("a player sees the matches recorded on their own team", async () => {
   await enter(page, bob, "bob");
   const list = await open("/mine");
   assert.equal(list.headers.get("cache-control"), "no-store");
-  assert.deepEqual(await list.json(), {
-    name: "Ｂob",
-    matches: [{ game, hash, seat: "p5", at: 1 }],
+  const { name, now, matches } = await list.json();
+  assert.equal(name, "Ｂob");
+  assert.ok(Math.abs(now - Date.now()) < 5000);
+  assert.equal(matches.length, 1);
+  const [{ brief, ...row }] = matches;
+  assert.deepEqual(row, {
+    game,
+    hash,
+    seat: "p5",
+    at: 1,
+    own: 1,
+    played: day(1),
   });
+  assert.equal(JSON.parse(brief).played, day(1));
   const report = await open("/mine/" + hash + "?at=1");
   assert.equal(report.status, 200);
   assert.match(report.headers.get("cache-control")!, /^private/);
@@ -223,10 +249,8 @@ test("a player sees the matches recorded on their own team", async () => {
   // Only the other team recorded this one.
   const rival = browser();
   await enter(rival, eve, "eve");
-  assert.deepEqual(await (await rival.open("/mine")).json(), {
-    name: "Eve",
-    matches: [],
-  });
+  const theirs = await (await rival.open("/mine")).json();
+  assert.deepEqual([theirs.name, theirs.matches], ["Eve", []]);
 });
 
 test("somebody says once who they are, and can change it", async () => {
@@ -236,8 +260,9 @@ test("somebody says once who they are, and can change it", async () => {
   const page = browser();
   const send = await enter(page, bob, "ann");
   const look = async () => {
-    const answer = await online(send)();
-    return answer.is === "in" && [answer.name, answer.matches.length];
+    const pool = online(send);
+    const answer = await pool.look();
+    return answer.is === "in" && [answer.name, pool.matches().length];
   };
   assert.deepEqual(await look(), ["Ann", 2]);
   // Also in another browser. And two accounts may be the same player.
@@ -276,7 +301,8 @@ test("somebody says once who they are, and can change it", async () => {
 
 test("a new name replaces the old one, for the same account", async () => {
   const { DB, find } = await setup();
-  const seat = { account: account(1), id: "p1", own: 1 as const };
+  const brief = JSON.stringify(briefOf({ ...example, played: day(1) }));
+  const seat = { account: account(1), id: "p1", own: 1 as const, brief };
   const at = (at: number, name: string) =>
     remember(
       DB,
@@ -374,41 +400,181 @@ test("signing out works, and only from this page", async () => {
   assert.equal((await open("/mine")).status, 401);
 });
 
-test("the app gets every match once, the newest first", async () => {
-  const { browser, add, reports, env, enter } = await setup();
+test("briefs can be made again from the reports", async () => {
+  const { base, add } = await setup();
+  const name = "O'Brien; DROP TABLE briefs";
+  const roster = Object.fromEntries(
+    example.players.map((p) => [p.id, { name, tank: null }]),
+  );
+  const change = { roster, played: day(1) };
+  await add("ann", "a", 1, { change });
+  await add("ann", "b", 2, { change: { played: day(2) } });
+  const rows = () =>
+    base
+      .prepare("SELECT * FROM briefs ORDER BY player, played")
+      .all()
+      .map((row) => ({ ...row }));
+  const before = rows();
+  assert.equal(before.length, 18);
+  base.exec("DELETE FROM briefs WHERE hash LIKE 'a%'");
+  const sql = refill({ ...example, ...change }, "ann", "a".repeat(64));
+  assert.doesNotMatch(sql, /Brien/);
+  base.exec(sql);
+  assert.deepEqual(rows(), before);
+  // Again changes nothing, and unknown reports add nothing.
+  base.exec(sql + refill({ ...example, ...change }, "ann", "c".repeat(64)));
+  assert.deepEqual(rows(), before);
+});
+/** Two letters that make up the hash of a replay. */
+const key = (i: number) => String(i).padStart(2, "0");
+/** The days of the matches that the app knows. */
+const days = (pool: Pool) =>
+  pool.matches().map((b) => Number(b.played!.slice(8, 10)));
+test("matches come in pages, and a new one by itself", async () => {
+  const { browser, add, env, enter, base } = await setup();
   const page = browser();
-  const look = online(sender(page), 2);
-  assert.deepEqual(await look(), { is: "out" });
+  const pool = online(sender(page));
+  assert.deepEqual(await pool.look(), { is: "out" });
   await page.signIn(ann);
-  assert.deepEqual(await look(), { is: "new" });
-  for (let i = 1; i <= 5; i++)
-    await add("ann", "" + i, i * 28e5, { change: { played: day(i) } });
+  assert.deepEqual(await pool.look(), { is: "new" });
+  const long = Date.now() - 1e7;
+  const late = (from: number, to: number) =>
+    Array.from({ length: from - to + 1 }, (_, i) => from - i);
+  for (let i = 1; i <= 25; i++)
+    await add("ann", key(i), long + i, {
+      change: { played: day(i) },
+    });
   await enter(page, ann, "ann");
-  // No report, and one that was removed in between.
-  reports.set("ann/" + "3".repeat(64), new Uint8Array([1, 2, 3]));
-  reports.delete("ann/" + "1".repeat(64));
-  const next = async () => {
-    const answer = await look();
-    if (answer.is !== "in") throw Error(answer.is);
-    return [
-      answer.matches.map((m) => m.played!.slice(8, 10)).join(" "),
-      answer.fresh,
-      answer.more,
-    ];
+  const look = async () => {
+    const answer = await pool.look();
+    assert.ok(answer.is === "in");
+    return answer.fresh;
   };
-  assert.deepEqual(await next(), ["05 04", true, true]);
-  assert.deepEqual(await next(), ["05 04 02", true, true]);
-  assert.deepEqual(await next(), ["05 04 02", true, false]);
-  assert.deepEqual(await next(), ["05 04 02", false, false]);
-  // One that was ready a little earlier but is seen later.
-  await add("ann", "6", 5 * 28e5 - 10, { change: { played: day(6) } });
-  assert.deepEqual(await next(), ["05 04 02 06", true, false]);
+  assert.equal(await look(), true);
+  assert.deepEqual(days(pool), late(25, 6));
+  assert.equal(pool.more(), true);
+  assert.equal(await look(), false);
+  // A page of a match that just came does not disturb the next one.
+  await add("ann", "e1", Date.now(), { change: { played: day(27) } });
+  assert.equal(await look(), true);
+  await pool.older();
+  assert.deepEqual(days(pool), [27, ...late(25, 1)]);
+  assert.equal(pool.more(), false);
+  await pool.older();
+  assert.equal(await look(), false);
+  // Read late, but played long ago.
+  await add("ann", "e2", Date.now(), {
+    change: { played: "2026-11-30T10:00:00" },
+  });
+  assert.equal(await look(), true);
+  assert.equal(days(pool).at(-1), 30);
   // Trouble loses nothing.
-  await add("ann", "7", 6 * 28e5, { change: { played: day(7) } });
+  await add("ann", "e3", Date.now(), { change: { played: day(28) } });
   env.BROWSE.limit = async () => ({ success: false });
-  await assert.rejects(look(), /429/);
+  await assert.rejects(pool.look(), /429/);
   env.BROWSE.limit = async () => ({ success: true });
-  assert.deepEqual(await next(), ["05 04 02 06 07", true, false]);
+  assert.equal(await look(), true);
+  assert.equal(days(pool)[0], 28);
+  // A summary that this version cannot read is no match at all.
+  base.prepare("UPDATE briefs SET brief = '{}' WHERE played = ?").run(day(28));
+  const again = online(sender(page));
+  await again.look();
+  assert.equal(days(again)[0], 27);
+});
+test("an address of an old match brings all that came after it", async () => {
+  const { browser, add, enter } = await setup();
+  const page = browser();
+  for (let i = 1; i <= 25; i++)
+    await add("ann", key(i), i, {
+      change: { played: day(i) },
+    });
+  const pool = online(await enter(page, ann, "ann"));
+  await pool.look();
+  await pool.older(minuteOf(day(3)));
+  assert.deepEqual([days(pool).length, days(pool).at(-1)], [23, 3]);
+  assert.equal(pool.more(), true);
+  await pool.older("all");
+  assert.equal(days(pool).length, 25);
+  assert.equal(pool.more(), false);
+});
+test("a report loads when it is opened, and only the last few stay", async () => {
+  const { browser, add, reports, enter } = await setup();
+  const page = browser();
+  const send = await nineOfAnn(page, enter, add);
+  let asked = 0;
+  const pool = online((async (path: string, init: RequestInit) => {
+    if (/^\/mine\//.test(path)) asked++;
+    return send(path, init);
+  }) as typeof fetch);
+  await pool.look();
+  assert.equal(asked, 0);
+  const number = (i: number) => minuteOf(day(i));
+  const first = await pool.report(number(1));
+  assert.deepEqual(
+    [first!.played, first!.number, first!.squadSuggestion.host],
+    [day(1), number(1), "p1"],
+  );
+  assert.equal(await pool.report(number(1)), first);
+  assert.equal(asked, 1);
+  for (let i = 2; i <= 7; i++) await pool.report(number(i));
+  assert.equal(asked, 7);
+  await pool.report(number(1));
+  assert.equal(asked, 8);
+  // Unknown, removed and damaged.
+  assert.equal(await pool.report(5), undefined);
+  reports.delete("ann/" + key(8).repeat(32));
+  reports.set("ann/" + key(9).repeat(32), new Uint8Array([1, 2, 3]));
+  assert.equal(await pool.report(number(8)), undefined);
+  assert.equal(await pool.report(number(9)), undefined);
+});
+/** Nine matches of Ann. */
+async function nineOfAnn(
+  page: ReturnType<Awaited<ReturnType<typeof setup>>["browser"]>,
+  enter: Awaited<ReturnType<typeof setup>>["enter"],
+  add: Awaited<ReturnType<typeof setup>>["add"],
+) {
+  for (let i = 1; i <= 9; i++)
+    await add("ann", key(i), i, {
+      change: { played: day(i) },
+    });
+  return enter(page, ann, "ann");
+}
+test("earlier matches in the same tank come without the ones between", async () => {
+  const { browser, add, enter } = await setup();
+  const page = browser();
+  const seated = (tank: "Maul" | "Helio") => ({
+    ...example.roster!,
+    p1: { ...example.roster!.p1, tank },
+  });
+  for (let i = 1; i <= 9; i++)
+    await add("ann", key(i), i, {
+      change: { played: day(i), roster: seated(i % 3 ? "Helio" : "Maul") },
+    });
+  const pool = online(await enter(page, ann, "ann"));
+  await pool.look();
+  const at = (i: number) => pool.matches().find((b) => b.played === day(i))!;
+  const before = async (i: number, most: number) =>
+    (await pool.before(at(i), most)).map((b) => Number(b.played!.slice(8, 10)));
+  assert.deepEqual(await before(9, 5), [6, 3]);
+  // Hindsight: later matches never count.
+  assert.deepEqual(await before(5, 2), [4, 2]);
+  assert.equal(pool.matches().length, 9);
+  assert.deepEqual(await pool.before({ ...at(9), tank: null }, 5), []);
+});
+test("strange questions for a page get no answer from the database", async () => {
+  const { browser, add, enter } = await setup();
+  const page = browser();
+  await add("ann", "a", 1);
+  await enter(page, ann, "ann");
+  const count = async (query: string) => {
+    const answer = await page.open("/mine?" + query);
+    return answer.ok ? (await answer.json()).matches.length : answer.status;
+  };
+  assert.equal(await count("before=9&from=&most=5"), 1);
+  assert.equal(await count("before=9&from=&most=99999999"), 1);
+  assert.equal(await count("before=9&from=&most=5&tank=' OR 1=1 --"), 0);
+  assert.equal(await count("before=9&from=&most=-1"), 1);
+  assert.equal(await count("before=9&from=&most=x"), 1);
 });
 
 test("recordings of one match become one, also when one comes late", async () => {
@@ -443,11 +609,13 @@ test("recordings of one match become one, also when one comes late", async () =>
   };
   const page = browser();
   await add("ann", "a", 28e6, { game: id, change: short });
-  const look = online(await enter(page, bob, "bob"));
+  const pool = online(await enter(page, bob, "bob"));
   const next = async () => {
-    const answer = await look();
-    if (answer.is !== "in") throw Error(answer.is);
-    return answer.matches.map((m) => [m.durationS, m.squadSuggestion.host]);
+    await pool.look();
+    const [b, ...more] = pool.matches();
+    assert.deepEqual(more, []);
+    const m = await pool.report(b.number);
+    return [[m!.durationS, m!.squadSuggestion.host]];
   };
   assert.deepEqual(await next(), [[40, "p5"]]);
   // The other team first, whose recording alone would show Bob nothing.
@@ -456,12 +624,15 @@ test("recordings of one match become one, also when one comes late", async () =>
     host: "p9",
     members: ["p9"],
   };
-  await add("eve", "b", 29e6, {
+  await add("eve", "b", Date.now(), {
     game: id,
-    change: { game, roster, squadSuggestion },
+    change: { played: day(28), game, roster, squadSuggestion },
   });
   assert.deepEqual(await next(), [[40, "p5"]]);
-  await add("ann", "c", 30e6, { game: id, change: { game, roster } });
+  await add("ann", "c", Date.now(), {
+    game: id,
+    change: { played: day(28), game, roster },
+  });
   assert.deepEqual(await next(), [[example.durationS, "p5"]]);
 });
 
@@ -473,7 +644,7 @@ test("without a server of ours the app works alone", async () => {
           status,
           headers: { "content-type": type },
         })) as typeof fetch,
-    )();
+    ).look();
   assert.deepEqual(await at(200, "text/html"), { is: "alone" });
   assert.deepEqual(await at(404, "text/plain"), { is: "alone" });
   await assert.rejects(at(503, "text/html"), /503/);

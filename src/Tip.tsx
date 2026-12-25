@@ -2,19 +2,23 @@ import { ChevronRight, Play, ThumbsUp, TrendingUp } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Finding } from "./advice";
 import { Button } from "./ui/Button";
+import { Link } from "./ui/Link";
 import { clock, count, msg } from "./messages";
 import s from "./board.module.css";
 type Props = {
-  finding: Finding;
+  finding: Omit<Finding, "weight">;
   // Jump to the moment in the replay on screen.
   seek?: (t: number) => void;
   // Or let the whole tip choose what a preview shows.
   choose?: () => void;
   chosen?: boolean;
+  // Or lead to the report, where it plays.
+  href?: string;
   children?: ReactNode;
 };
 /** Use when telling a player one thing to repeat or to try, with its moment. */
-export function Tip({ finding: f, seek, choose, chosen, children }: Props) {
+export function Tip(props: Props) {
+  const { finding: f, seek, choose, chosen, href, children } = props;
   const { title, detail } = msg.advice[f.kind](count(f.amount), count(f.of));
   const Icon = f.good ? ThumbsUp : TrendingUp;
   const t = f.t;
@@ -34,6 +38,10 @@ export function Tip({ finding: f, seek, choose, chosen, children }: Props) {
           <Button variant="cover" pressed={chosen} action={choose}>
             {title}
           </Button>
+        ) : href ? (
+          <Link variant="cover" href={href}>
+            {title}
+          </Link>
         ) : (
           title
         )}
@@ -46,7 +54,9 @@ export function Tip({ finding: f, seek, choose, chosen, children }: Props) {
       </h3>
       <p>{detail}</p>
       {children}
-      {choose && <ChevronRight className={s.more} size={20} aria-hidden />}
+      {(choose || href) && (
+        <ChevronRight className={s.more} size={20} aria-hidden />
+      )}
     </div>
   );
 }

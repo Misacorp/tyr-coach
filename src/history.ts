@@ -1,44 +1,37 @@
-import { findings, type FindingKind } from "./advice.ts";
-import type { Report } from "./report.ts";
-import { shotSummary } from "./shots.ts";
-import { model } from "./tanks.ts";
+import type { FindingKind } from "./advice.ts";
+import type { Brief } from "./brief.ts";
 
 /** Newest first. Matches without a date follow by number. */
-export const newest = (reports: Report[]) =>
-  [...reports].sort(
+export const newest = <T extends { played?: string; number: number }>(
+  list: T[],
+) =>
+  [...list].sort(
     (a, b) =>
       (b.played ?? "").localeCompare(a.played ?? "") || b.number - a.number,
   );
 
-/** The matches played before this one, newest first. Never later ones. */
-export function earlier(reports: Report[], m: Report) {
-  const list = newest(reports);
-  return list.slice(list.indexOf(m) + 1);
+export const recent = 10;
+/** Matches before this one in the same tank, newest first. Never later ones.
+ * Different tanks play too differently. */
+export function alike(list: Brief[], m: Brief) {
+  const all = newest(list);
+  return all
+    .slice(all.findIndex((b) => b.number === m.number) + 1)
+    .filter((b) => m.tank && b.tank === m.tank)
+    .slice(0, recent);
 }
-
-const recent = 10;
-/** The tank this player drove. */
-export const driven = (m: Report) => model(m, m.squadSuggestion.host);
-/** Earlier matches in the same tank. Different tanks play too differently. */
-const alike = (reports: Report[], m: Report) =>
-  earlier(reports, m).filter((r) => driven(m) && driven(r) === driven(m));
 /** Whether this match and those before it in the same tank hold a finding,
  * oldest first. */
-export const habit = (reports: Report[], m: Report, kind: FindingKind) =>
-  [m, ...alike(reports, m)]
+export const habit = (before: Brief[], m: Brief, kind: FindingKind) =>
+  [m, ...before]
     .slice(0, recent)
     .reverse()
-    .map((r) =>
-      findings(r, r.squadSuggestion.host).some((f) => f.kind === kind),
-    );
+    .map((b) => b.kinds.includes(kind));
 
 const enough = 3;
 /** The middle result of earlier matches in the same tank, once there are enough. */
-export function usual(reports: Report[], m: Report) {
-  const sums = alike(reports, m)
-    .filter((r) => r.hits)
-    .slice(0, recent)
-    .map((r) => shotSummary(r, r.squadSuggestion.host));
+export function usual(before: Brief[]) {
+  const sums = before.flatMap((b) => b.sums ?? []);
   if (sums.length < enough) return;
   const middle = (list: number[]) => {
     const sorted = list.sort((a, b) => a - b);

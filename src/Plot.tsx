@@ -16,6 +16,7 @@ import { Marker } from "./Marker";
 import { ModuleIcon } from "./ModuleIcon";
 import { Backdrop } from "./Backdrop";
 import { Shells } from "./Shells";
+import { SightRings } from "./SightRings";
 import { GroundLayer } from "./GroundLayer";
 import type { Cell } from "./ground";
 import type { Spot } from "./hooks/useSpotlight";
@@ -112,6 +113,21 @@ export function Plot({
       <Outlines />
       <Backdrop map={m.map} view={view} plain={cells.length > 0} />
       {cells.length > 0 && <GroundLayer cells={cells} view={view} />}
+      {items.map(
+        (p) =>
+          p.id === hover &&
+          p.at &&
+          !p.lost && (
+            <SightRings
+              key={p.id}
+              m={m}
+              id={p.id}
+              time={time}
+              at={p.at}
+              view={view}
+            />
+          ),
+      )}
       {items.map((p) => (
         <path
           key={p.id}

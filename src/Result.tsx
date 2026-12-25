@@ -1,24 +1,30 @@
-import { ShieldX, Trophy } from "lucide-react";
-import type { Report } from "./report";
+import { CircleHelp, LogOut, ShieldX, Trophy } from "lucide-react";
+import type { Brief } from "./brief";
 import { bannerOf } from "./banners";
-import { driven } from "./history";
+import { endingOf } from "./ending";
 import { mapName, msg, when } from "./messages";
 import { TankIcon } from "./TankIcon";
 import s from "./home.module.css";
-type Props = { m: Report; note?: string };
+type Props = { b: Brief; note?: string };
 /** Use when a match should show at a glance how it ended. */
-export function Result({ m, note }: Props) {
-  const tank = driven(m);
-  const banner = bannerOf(m.map);
-  const won = m.outcome === "win";
+export function Result({ b, note }: Props) {
+  const banner = bannerOf(b.map);
+  const { title, look, guess } = endingOf(b);
+  const Icon = guess
+    ? LogOut
+    : look === "won"
+      ? Trophy
+      : look
+        ? ShieldX
+        : CircleHelp;
   return (
     <header
-      className={[s.result, m.outcome && (won ? s.won : s.lost)]
+      className={[s.result, look && s[look], guess && s.guessed]
         .filter(Boolean)
         .join(" ")}
     >
       {banner && <img src={banner} alt="" className={s.banner} />}
-      {m.outcome && (
+      {look && (
         <svg
           className={s.bands}
           viewBox="0 0 400 100"
@@ -30,19 +36,23 @@ export function Result({ m, note }: Props) {
           <path d="M370 0H400V100H320Z" opacity=".3" />
         </svg>
       )}
-      {tank && <TankIcon tank={tank} large />}
+      {b.tank && <TankIcon tank={b.tank} large />}
       <div>
-        {m.outcome && (
-          <p className={s.verdict}>
-            {won ? <Trophy size={24} /> : <ShieldX size={24} />}
-            {won ? msg.victory : msg.defeat}
-          </p>
-        )}
-        <h2>{msg.drove(tank ?? msg.unknownTank, mapName(m.map))}</h2>
+        <p className={s.verdict}>
+          <Icon size={24} />
+          {title}
+        </p>
+        <h2>{msg.drove(b.tank ?? msg.unknownTank, mapName(b.map))}</h2>
         <small>
-          {[note, when(m), !m.outcome && !note && msg.noResult]
+          {[note, when(b), !look && !guess && msg.noWinner]
             .filter(Boolean)
             .join(msg.separator)}
+          {guess && (
+            <>
+              {msg.separator}
+              <strong className={look && s[look]}>{guess}</strong>
+            </>
+          )}
         </small>
       </div>
     </header>

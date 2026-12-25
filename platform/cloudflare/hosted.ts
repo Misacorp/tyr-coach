@@ -170,7 +170,7 @@ async function answer(
   if (size > limits.report) return reply(413);
   const at = Date.now();
   if (request.headers.get("content-type") === "application/gzip") {
-    const seats = unpack(request.headers.get(header));
+    const seats = await unpack(request.headers.get(header));
     if (!seats) return reply(400);
     const body = await request.arrayBuffer();
     // First the report, so that nobody finds a match without one.
@@ -216,7 +216,7 @@ async function manage(request: Request, env: Env, url: URL) {
     await env.REPORTS.delete(person + "/" + hash);
     // Without the row, the uploader sends the replay again if it still has it.
     await env.DB.batch(
-      ["replays", "seats"].map((table) =>
+      ["replays", "seats", "briefs"].map((table) =>
         env.DB.prepare(
           `DELETE FROM ${table} WHERE person = ? AND hash = ?`,
         ).bind(person, hash),

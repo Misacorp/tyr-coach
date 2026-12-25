@@ -4,9 +4,11 @@ import { hrefOf, routeOf, type Route } from "../src/routes.ts";
 
 test("every page survives its own address", () => {
   const pages: Route[] = [
-    { page: "match", match: undefined },
-    { page: "match", match: 0 },
-    { page: "match", match: 12 },
+    { page: "match", match: undefined, tip: undefined },
+    { page: "match", match: 0, tip: undefined },
+    { page: "match", match: 12, tip: undefined },
+    { page: "match", match: 12, tip: "crossfire" },
+    { page: "matches" },
     { page: "replay", match: 12, at: 141 },
     { page: "replay", match: 12, at: undefined },
     { page: "replay", match: undefined, at: 5 },
@@ -28,8 +30,8 @@ test("an unknown address leads to the last match", () => {
     "#/match/1/x",
   ])
     assert.deepEqual(
-      { match: undefined, ...routeOf(hash) },
-      { page: "match", match: undefined },
+      { match: undefined, tip: undefined, ...routeOf(hash) },
+      { page: "match", match: undefined, tip: undefined },
       hash,
     );
   const replay = routeOf("#/match/3/replay?t=-4");

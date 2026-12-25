@@ -29,6 +29,13 @@
   height: 100%;
   fill: currentColor;
 }
+/* Nobody saw the end, so the color is quieter. */
+.guessed .bands {
+  opacity: 0.5;
+}
+.result.guessed .verdict {
+  color: var(--text);
+}
 .won {
   color: var(--gain);
 }

@@ -1,3 +1,6 @@
+import { useMemo } from "react";
+import { advice } from "./advice";
+import { sceneOf } from "./scenes";
 import type { Report } from "./report";
 import {
   Play,
@@ -45,6 +48,11 @@ export function Playback({ m, timer, layers, change }: Props) {
       style: team === side ? s.friendly : s.opponent,
     };
   });
+  const host = m.squadSuggestion.host;
+  const scenes = useMemo(
+    () => advice(m, host).flatMap((f) => sceneOf(m, host, f) ?? []),
+    [m, host],
+  );
   const toggles = [
     ["routes", msg.routes, Route],
     ["deaths", msg.deaths, Skull],
@@ -96,6 +104,15 @@ export function Playback({ m, timer, layers, change }: Props) {
           preserveAspectRatio="none"
           aria-hidden="true"
         >
+          {scenes.map((x1) => (
+            <rect
+              key={x1.kind}
+              className={x1.good ? s.gainArea : s.leadArea}
+              x={x(x1.start)}
+              width={x(x1.end - x1.start)}
+              height="6"
+            />
+          ))}
           {teams.map((team, i) => (
             <g key={i} className={team.style} stroke="currentColor" fill="none">
               <path

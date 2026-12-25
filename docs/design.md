@@ -58,6 +58,10 @@ Each state has its own sign, so that two at once never draw two boxes around eac
 
 A click followed by the space key leaves no ring: `useSpaceKey` lets go of a button that was only clicked. Buttons side by side keep at least the `tight` gap, text next to a button the `control` gap. A browser test measures this on every page. Marks for the current page keep their room when they are off, so text does not shift.
 
+### Menu and scroll bars
+
+Everything in the menu reaches from edge to edge, the logo too, so that the whole strip can be pressed. Scroll bars are thin and square, in the petrol of the contour lines. They turn light blue under the pointer and lime while they are dragged, the same as everything else that is chosen.
+
 ### Keys and motion
 
 - Space plays and pauses, whatever has the focus. Enter presses the focused control. Escape closes what is open or lets go of the chosen hit.
@@ -78,11 +82,55 @@ A click followed by the space key leaves no ring: `useSpaceKey` lets go of a but
 
 | Page           | Question                     | Holds                                                                                         |
 | -------------- | ---------------------------- | --------------------------------------------------------------------------------------------- |
-| Last match     | How did it go, and what now? | Result, one tip to try and one to repeat, dealt against taken, an action replay of the moment |
+| Home           | How did it go, and what now? | The report of the newest match, with links to Recent matches and Patterns                     |
+| Recent matches | Which match was that?        | Every match, a page of 20 at a time, with a quick look at the one under the pointer           |
+| Report         | How did this match go?       | Result, one tip to try and one to repeat, dealt against taken, an action replay of the moment |
 | Replay         | What exactly happened there? | The map as large as possible, both teams, exchanges in step with the timeline                 |
 | Patterns       | What keeps happening?        | Five graphs, for any tank and map                                                             |
 | Settings       | Who am I here?               | The player, and signing out                                                                   |
-| Recent matches | Which match was that?        | A drawer, not a page. Map picture, tank, result, date and the main tip                        |
+
+### Names and icons
+
+One name and one icon for each thing, everywhere: on buttons, in titles, in the menu and in the documents.
+
+| Name           | What it is                                                    | Icon                   |
+| -------------- | ------------------------------------------------------------- | ---------------------- |
+| Home           | The newest match. New players land here                       | House                  |
+| Recent matches | The list of matches                                           | List                   |
+| Quick look     | The panel beside that list, about one match                   | none                   |
+| Report         | The page about one match: result, tips, damage, action replay | Clipboard with lines   |
+| Replay         | The whole match on the map ("View full replay")               | Play                   |
+| Action replay  | The small map in a report that plays the moment of a tip      | none                   |
+| Tip            | One thing to try or to repeat                                 | Rising line / thumb up |
+| Patterns       | Graphs over many matches                                      | Bars with a line       |
+| Settings       | The player, and signing out                                   | Gear                   |
+
+"Last match" became "Home", because a new player looked for a way home and did not find it. "Match report", "feedback" and "last match" are no longer used. Every way to a report is `src/ReportLink.tsx`: green in the replay, and a dark badge on the picture of the map in a list, so that it does not stick out of the row.
+
+### How a match ended
+
+Every match has one of these, and `src/ending.ts` picks the words for every screen:
+
+| Words                           | When                                                       | Color        |
+| ------------------------------- | ---------------------------------------------------------- | ------------ |
+| Victory, Defeat (Win, Loss)     | The replay holds the result                                | Full         |
+| Left early · Likely win or loss | The player left before the end, and one team was far ahead | Outline only |
+| Left early · Too close to call  | The player left before the end, and neither team was       | None         |
+| No result · Winner unknown      | The replay has the scoreboard but no winner, or no health  | None         |
+
+"Left early" says what the player did, in words that need no explanation. A likely end never looks like a sure one: its band is an outline, and its mark in Patterns is empty inside. The [rule and its evidence](replays.md#left-early) are written down.
+
+## Recent matches
+
+A page and not a drawer any more (owner's choice of a prototype, 25 December 2026). A row leads to the replay, and its badge to the report. Pointing at a row shows a quick look: result, tips and damage. Every line there keeps its height, so nothing jumps from match to match. A tip in it leads to the report with its moment playing (`#/match/<number>?tip=<kind>`).
+
+The list loads 20 matches at a time, before the reader reaches the end. Whoever returns finds the match they came from.
+
+## The replay page
+
+The tips stand above the own team as **Your tips**, whichever tank is open. A press goes to the moment. A second press, while that moment is on screen, closes the tip.
+
+A tank under the pointer shows two circles: a faint one for how far it sees, and a yellow one for how close an opponent must be to spot it. They appear only then, because sixteen pairs would hide the map. The number stands on the circle. What the numbers rest on is in [replays](replays.md#sight). Bushes and hills are not in the recording, so no tip uses the circles.
 
 ## Team lists in the replay
 
@@ -110,11 +158,11 @@ It plays the highlight behind the chosen tip. The upper left corner says so in w
 
 ## From match to match
 
-Previous, latest and next match stand above the result, small and gray, because the lesson is what the page is for (owner feedback of 25 December 2026). Previous is the older one. An impossible step leaves its place empty, and the row does not fade in, so pressing the same spot again goes one match further. Next to the newest match leads to the address of the last match, which also follows new ones.
+Previous, latest and next match stand above the result, small and gray, because the lesson is what the page is for (owner feedback of 25 December 2026). Their ends line up with the edges of what is below them. In the middle of the row on Home stand Recent matches and Patterns, because new players land there. Previous is the older one. An impossible step leaves its place empty, and the row does not fade in, so pressing the same spot again goes one match further. Next to the newest match leads to the address of the last match, which also follows new ones.
 
 ## Saved matches
 
-Opened matches are saved without asking and without a message. The way to remove them is at the end of Recent matches, where the matches themselves are, and it asks once. A match is shown before it is saved. A message appears only when saving failed or a saved match no longer fits the app. A private single-file page keeps its own copy of a match when both have it.
+Opened matches are saved without asking and without a message. The way to remove them is at the end of Recent matches, after the last one, where the matches themselves are, and it asks once. A match is shown before it is saved. A message appears only when saving failed or a saved match no longer fits the app. A private single-file page keeps its own copy of a match when both have it.
 
 ## Hosted matches
 

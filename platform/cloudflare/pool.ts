@@ -2,7 +2,7 @@
 // belongs to a Discord account. Players know each other from the game, so none
 // of this is a secret. See docs/hosting.md.
 import type { Env } from "./hosted.ts";
-import type { Seats } from "../shared/seats.ts";
+import { indexOf, type Seats } from "../shared/seats.ts";
 
 type DB = Env["DB"];
 
@@ -22,7 +22,11 @@ export function remember(
   }: Record<"person" | "hash", string> & Record<"at" | "size", number>,
 ) {
   const rows = JSON.stringify(
-    seats.map((seat) => ({ ...seat, fold: fold(seat.name) })),
+    seats.map((seat) => ({
+      ...seat,
+      ...indexOf(seat.brief),
+      fold: fold(seat.name),
+    })),
   );
   return db.batch([
     // Most players are known already. Only a change costs a write.
@@ -45,6 +49,15 @@ export function remember(
       .bind(rows, at, person, hash, game ?? hash),
     db
       .prepare(
+        `INSERT OR REPLACE INTO briefs
+           (player, at, person, hash, game, seat, own, played, tank, brief)
+         SELECT players.id, ?2, ?3, ?4, ?5, value ->> 'id', value ->> 'own',
+           value ->> 'played', value ->> 'tank', value ->> 'brief'
+         FROM json_each(?1) JOIN players ON account = value ->> 'account'`,
+      )
+      .bind(rows, at, person, hash, game ?? hash),
+    db
+      .prepare(
         `UPDATE replays SET state = 'read', at = ?, size = ?
          WHERE person = ? AND hash = ?`,
       )
@@ -52,26 +65,58 @@ export function remember(
   ]);
 }
 
-/** Every recording of the matches in which this player was on the team of
- * somebody who recorded, if there is a new one among them. */
-export async function matchesOf(db: DB, player: number, after: number) {
-  // Browsers ask each minute. This finds out with one row that nothing is new.
-  const fresh = await db
-    .prepare("SELECT 1 FROM seats WHERE player = ? AND at > ? LIMIT 1")
-    .bind(player, after)
-    .first();
-  if (!fresh) return [];
+const columns = "game, hash, seat, at, own, played, brief";
+export type Row = {
+  game: string;
+  hash: string;
+  seat: string;
+  at: number;
+  own: number;
+  played: string;
+  brief: string;
+};
+/** Every recording of the matches that became ready after a moment. */
+export async function matchesAfter(db: DB, player: number, after: number) {
   const { results } = await db
+    // Browsers ask each minute. Mostly this reads one row and finds nothing.
     .prepare(
-      `WITH mine AS (SELECT game, hash, seat, own, at FROM seats
-         WHERE player = ?1 ORDER BY at DESC LIMIT 300)
-       SELECT game, hash, seat, at FROM mine WHERE game IN (
-         SELECT game FROM mine GROUP BY game
-         HAVING max(own) = 1 AND max(at) > ?2)
-       ORDER BY at DESC`,
+      `SELECT ${columns} FROM briefs WHERE player = ?1 AND game IN (
+         SELECT game FROM seats WHERE player = ?1 AND at > ?2)
+       AND EXISTS (SELECT 1 FROM seats WHERE player = ?1 AND at > ?2)
+       ORDER BY played DESC`,
     )
     .bind(player, after)
-    .all();
+    .all<Row>();
+  return results;
+}
+
+export type Page = {
+  /** Only matches that began before this one. */
+  before: string;
+  /** And not before this one. */
+  from: string;
+  tank: string;
+  most: number;
+};
+/** Every recording of the newest matches in which this player was on the team
+ * of somebody who recorded. */
+export async function matchesOf(
+  db: DB,
+  player: number,
+  { before, from, tank, most }: Page,
+) {
+  const { results } = await db
+    .prepare(
+      `WITH page AS (
+         SELECT game, max(played) AS last FROM briefs
+         WHERE player = ?1 AND own = 1 AND played < ?2 AND played >= ?3
+           AND (?4 = '' OR tank = ?4)
+         GROUP BY game ORDER BY last DESC LIMIT ?5)
+       SELECT ${columns} FROM briefs WHERE player = ?1
+         AND game IN (SELECT game FROM page) ORDER BY played DESC`,
+    )
+    .bind(player, before, from, tank, most)
+    .all<Row>();
   return results;
 }
 

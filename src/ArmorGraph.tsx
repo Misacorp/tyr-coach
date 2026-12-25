@@ -1,9 +1,9 @@
 import { msg, share } from "./messages";
-import type { Report } from "./report";
+import type { Brief } from "./brief";
 import { armor, armorStory } from "./stories";
 import { Story } from "./Story";
 import s from "./patterns.module.css";
-type Props = { reports: Report[] };
+type Props = { matches: Brief[] };
 const text = msg.stories.armor;
 const hole = 26,
   rim = 112;
@@ -16,8 +16,8 @@ const slice = (from: number, to: number, middle: number, half: number) =>
   `M${point(from, middle - half)}A${from} ${from} 0 0 1 ${point(from, middle + half)}` +
   `L${point(to, middle + half)}A${to} ${to} 0 0 0 ${point(to, middle - half)}Z`;
 /** Use when asking which side of the tank meets the shells, and which holds. */
-export function ArmorGraph({ reports }: Props) {
-  const found = armor(reports);
+export function ArmorGraph({ matches }: Props) {
+  const found = armor(matches);
   const { sides, front, rest, tanks, partial } = found;
   const story = armorStory(found);
   const width = 360 / sides.length;

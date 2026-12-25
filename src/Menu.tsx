@@ -21,8 +21,7 @@ type Props = {
   over: boolean;
   toggle: () => void;
   // The menu entry of the page on screen, if it has one.
-  here?: "home" | "patterns" | "settings";
-  matches: () => void;
+  here?: "home" | "matches" | "patterns" | "settings";
   open: (files: File[]) => void;
   // Only somebody who is signed in has any.
   settings: boolean;
@@ -71,9 +70,14 @@ export function Menu(props: Props) {
         >
           {inside(House, msg.home)}
         </Link>
-        <Button variant="nav" {...shown(msg.recent)} action={props.matches}>
+        <Link
+          variant="nav"
+          {...shown(msg.recent)}
+          href={hrefOf({ page: "matches" })}
+          current={here === "matches"}
+        >
           {inside(List, msg.recent)}
-        </Button>
+        </Link>
         <Link
           variant="nav"
           {...shown(msg.patterns)}

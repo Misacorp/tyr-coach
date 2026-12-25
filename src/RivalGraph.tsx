@@ -1,15 +1,15 @@
 import { count, msg, signed } from "./messages";
-import type { Report } from "./report";
+import type { Brief } from "./brief";
 import { rivals, rivalStory } from "./stories";
 import { Story } from "./Story";
 import { TankIcon } from "./TankIcon";
 import s from "./patterns.module.css";
-type Props = { reports: Report[] };
+type Props = { matches: Brief[] };
 const text = msg.stories.rivals;
 const percent = (n: number) => n.toFixed(2) + "%";
 /** Use when asking which opposing tanks win their fights with the player. */
-export function RivalGraph({ reports }: Props) {
-  const rows = rivals(reports);
+export function RivalGraph({ matches }: Props) {
+  const rows = rivals(matches);
   const story = rivalStory(rows);
   const top = Math.max(1, ...rows.flatMap((r) => [r.dealt, r.taken]));
   // A little air, so that marks at the ends stay whole.

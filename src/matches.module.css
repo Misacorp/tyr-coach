@@ -1,0 +1,162 @@
+/* The list of matches, and a quick look at the one under the pointer. */
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--section);
+  align-items: start;
+  max-width: var(--content);
+  margin: 0 auto;
+  padding: var(--section);
+}
+.title {
+  margin-bottom: var(--control);
+}
+.list {
+  display: grid;
+  gap: var(--tight);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.list h3 {
+  display: flex;
+  gap: var(--group);
+  justify-content: space-between;
+  margin: var(--control) 0 var(--tight);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--micro);
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+}
+.row {
+  position: relative;
+  background: var(--panel);
+}
+.row a:first-child {
+  margin: 0;
+}
+/* On the picture of the map, clear of the band at its end. */
+.row a:last-child {
+  position: absolute;
+  top: 50%;
+  right: var(--page);
+  transform: translateY(-50%);
+}
+.rest {
+  color: var(--muted);
+}
+.seen .row a:first-child {
+  background: var(--raised);
+}
+.numbers {
+  position: absolute;
+  right: 26%;
+  top: 0;
+  bottom: 0;
+  display: grid;
+  align-content: center;
+  font-family: var(--mono);
+}
+.numbers > span {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--control);
+}
+.numbers svg {
+  width: var(--dock);
+  height: var(--control);
+}
+.dealt {
+  color: var(--friendly);
+}
+.taken {
+  color: var(--ember);
+}
+.row img[src*="banner"],
+.row a > span:first-child > [data-banner] {
+  width: 24%;
+}
+.tips {
+  max-width: 56%;
+  white-space: nowrap;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--group);
+}
+.look {
+  position: sticky;
+  top: var(--section);
+}
+.quick {
+  display: grid;
+  gap: var(--control);
+}
+.quick header {
+  padding: var(--control) var(--group);
+}
+/* Every line stays one line, so nothing jumps from match to match. */
+.quick header h2,
+.quick header p,
+.quick header small {
+  white-space: nowrap;
+}
+.quick header h2 {
+  font-size: var(--body);
+}
+.quick.quick header p {
+  font-size: var(--heading);
+}
+.quick header > div {
+  flex: 1;
+  min-width: 0;
+}
+/* The player's own lessons in the replay. */
+.coach {
+  display: grid;
+  gap: var(--tight);
+  padding: var(--control) 0;
+}
+.coach h2 {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--micro);
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+}
+.coach > div {
+  padding-left: 0;
+  background: var(--panel);
+}
+.coach p {
+  margin: 0;
+  padding: 0 var(--control) var(--control);
+  color: var(--muted);
+  font-size: var(--caption);
+}
+.coach .now {
+  background: var(--raised);
+}
+.grow {
+  flex: 1;
+}
+@media (max-width: 900px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--group);
+  }
+  .look {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .numbers,
+  .list h3 span,
+  .row a > span:first-child > [data-banner] {
+    display: none;
+  }
+  .row a > span:first-child > span:last-child {
+    max-width: 50%;
+  }
+}

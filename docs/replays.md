@@ -184,6 +184,33 @@ Baseline over ten matches: an ally's stretch lasts 12 s (median), 53% include a 
 
 **Chases were tested and left out.** A trial rule looked for a player moving 50 m or more towards an opponent below 40% health within 8 s. It found 55 cases. The target died in 27 of them, 4 to the chaser. The chaser died in 4. Movement towards a weak opponent does not prove intent, and 55 cases are too few to judge the choice. Run the trial again once about 50 recordings are available, and compare with moves towards healthy opponents.
 
+## Sight
+
+The game draws two circles around a tank: how far it sees, and how close an opponent must be to spot it. The replay page shows both for the tank under the pointer (Sight v1, `src/sight.ts`).
+
+| Circle | Where it comes from |
+| --- | --- |
+| Sees | 400 m. The game's data has this for all 20 tanks. No recording says otherwise. |
+| Spotted within | 400 m × (1 − camouflage). The recording holds the camouflage of all 16 tanks at every moment. |
+
+Camouflage is value 65 of `TyrAttributeSetVehicleStats`. The recording does not name it. For 268 of 375 players in 24 recordings, the first value equals `CamoPercentage` in the [official data](https://github.com/StokeGames/GameData) (build 43446). All others have more and never less, which fits talents, but the recording does not say why. Those players drove 18 of the 20 tanks, and each of the 18 was seen with exactly the official value. The Atlas has none, and none is recorded. `src/decode/camo.ts` keeps each change as `camo` in the report. It adds 0.6% to the size.
+
+| Tank | Camouflage | Spotted within |
+| --- | --- | --- |
+| Fuse | 45% | 220 m |
+| Kestrel | 39% | 244 m |
+| Ranger | 23% | 308 m |
+| Maul | 6% | 376 m |
+| Atlas | 0% | 400 m |
+
+A shot lowers it to `camouflage × 0.6 − 15` for half a second: 1,578 of 1,687 recorded drops fit. A Kestrel can then be spotted within 366 m. Not every shot shows such a drop in the recording, so the circle is sometimes too small just then.
+
+**Checked against real spotting.** In 24 recordings, an opponent became spotted 726 times while both sides' places were known. The nearest tank of the own team was inside the circle 699 times (96%). With the value from the game's data instead, 685 times (94%). That is what reports from before 25 December 2026 use, and the page then says "Usually".
+
+**Inside the circle is not the same as spotted.** Only 61% of the seconds inside a visible opponent's circle were spotted ones. Hills, buildings and bushes hide a tank, and the recording does not hold them. So the circles are only drawn. No tip uses them.
+
+**Hindsight:** the values of opponents are also known while they are hidden. The page shows circles only for tanks that are on the map at that moment. A rule must never use the others.
+
 ## Running totals, reloads and height
 
 Added on 25 December 2026. All three are optional in a report. Older reports stay valid without them, and nothing on the screen uses them yet. They make a compressed report about 8% larger, 0.27 MB on average.
@@ -223,6 +250,22 @@ This describes finished matches. With two to four matches per map it is no advic
 All pictures come from the official repository of Stoke Games and are part of this one, see [their rules](../public/stoke/README.md). Dunes has no official picture, so it shows a grid. The board draws its own module icons.
 
 `src/maps.ts` holds the centre and width of each picture in metres, read from the public TyrStats page code on 23 December 2026. The official pictures are the same files, byte for byte. Tracks from Core, Divide, Expanse, Ravine and Wind Valley were checked by eye against roads and rocks. The other maps are untested. Recheck after a map revision. The game puts a revision in the file name: build 43444 plays Core as `Map_Core_V2`. The app leaves the number out of the name and picture, because the official pictures of this build hold only one Core.
+
+## Left early
+
+A recording ends when the player leaves, and then it holds no result and no scoreboard. Standing v1 (`src/standing.ts`) says who was ahead, from the last known health of both teams:
+
+| Share of all health that is ours | Words |
+| --- | --- |
+| 60% or more | Likely win |
+| 40% or less | Likely loss |
+| between | Too close to call |
+
+**Evidence.** In 24 finished matches, the shares were looked at after every loss of a tank. When one team had 60% or more, it went on to win in 144 of 144 such moments. At 55% it was right in 200 of 202: match 39 turned around. Moments of one match are not independent, so this is 24 matches and not 144.
+
+On 42 matches it gives 15 wins, 9 losses, 1 likely win, 7 likely losses and 8 that are too close. Two have a scoreboard but no winner, and stay without a result: the rule says nothing when there is a scoreboard, because then the player did not leave early. Without the health of both teams it says nothing either.
+
+A likely win never counts as a win. Patterns counts it apart, and no tip uses it.
 
 ## Feedback on every new match
 
@@ -295,7 +338,7 @@ The build 43444 lookup in `src/decode/roster.ts` combines [decoder class notes](
 
 ## Patterns
 
-**Patterns** asks five questions about the matches of the chosen tank and map. Each has its own graph, with the answer above it. The calculations are in `src/stories.ts` (stories v1).
+**Patterns** asks five questions about the matches of the chosen tank and map. Each has its own graph, with the answer above it. The calculations are in `src/stories.ts` (stories v1). They read the summary of each match (`src/brief.ts`, about 600 bytes) and never the replays, so a thousand matches are half a megabyte. On 42 matches, all five graphs, "usually" and the habits were the same as from the whole reports.
 
 | Question | Graph | Speaks from |
 |---|---|---|

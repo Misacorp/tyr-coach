@@ -9,6 +9,35 @@ body {
   font-size: var(--body);
   line-height: var(--readable);
 }
+/* Square and thin, in the color of the lines behind the page. It lights up
+ * under the pointer and turns green in the hand. */
+* {
+  scrollbar-color: var(--petrol) transparent;
+  scrollbar-width: thin;
+}
+@supports selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-color: auto;
+    scrollbar-width: auto;
+  }
+  ::-webkit-scrollbar {
+    width: var(--control);
+    height: var(--control);
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--petrol);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--friendly);
+  }
+  ::-webkit-scrollbar-thumb:active {
+    background: var(--primary);
+  }
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
 :focus-visible {
   outline: var(--ring) solid var(--text);
   outline-offset: calc(-1 * var(--hair));
@@ -51,6 +80,33 @@ small,
 }
 .unit:hover {
   filter: brightness(1.25);
+}
+/* The bright circle is where a tank is seen from, the other what it sees. */
+.sight {
+  pointer-events: none;
+  text-anchor: middle;
+}
+.sight circle {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+}
+.sight .sees {
+  opacity: 0.5;
+  stroke-dasharray: 2 8;
+}
+.sight .seen {
+  fill: var(--highlight);
+  fill-opacity: 0.1;
+  stroke: var(--highlight);
+}
+.sight text {
+  font-size: var(--caption);
+  font-weight: var(--bold);
+  fill: var(--text);
+  stroke: var(--canvas);
+  stroke-width: var(--tight);
+  paint-order: stroke;
 }
 .plate,
 .combat {
@@ -357,16 +413,13 @@ h2 {
   top: 0;
   z-index: 1;
   height: 100dvh;
-  padding: var(--control);
   display: flex;
   flex-direction: column;
-  gap: var(--tight);
   background: var(--panel);
 }
 /* Apart from the pages about matches. */
 .bottom {
   margin-top: auto;
-  padding-top: var(--control);
   border-top: var(--hair) solid var(--line);
 }
 .above {
@@ -374,23 +427,24 @@ h2 {
 }
 .brand {
   display: flex;
-  align-items: center;
-  gap: var(--tight);
   color: var(--primary);
+}
+.brand button {
+  flex: none;
+  width: var(--dock);
+  min-height: var(--dock);
 }
 .title {
   display: flex;
   align-items: center;
   gap: var(--control);
-  min-height: var(--page);
-  margin: 0;
+  min-height: var(--target);
+  margin: var(--control) 0 0;
   color: var(--muted);
   font-size: var(--caption);
 }
-/* The arrow lines up with the lists below it. */
 .title a {
   flex: none;
-  margin-left: calc(-1 * var(--control));
 }
 /* Covers the page while a file is held over it or being read. */
 .drop {
@@ -636,6 +690,11 @@ h2 {
   color: var(--muted);
 }
 /* The main page. One match, and the moments that made it. */
+/* The place of the map until it is loaded. */
+.waiting {
+  min-height: var(--plot);
+  background: var(--panel);
+}
 .home {
   display: grid;
   grid-template-columns: minmax(0, 1fr) min(
@@ -686,7 +745,7 @@ h2 {
   font-size: var(--body);
   padding-top: var(--tight);
 }
-.lesson .advice:has(button):hover,
+.lesson .advice:has(.more):hover,
 .lesson .chosenTip {
   background: var(--raised);
 }

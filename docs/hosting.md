@@ -60,9 +60,25 @@ The app is the content of `dist`. Cloudflare serves these files [without the Wor
 2. `/signed-in` accepts only the browser that began. It asks Discord for the account number and forgets the token.
 3. The browser keeps the number, a date in 30 days and our signature, in a cookie that scripts cannot read. Nothing is stored on the server. **Sign out** deletes it, and the reports in the browser's cache.
 4. The first time, the app asks which player this is. `/players?name=` finds players by the beginning of their name, and `PUT /player/<number>` keeps the choice in D1. **Settings** changes it.
-5. `/mine` lists the recordings of that player's matches, and `/mine/<sha256>?at=<time>` is one report. The app asks again every minute while it is in view.
+5. `/mine` lists the newest 20 of that player's matches, each with its summary. `?before=<date>` gives the 20 before, `&tank=` only those in one tank, `&from=<date>` and `&most=` more at once (at most 2,000), and `?after=<time>` what came in since. The app asks for that every minute while it is in view.
+6. `/mine/<sha256>?at=<time>` is one whole report. The app loads it when somebody opens the match, and keeps the last six.
 
 A browser never gets the rights of a key, and a key never those of a browser. Limits: 60 sign-ins a minute for one internet address and 300 requests a minute for one Discord account.
+
+### Summaries
+
+A report is a quarter of a megabyte, and its summary 600 bytes (`src/brief.ts`). The Lambda makes one for each of the 16 players, and D1 keeps them in `briefs`. Lists, graphs and "usually" need nothing else.
+
+| | Before | Now |
+| --- | --- | --- |
+| Open the app with 42 matches | every report, 10 MB | 20 summaries, 18 kB, and one report |
+| Open Patterns with 126 matches | every report, 30 MB | 126 summaries, 98 kB |
+
+**After a change of a tip, a graph's rule or `Brief`, raise `briefVersion` and refill the table.** An app does not read summaries of another version, so matches are missing until then:
+
+1. Deploy the Worker, then the Lambda.
+2. `npm run refill -- "$FOLDER" <address>` reads every report again and writes `$FOLDER/Refill.sql`. It holds no names.
+3. `npx wrangler@4.177.0 d1 execute tyr-coach --remote --file "$FOLDER/Refill.sql" --config platform/cloudflare/wrangler.jsonc`
 
 ### Everybody's matches together
 
@@ -86,7 +102,7 @@ A replay that could not be read is missing without a word in the app. Only `coll
 1. Ask the Worker whether this file is wanted, and who the player is. Delete it if not.
 2. Check the size, the hash and the header.
 3. Decode with [limits on work](replays.md#the-decoder), then the same strict checks as for an opened report.
-4. Hand over the report. Delete the replay.
+4. Hand over the report, with a summary for each player in a compressed header. Delete the replay.
 
 Its role can read and delete in this one bucket. Its key for the Worker can only answer what somebody asked for. It writes nothing to the bucket, because [that can loop](https://docs.aws.amazon.com/lambda/latest/dg/with-s3.html). The log holds one word for each replay.
 

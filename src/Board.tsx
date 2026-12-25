@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft } from "lucide-react";
 import { useClock } from "./hooks/useClock";
 import { ourSide, projection } from "./data";
 import { position } from "./analysis";
+import { briefOf } from "./brief";
 import { magnify } from "./camera";
+import { endingOf } from "./ending";
 import { useCamera } from "./hooks/useCamera";
+import type { Matches } from "./hooks/useMatches";
 import { useGround } from "./hooks/useGround";
 import { useSpaceKey } from "./hooks/useSpaceKey";
 import { useSpotlight } from "./hooks/useSpotlight";
@@ -13,8 +15,9 @@ import { ZoomControls } from "./ZoomControls";
 import { GroundPanel } from "./GroundPanel";
 import type { Report } from "./report";
 import { mapName, msg, when } from "./messages";
-import { hrefOf } from "./routes";
-import { Link } from "./ui/Link";
+import { ReportLink } from "./ReportLink";
+import { Coach } from "./Coach";
+import { MatchSteps } from "./MatchSteps";
 import { Plot } from "./Plot";
 import { Playback } from "./Playback";
 import { TeamList } from "./TeamList";
@@ -24,13 +27,13 @@ export type Light = Omit<
   "toggle" | "clear"
 > & { choose: (id: string, row: Interaction) => void };
 type Props = {
-  reports: Report[];
+  matches: Matches;
   m: Report;
   start: number;
   // Remembers the playhead, for whoever comes back to this replay.
   keep: (time: number) => void;
 };
-export function Board({ reports, m, start, keep }: Props) {
+export function Board({ matches, m, start, keep }: Props) {
   const timer = useClock(m.durationS, Math.min(m.durationS, start));
   useSpaceKey(timer.toggle);
   useEffect(() => keep(timer.time), [timer.time]);
@@ -41,10 +44,11 @@ export function Board({ reports, m, start, keep }: Props) {
   });
   const [focus, select] = useState(m.squadSuggestion.host);
   const side = ourSide(m);
-  const heat = useGround(reports, m);
-  const full = useMemo(() => projection(m, reports), [m, reports]);
-  function place(t: number) {
-    const id = focus || m.squadSuggestion.host;
+  const brief = briefOf(m);
+  const ending = endingOf(brief);
+  const heat = useGround(matches, m);
+  const full = useMemo(() => projection(m), [m]);
+  function place(t: number, id = focus || m.squadSuggestion.host) {
     const track = m.players.find((p) => p.id === id)!.positions;
     const at = position(track, t) ?? track.findLast((p) => p.t <= t);
     return at && { x: full.x(at.x), y: full.y(at.y) };
@@ -59,6 +63,14 @@ export function Board({ reports, m, start, keep }: Props) {
   function jump(t: number) {
     timer.seek(t);
     const at = place(t);
+    if (at) camera.look(at);
+  }
+  // The player's own lesson is about their own tank.
+  function teach(t: number) {
+    const host = m.squadSuggestion.host;
+    select(host);
+    timer.seek(t);
+    const at = place(t, host);
     if (at) camera.look(at);
   }
   const { toggle, clear, ...shown } = useSpotlight(timer.time, timer.playing);
@@ -96,16 +108,11 @@ export function Board({ reports, m, start, keep }: Props) {
       onKeyDown={(e) => e.key === "Escape" && clear()}
     >
       <div className={s.ours}>
-        <p className={s.title}>
-          <Link
-            variant="small"
-            href={hrefOf({ page: "match", match: m.number })}
-          >
-            <ArrowLeft size={14} />
-            {msg.feedback}
-          </Link>
-          {mapName(m.map)}
-        </p>
+        <div className={s.title}>
+          <ReportLink b={brief} />
+          <MatchSteps matches={matches} number={m.number} page="replay" />
+        </div>
+        <Coach m={m} start={start} time={timer.time} seek={teach} />
         {list(side)}
       </div>
       <div className={s.map}>
@@ -129,7 +136,7 @@ export function Board({ reports, m, start, keep }: Props) {
       </div>
       <div className={s.rivals}>
         <p className={s.title}>
-          {[m.outcome && msg[m.outcome], when(m)]
+          {[mapName(m.map), ending.guess ?? ending.word, when(m)]
             .filter(Boolean)
             .join(msg.separator)}
         </p>

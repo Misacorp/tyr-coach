@@ -1,18 +1,18 @@
-import { driven } from "./history";
 import { Mark } from "./Mark";
 import { MatchCard } from "./MatchCard";
 import { mapName, msg, when } from "./messages";
 import { hrefOf } from "./routes";
-import type { Report } from "./report";
+import type { Brief } from "./brief";
+import { endingOf } from "./ending";
 import { firstThree, places } from "./stories";
 import { Story } from "./Story";
 import { Link } from "./ui/Link";
 import s from "./patterns.module.css";
-type Props = { reports: Report[] };
+type Props = { matches: Brief[] };
 const text = msg.stories.fall;
 /** Use when asking how early the player falls, next to their own team. */
-export function FallGraph({ reports }: Props) {
-  const rows = places(reports);
+export function FallGraph({ matches }: Props) {
+  const rows = places(matches);
   const { early, of, chance } = firstThree(rows);
   return (
     <Story
@@ -37,21 +37,21 @@ export function FallGraph({ reports }: Props) {
                     variant="mark"
                     href={hrefOf({ page: "match", match: m.number })}
                     label={[
-                      driven(m),
+                      m.tank,
                       mapName(m.map),
                       when(m),
-                      m.outcome ? msg[m.outcome] : msg.noOutcome,
+                      endingOf(m).guess ?? endingOf(m).word,
                     ]
                       .filter(Boolean)
                       .join(", ")}
                     tip={
                       <MatchCard
-                        m={m}
+                        b={m}
                         rows={[{ label: text.fell, value: text.place(place) }]}
                       />
                     }
                   >
-                    <Mark outcome={m.outcome} />
+                    <Mark b={m} />
                   </Link>
                 ))}
             </div>

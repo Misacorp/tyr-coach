@@ -1,12 +1,22 @@
 // What a browser may do here: sign in with Discord, say once which player it
 // is, and read the matches of that player.
 import type { Env } from "./hosted.ts";
-import { find, link, matchesOf, playerOf, senderOf } from "./pool.ts";
+import {
+  find,
+  link,
+  matchesAfter,
+  matchesOf,
+  playerOf,
+  senderOf,
+} from "./pool.ts";
 import { base64, seal, unseal } from "./session.ts";
 
 const discord = "https://discord.com";
 const api = discord + "/api/v10";
 const month = 30 * 24 * 3600;
+// Matches in one answer, and the most that a browser may ask for.
+const pageSize = 20,
+  most = 2000;
 // Only over https, only for this server, and out of reach for scripts.
 const session = "__Host-session";
 const attempt = "__Host-attempt";
@@ -165,9 +175,19 @@ export async function viewer(
   // Signed in, but has not said yet who it is.
   if (!player) return Response.json({}, { status: 403, headers: base });
   if (!hash) {
-    const after = Number(url.searchParams.get("after")) || 0;
-    const matches = await matchesOf(env.DB, player.id, after);
-    return Response.json({ name: player.name, matches }, { headers: base });
+    const ask = (name: string) => url.searchParams.get(name) ?? "";
+    const after = Number(ask("after"));
+    const now = Date.now();
+    const matches = after
+      ? await matchesAfter(env.DB, player.id, after)
+      : await matchesOf(env.DB, player.id, {
+          before: ask("before") || "9",
+          from: ask("from"),
+          tank: ask("tank"),
+          most: Math.min(most, Math.max(1, Number(ask("most")) || pageSize)),
+        });
+    const body = { name: player.name, now, matches };
+    return Response.json(body, { headers: base });
   }
   const at = Number(url.searchParams.get("at")) || 0;
   const sender = await senderOf(env.DB, player.id, hash, at);

@@ -12,6 +12,8 @@ import { readUpload } from "../aws/reader/reading.ts";
 import { sha256 } from "../shared/replay.ts";
 import { type Keys, presign } from "../shared/sign.ts";
 import { pack } from "../shared/seats.ts";
+import { briefOf } from "../../src/brief.ts";
+import { example } from "../../src/example.ts";
 import { fakeReplay } from "../shared/synthetic.ts";
 import { KeyRefused } from "../local/uploader.ts";
 import worker, * as start from "./worker.ts";
@@ -400,7 +402,15 @@ test("the reader's answers have limits too", async () => {
   );
   assert.equal(await status("reader-key", "GET", at), 200);
   // A report without a list of players, or with a strange one.
-  const seat = { account: account(1), name: "a", id: "p1", own: 1 as const };
+  const played = "2026-01-01T10:00:00";
+  const brief = JSON.stringify(briefOf({ ...example, played }));
+  const seat = {
+    account: account(1),
+    name: "a",
+    id: "p1",
+    own: 1 as const,
+    brief,
+  };
   for (const seats of [
     undefined,
     "",
@@ -411,18 +421,21 @@ test("the reader's answers have limits too", async () => {
     pack({ seats: [{ ...seat, name: "" }] }),
     pack({ seats: [{ ...seat, id: "x" }] }),
     pack({ game: "x", seats: [seat] }),
+    pack({ seats: [{ ...seat, brief: "{}" }] }),
+    pack({ seats: [{ ...seat, brief: brief + " ".repeat(4000) }] }),
+    btoa(JSON.stringify({ seats: [seat] })),
   ]) {
     const headers = new Headers({
       authorization: "Bearer reader-key",
       "content-type": "application/gzip",
     });
-    if (seats !== undefined) headers.set("x-seats", seats);
+    if (seats !== undefined) headers.set("x-seats", await seats);
     const answer = await send(server + at, {
       method: "PUT",
       headers,
       body: "x",
     });
-    assert.equal(answer.status, 400, seats);
+    assert.equal(answer.status, 400, await seats);
   }
   assert.equal(reports.size, 0);
 });

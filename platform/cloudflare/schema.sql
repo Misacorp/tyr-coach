@@ -59,6 +59,25 @@ CREATE TABLE IF NOT EXISTS seats (
   PRIMARY KEY (player, at, person, hash)
 ) WITHOUT ROWID;
 
+-- What lists and graphs show of one match, for each player in each recording. A
+-- few hundred bytes, so that a browser need not load reports for that.
+CREATE TABLE IF NOT EXISTS briefs (
+  player INTEGER NOT NULL,
+  -- When the match began, on the clock of the recording computer.
+  played TEXT NOT NULL,
+  person TEXT NOT NULL,
+  hash TEXT NOT NULL,
+  -- These four are the same as in seats.
+  game TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  seat TEXT NOT NULL,
+  own INTEGER NOT NULL,
+  tank TEXT,
+  -- JSON. See src/brief.ts.
+  brief TEXT NOT NULL,
+  PRIMARY KEY (player, played, person, hash)
+) WITHOUT ROWID;
+
 -- Which player a Discord account says it is. Everybody may say anything.
 CREATE TABLE IF NOT EXISTS links (
   discord TEXT PRIMARY KEY,

@@ -37,7 +37,7 @@ export function Preview({ m, scenes, chosen, choose }: Props) {
           <strong>{loop.kind ? msg.actionReplay : msg.wholeMatch}</strong>
           {loop.kind && <span>{msg.advice[loop.kind]("", "").title}</span>}
         </p>
-        <ReplayLink m={m} scene={loop} />
+        <ReplayLink number={m.number} scene={loop} />
       </div>
       <Stage
         m={m}

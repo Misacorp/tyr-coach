@@ -1,13 +1,13 @@
 import { count, msg } from "./messages";
-import type { Report } from "./report";
+import type { Brief } from "./brief";
 import { ranges, rangeStory } from "./stories";
 import { Story } from "./Story";
 import s from "./patterns.module.css";
-type Props = { reports: Report[] };
+type Props = { matches: Brief[] };
 const text = msg.stories.range;
 /** Use when asking at which distance the damage goes the right way. */
-export function RangeGraph({ reports }: Props) {
-  const found = ranges(reports);
+export function RangeGraph({ matches }: Props) {
+  const found = ranges(matches);
   const story = rangeStory(found);
   const rows = [
     ...found.bands.map((b) => ({ ...b, label: text.band(b.from, b.to) })),

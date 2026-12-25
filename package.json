@@ -19,6 +19,7 @@
     "receive": "node platform/local/receive.ts",
     "collect": "npm run -s build && node platform/local/collect.ts",
     "people": "node platform/local/people.ts",
+    "refill": "node platform/local/refill.ts",
     "uploader": "node scripts/uploader.mjs",
     "aws": "node scripts/lambda.mjs && cd platform/aws && mise exec -- cdk"
   },

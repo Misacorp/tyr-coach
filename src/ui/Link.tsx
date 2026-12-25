@@ -11,7 +11,19 @@ type Props = {
   label?: string;
   // Text, or a card with its own layout.
   tip?: ReactNode;
-  variant: "nav" | "brand" | "primary" | "card" | "small" | "column" | "mark";
+  variant:
+    | "nav"
+    | "brand"
+    | "primary"
+    | "accent"
+    | "card"
+    | "small"
+    // Small, and readable on a picture.
+    | "badge"
+    // The whole surrounding card reacts, while only the title is the link.
+    | "cover"
+    | "column"
+    | "mark";
   // The page on screen.
   current?: boolean;
   // Something to tidy up besides going there.

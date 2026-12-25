@@ -1,16 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { Brief } from "../brief";
 import { msg } from "../messages";
-import type { Answer } from "../online";
-import type { Report } from "../report";
+import type { Answer, Pool } from "../online";
 export type Online = {
-  look: () => Promise<Answer>;
+  pool: Pool;
   // What the first look found, or nothing if it failed.
-  first?: { name: string; matches: Report[]; more: boolean };
+  first?: Extract<Answer, { is: "in" }>;
 };
 const minute = 60_000;
 /** Use when matches that the server read should appear by themselves. */
 export function useOnline(online?: Online) {
-  const [matches, update] = useState(online?.first?.matches ?? []);
+  const pool = online?.pool;
+  const [matches, update] = useState<Brief[]>(() => pool?.matches() ?? []);
   const [name, call] = useState(online?.first?.name);
   const [trouble, say] = useState(
     online && !online.first ? msg.unreachable : "",
@@ -25,15 +26,13 @@ export function useOnline(online?: Online) {
       // Nobody waits for a match in a hidden tab.
       if (looking || over || document.hidden) return;
       looking = true;
-      let next = minute;
       try {
-        const answer = await online!.look();
+        const answer = await online!.pool.look();
         if (over) return;
         if (answer.is === "in") {
           say("");
           call(answer.name);
-          if (answer.fresh) update(answer.matches);
-          if (answer.more) next = 0;
+          if (answer.fresh) update(online!.pool.matches());
         } else {
           over = true;
           return say(msg.signedOut);
@@ -43,9 +42,9 @@ export function useOnline(online?: Online) {
       } finally {
         looking = false;
       }
-      timer = window.setTimeout(look, next);
+      timer = window.setTimeout(look, minute);
     }
-    if (online.first?.more === false) timer = window.setTimeout(look, minute);
+    if (online.first) timer = window.setTimeout(look, minute);
     else look();
     document.addEventListener("visibilitychange", look);
     return () => {
@@ -54,5 +53,17 @@ export function useOnline(online?: Online) {
       document.removeEventListener("visibilitychange", look);
     };
   }, [online]);
-  return { name, matches, trouble };
+  const older = useMemo(
+    () => async (want?: Parameters<Pool["older"]>[0]) => {
+      try {
+        await pool?.older(want);
+        say("");
+      } catch {
+        say(msg.unreachable);
+      }
+      if (pool) update(pool.matches());
+    },
+    [pool],
+  );
+  return { name, matches, trouble, older, more: pool?.more() ?? false };
 }

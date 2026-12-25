@@ -131,6 +131,17 @@
 .open {
   fill: var(--muted);
 }
+/* An empty shape: nobody saw the end, but it was likely this one. */
+.likely {
+  fill: none;
+  stroke-width: 2;
+}
+.win.likely {
+  stroke: var(--gain);
+}
+.loss.likely {
+  stroke: var(--harm);
+}
 .outcome {
   width: var(--group);
   height: var(--group);

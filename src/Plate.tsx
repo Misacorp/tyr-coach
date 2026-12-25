@@ -1,38 +1,35 @@
 import type { ModuleName, Point } from "./analysis";
 import { BrokenModule } from "./BrokenModule";
-import type { Report } from "./report";
-import { model } from "./tanks";
+import { edgeOf, line } from "./plates";
 import { msg } from "./messages";
 import s from "./board.module.css";
 type Props = {
-  m: Report;
-  id: string;
+  tank: string;
+  name: string;
   at: Point;
+  // Not always right below the tank, so that names do not cover each other.
+  top: number;
   // Only for the tank under the pointer: what its looks mean, in words.
   faded: boolean;
   broken: ModuleName[];
 };
-const line = 28;
 /** Use when a tank on the map needs its name and state in words. */
-export function Plate({ m, id, at, faded, broken }: Props) {
+export function Plate({ tank, name, at, top, faded, broken }: Props) {
   const lines = Number(faded) + broken.length;
-  // Text near a border grows away from it.
-  const edge = at.x < 110 ? "left" : at.x > 690 ? "right" : undefined;
-  const y =
-    at.y + 84 + line * lines > 800 ? at.y - 64 - line * lines : at.y + 44;
+  const edge = edgeOf(at);
   return (
     <g
       className={s.plate}
       textAnchor={
         edge === "left" ? "start" : edge === "right" ? "end" : "middle"
       }
-      transform={"translate(" + at.x + " " + y + ")"}
+      transform={"translate(" + at.x + " " + (top + 4) + ")"}
     >
       <text y="12" className={s.tag}>
-        {model(m, id) ?? msg.unknownTank}
+        {tank}
       </text>
       <text y="32" className={s.owner}>
-        {id === m.squadSuggestion.host ? msg.you : m.roster?.[id].name}
+        {name}
       </text>
       {lines > 0 && (
         <foreignObject

@@ -12,6 +12,7 @@ import { spottedAt } from "./exposure";
 import { Outlines } from "./Outlines";
 import { Incoming } from "./Incoming";
 import { Plate } from "./Plate";
+import { arrange } from "./plates";
 import { Marker } from "./Marker";
 import { ModuleIcon } from "./ModuleIcon";
 import { Backdrop } from "./Backdrop";
@@ -21,6 +22,7 @@ import { GroundLayer } from "./GroundLayer";
 import type { Cell } from "./ground";
 import type { Spot } from "./hooks/useSpotlight";
 import { brokenAt, linked } from "./interactions";
+import { model } from "./tanks";
 import { theme } from "./theme";
 import { msg } from "./messages";
 import s from "./board.module.css";
@@ -98,9 +100,23 @@ export function Plot({
     });
   // One chosen exchange: its two tanks and its shell. The rest steps back.
   const dim = (id: string) => !!spot && ![spot.id, spot.row.other].includes(id);
-  const named = items.filter((p) =>
-    [hover, spot ? spot.id : focus, ...partners].includes(p.id),
-  );
+  const named = items.flatMap((p) => {
+    const shown = [hover, spot ? spot.id : focus, ...partners].includes(p.id);
+    if (!shown || !p.at) return [];
+    const under = p.id === hover;
+    const faded = under && p.faded;
+    const broken = under ? p.broken : [];
+    return {
+      id: p.id,
+      at: p.at,
+      tank: model(m, p.id) ?? msg.unknownTank,
+      name: p.id === host ? msg.you : (m.roster?.[p.id].name ?? ""),
+      lines: Number(faded) + broken.length,
+      faded,
+      broken,
+    };
+  });
+  const tops = arrange(named);
   return (
     <svg
       className={s.plot + (pannable ? " " + s.pannable : "")}
@@ -178,19 +194,9 @@ export function Plot({
           ),
       )}
       {focus && !spot && <Incoming m={m} id={focus} view={view} />}
-      {named.map(
-        (p) =>
-          p.at && (
-            <Plate
-              key={p.id}
-              m={m}
-              id={p.id}
-              at={p.at}
-              faded={p.id === hover && p.faded}
-              broken={p.id === hover ? p.broken : []}
-            />
-          ),
-      )}
+      {named.map(({ id, lines: _, ...plate }) => (
+        <Plate key={id} {...plate} top={tops.get(id)!} />
+      ))}
       {/* Numbers pass quickly, so they may cover a name. */}
       <Shells
         m={m}

@@ -134,7 +134,7 @@ Sources: [Primer](https://primer.style/accessibility/design-guidance/app-like-we
 
 ## Facts about the data that shape the design
 
-- **Recordings miss some of the damage a player deals.** Four matches with a scoreboard hold 82% of it. Where the scoreboard is known, lead with its total and name the recorded amount beside it. The replay lists only recorded hits. "Usually" and the tips compare recorded amounts with recorded amounts. Never compare a scoreboard total with a recorded one.
+- **Recordings miss some of the damage a player deals.** Four matches with a scoreboard hold 82% of it. Where the scoreboard is known, lead with its total and name the recorded amount beside it. The replay lists only recorded hits. "Usually" and the rules behind the tips compare recorded amounts with recorded amounts. The Good trade tip shows the scoreboard total, so that it matches the number next to it. Never compare a scoreboard total with a recorded one.
 - **Many recordings stop before the result.** Six of the first ten. Unknown is a state of its own, not a loss.
 - **Some shooters are never shown.** Their shells have no distance and no name. Give them their own row or say that they are missing.
 - **Tanks differ too much to mix.** "Usually" looks only at earlier matches in the same tank, and never at later ones.

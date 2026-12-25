@@ -3,7 +3,7 @@ import { extra, localOdds, standing } from "./odds.ts";
 import { ourSide } from "./data.ts";
 import type { Report } from "./report.ts";
 import { shellsAt, turn, type Shell } from "./received.ts";
-import { shotView } from "./shots.ts";
+import { scored, shotView } from "./shots.ts";
 import { model, type Tank } from "./tanks.ts";
 
 export type FindingKind =
@@ -30,7 +30,7 @@ export type Finding = {
   weight: number;
 };
 
-// Player advice v2. Reasons, evidence and rejected ideas: docs/replays.md.
+// Player advice v3. Reasons, evidence and rejected ideas: docs/replays.md.
 const close = 150;
 const window = 10;
 export const apart = 60;
@@ -291,10 +291,11 @@ export function findings(m: Report, id: string): Finding[] {
   );
   const assist = m.players.find((p) => p.id === id)!.assist ?? 0;
   praise("spotting", assist >= health, assist, health, 1 + assist / health);
+  // Recorded hits decide, so matches with and without a scoreboard compare.
   praise(
     "trade",
     sum(dealt) >= health,
-    sum(dealt),
+    scored(m, id, sum(dealt)) ?? sum(dealt),
     health,
     sum(dealt) / health,
     dealt.length ? peak(dealt) : null,

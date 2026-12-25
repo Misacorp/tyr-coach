@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { advice } from "./advice";
 import { blockedDamage } from "./received";
-import { shotSummary } from "./shots";
+import { scored, shotSummary } from "./shots";
 import { ShellFigure } from "./ShellFigure";
 import type { Report } from "./report";
 import { Tip } from "./Tip";
@@ -26,14 +26,18 @@ export function PlayerSummary({ m, id, lit, seek }: Props) {
   );
   const assist = m.players.find((p) => p.id === id)?.assist;
   const guess = blocked && !blocked.exact && blocked.amount ? msg.about : "";
+  const dealt = scored(m, id, sums.dealt) ?? sums.dealt;
   // Parts of the damage dealt. Only shown when there is any.
   const parts = [
     [msg.hiddenDealt, sums.hidden ?? 0],
     [msg.rammed, sums.ram],
     [msg.glom, sums.glom],
   ] as const;
-  const totals: [string, string, boolean?][] = [
-    [msg.dealt, count(sums.dealt)],
+  const totals: [string, string, boolean?][] = [[msg.dealt, count(dealt)]];
+  // Also when nothing was recorded, or the empty hit list looks wrong.
+  if (dealt !== sums.dealt)
+    totals.push([msg.recorded, count(sums.dealt), true]);
+  totals.push(
     ...parts
       .filter(([, amount]) => amount)
       .map(([name, amount]): [string, string, boolean] => [
@@ -43,7 +47,7 @@ export function PlayerSummary({ m, id, lit, seek }: Props) {
       ]),
     [msg.taken, count(sums.taken)],
     [msg.blocked, blocked ? guess + count(blocked.amount) : msg.dash],
-  ];
+  );
   if (typeof assist === "number") totals.push([msg.assist, count(assist)]);
   return (
     <section className={s.summary} aria-label={msg.summary}>

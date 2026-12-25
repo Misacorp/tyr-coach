@@ -1,9 +1,9 @@
 import { apart, armored } from "./advice.ts";
-import { driven, scored } from "./history.ts";
+import { driven } from "./history.ts";
 import { interactions } from "./interactions.ts";
 import { shellsAt } from "./received.ts";
 import type { Report } from "./report.ts";
-import { shotSummary } from "./shots.ts";
+import { scored, shotSummary } from "./shots.ts";
 import { model, type Tank } from "./tanks.ts";
 
 // Stories v1. Five questions about many matches. Reasons, thresholds and what

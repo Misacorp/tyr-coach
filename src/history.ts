@@ -32,15 +32,6 @@ export const habit = (reports: Report[], m: Report, kind: FindingKind) =>
       findings(r, r.squadSuggestion.host).some((f) => f.kind === kind),
     );
 
-/** Damage dealt by the scoreboard, which also counts hits that the recording
- * missed. Unknown when the recording stopped before it. */
-export function scored(m: Report, id: string, recorded: number) {
-  const total = m.players.find((p) => p.id === id)?.damage;
-  return m.scoreboard === "present" && typeof total === "number"
-    ? Math.max(recorded, total)
-    : null;
-}
-
 const enough = 3;
 /** The middle result of earlier matches in the same tank, once there are enough. */
 export function usual(reports: Report[], m: Report) {

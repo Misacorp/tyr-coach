@@ -54,6 +54,15 @@ export function shotSummary(m: Match, id: string) {
   };
 }
 
+/** Damage dealt by the scoreboard, which also counts hits that the recording
+ * missed. Unknown when the recording stopped before it. */
+export function scored(m: Match, id: string, recorded: number) {
+  const total = m.players.find((p) => p.id === id)?.damage;
+  return m.scoreboard === "present" && typeof total === "number"
+    ? Math.max(recorded, total)
+    : null;
+}
+
 const after = 10;
 /** Health lost in the ten seconds after each hit from hiding and while seen. */
 export function returnFire(m: Match, id: string) {

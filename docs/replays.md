@@ -95,7 +95,7 @@ Shot view v1 (`src/shots.ts`) says whether a tank was hidden when it fired and s
 
 ## Player summary
 
-Player advice v2 (`src/advice.ts`) describes one player in a finished match. It shows at most one thing to repeat and one to try, the one with the most damage behind it. When nothing qualifies it says nothing. In ten matches 103 of 160 players got at least one. Unless noted, a finding to try needs at least two hits and 30% of the tank's health, and opens its costliest ten seconds.
+Player advice v3 (`src/advice.ts`) describes one player in a finished match. It shows at most one thing to repeat and one to try, the one with the most damage behind it. When nothing qualifies it says nothing. In ten matches 103 of 160 players got at least one. Unless noted, a finding to try needs at least two hits and 30% of the tank's health, and opens its costliest ten seconds.
 
 | Finding | Rule | Evidence |
 |---|---|---|
@@ -109,7 +109,7 @@ Player advice v2 (`src/advice.ts`) describes one player in a finished match. It 
 | Turned toward the fire | Tanks with a strong front. A first shell from beyond 45°, then at least two from the same direction within 25 s, all within 45° | The blocked shares above. Tanks whose later shells all met the front lost 10% of their health to them, others 20% (11 and 24 cases, too few to rely on). |
 | Fired from hiding | At least 30% of the tank's health dealt while hidden before and after the shot | After such a hit the shooter lost 32 health in the next 10 s, against 202 when already spotted (79 and 559 hits) |
 | Focused fire | Two thirds of at least five hits on targets a teammate hit within 10 s | Below a third of health such targets died within 10 s in 54% of cases against 41% |
-| Good trade, Eyes for the team | Damage dealt, or the scoreboard's spotting assist, at least equal to the tank's health | A common yardstick, not a tested rule |
+| Good trade, Eyes for the team | Damage dealt, or the scoreboard's spotting assist, at least equal to the tank's health | A common yardstick, not a tested rule. Good trade shows the scoreboard's damage when there is one, but recorded hits decide whether it appears, so matches with and without a scoreboard compare. |
 
 Every tip with a moment has a scene (`src/scenes.ts`): 14 seconds from that moment, or for Outnumbered up to 30, so that it reaches the losses. It ends three seconds after the tank is lost.
 
@@ -265,7 +265,7 @@ The build 43444 lookup in `src/decode/roster.ts` combines [decoder class notes](
 | Survival: how early do you fall? | one mark per match on your place in the order your team fell | 5 matches |
 | Armor: which side meets the shells, and does it hold? | shells by direction around the tank | 10 shells, and 10 on each side to compare them |
 
-**Recordings miss some of the damage you deal.** In the four matches with a scoreboard, the recordings hold 5,550 of 6,782 damage dealt, between 42% and 99% per match. The reason is not known. So a graph never says you lose unless you took at least one and a half times what you dealt. The main page leads with the scoreboard total and names the recorded amount below it. Trade shows the scoreboard total as an outline, and says "at least" while a match without a scoreboard could still change the count.
+**Recordings miss some of the damage you deal.** In the four matches with a scoreboard, the recordings hold 5,550 of 6,782 damage dealt, between 42% and 99% per match. The reason is not known. So a graph never says you lose unless you took at least one and a half times what you dealt. The main page and the player summary lead with the scoreboard total and name the recorded amount below it. The Good trade tip shows the same total, at the owner's request. Trade shows the scoreboard total as an outline, and says "at least" while a match without a scoreboard could still change the count.
 
 Shells from tanks the recording does not show have no distance and no name. In the first ten matches that was 3,859 of 20,000 damage taken. Range gives them their own row, because they may well come from far away. That is also why the headline speaks only about close fights.
 

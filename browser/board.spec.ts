@@ -773,10 +773,21 @@ test("the scoreboard's damage leads, next to what was recorded", async ({
   const m = dated(1, "2026-01-01T10:00:00", "Newport");
   const me = m.players.find((p) => p.id === m.squadSuggestion.host)!;
   me.damage = 4321;
+  // Seen from the start and with less health, so the good tip is the trade.
+  m.spotted = [{ t: 0, player: me.id, seen: true }];
+  m.health = m.health!.map((x) => ({ ...x, hp: Math.round(0.7 * x.hp) }));
   await load(page, [m]);
   const top = page.getByRole("region", { name: "Match report" });
   await expect(top.getByText("4,321", { exact: true })).toBeVisible();
   await expect(top.getByText(/^[\d,]+ recorded$/)).toBeVisible();
+  // The tip and the player summary in the replay name the same number.
+  const tip = /^Dealt 4,321 damage with/;
+  await expect(top.getByText(tip)).toBeVisible();
+  await page.goto("/#/match/1/replay");
+  const summary = page.getByRole("region", { name: "Match summary" });
+  await expect(summary.getByText(tip)).toBeVisible();
+  await expect(summary.getByText("4,321", { exact: true })).toBeVisible();
+  await expect(summary.getByText("Recorded", { exact: true })).toBeVisible();
 });
 
 test("controls next to each other keep a gap", async ({ page }) => {

@@ -190,6 +190,17 @@ test("damage from hiding, trades and spotting are praised", () => {
   m.players[0].assist = 1500;
   assert.equal(advice(m, "p1")[0].kind, "spotting");
 });
+test("a trade shows the scoreboard's damage, but recorded hits decide", () => {
+  const trade = (recorded: number, scoreboard: Report["scoreboard"]) => {
+    const m = match([{ ...hit(10, 0, 0, recorded, "p1"), victim: "p6" }]);
+    m.scoreboard = scoreboard;
+    m.players[0].damage = 1700;
+    return findings(m, "p1").map((f) => [f.kind, f.amount, f.weight]);
+  };
+  assert.deepEqual(trade(1100, "present"), [["trade", 1700, 1.1]]);
+  assert.deepEqual(trade(1100, "missing"), [["trade", 1100, 1.1]]);
+  assert.deepEqual(trade(900, "present"), []);
+});
 test("missing hits or health give no advice", () => {
   const m = match([hit(10, 0, 0), hit(14, 90, 90)]);
   assert.deepEqual(findings({ ...m, health: [] }, "p1"), []);

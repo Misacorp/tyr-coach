@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { example } from "../src/example.ts";
-import { earlier, habit, newest, usual, scored } from "../src/history.ts";
+import { earlier, habit, newest, usual } from "../src/history.ts";
+import { scored } from "../src/shots.ts";
 import { when } from "../src/messages.ts";
 import type { Report } from "../src/report.ts";
 

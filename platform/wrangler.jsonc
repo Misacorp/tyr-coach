@@ -1,7 +1,7 @@
 // The hosted receiver. Read docs/hosting.md before deploying.
 {
   "name": "tyr-coach-replays",
-  "main": "hosted.ts",
+  "main": "worker.ts",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": false,

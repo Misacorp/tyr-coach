@@ -11,7 +11,7 @@
     "platform/convert.ts",
     "platform/collect.ts",
     "platform/people.ts",
-    "platform/hosted.ts",
+    "platform/worker.ts",
     "platform/decode.worker.ts",
     "platform/upload.ts"
   ],

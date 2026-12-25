@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { collector } from "./collector.ts";
-import worker, { type Bucket, type Env, hosted, room } from "./hosted.ts";
+import { type Bucket, type Env, hosted, room } from "./hosted.ts";
 import { sha256 } from "./replay.ts";
 import { fakeReplay as replay } from "./synthetic.ts";
 import { KeyRefused } from "./uploader.ts";
+import worker, * as start from "./worker.ts";
 
 // The runtime's own stream that insists on its size.
 class Fixed extends TransformStream<Uint8Array, Uint8Array> {
@@ -166,6 +167,10 @@ test("limits hold for one person, for a day and for everything", async () => {
   env.PACE.limit = async ({ key }) => ({ success: key !== "ann" });
   assert.equal(await put(), 429);
   assert.equal(await status("bob-key-1", "HEAD", at), 404);
+});
+
+test("the file Cloudflare starts exports only the handler", () => {
+  assert.deepEqual(Object.keys(start), ["default"]);
 });
 
 test("trouble in storage says only to try again", async () => {

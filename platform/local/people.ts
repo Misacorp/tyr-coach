@@ -3,9 +3,9 @@ import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { askName, recordings, stop } from "./ask.ts";
-import { owner, type Person, reader } from "./hosted.ts";
+import { owner, type Person, reader } from "../cloudflare/hosted.ts";
 import { save } from "./library.ts";
-import { sha256 } from "./replay.ts";
+import { sha256 } from "../shared/replay.ts";
 import { serverAddress } from "./uploader.ts";
 
 const usage = `Usage: npm run people -- <folder> add owner

@@ -1,7 +1,7 @@
 // Reads one recording in a thread of its own, which the main thread limits.
 import { readFileSync } from "node:fs";
 import { parentPort, workerData } from "node:worker_threads";
-import { decodeWithAccount, HostUnknown } from "../src/decode/index.ts";
+import { decodeWithAccount, HostUnknown } from "../../src/decode/index.ts";
 import type { Read } from "./read.ts";
 
 type Answer = Read | { unknown: true } | { bad: string };

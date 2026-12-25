@@ -1,8 +1,8 @@
 import { statSync } from "node:fs";
 import { Worker } from "node:worker_threads";
-import type { DecodedMatch } from "../src/decode/index.ts";
-import { parseReports, type Report } from "../src/report.ts";
-import { replayByteLimit } from "./replay.ts";
+import type { DecodedMatch } from "../../src/decode/index.ts";
+import { parseReports, type Report } from "../../src/report.ts";
+import { replayByteLimit } from "../shared/replay.ts";
 
 /** A match and the account of its host, which is never written anywhere. */
 export type Read = { account: string; match: DecodedMatch };

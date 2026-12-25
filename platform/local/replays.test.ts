@@ -16,8 +16,8 @@ import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { intake } from "./intake.ts";
 import { folderKey, folderStore, receiver } from "./receiver.ts";
-import { replayByteLimit, replayState, sha256 } from "./replay.ts";
-import { fakeReplay as replay } from "./synthetic.ts";
+import { replayByteLimit, replayState, sha256 } from "../shared/replay.ts";
+import { fakeReplay as replay } from "../shared/synthetic.ts";
 import { KeyRefused, serverAddress, uploader } from "./uploader.ts";
 
 async function folder(t: TestContext) {

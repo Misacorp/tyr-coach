@@ -1,6 +1,10 @@
 import { gunzipSync } from "node:zlib";
-import { parseReports, type Report, reportByteLimit } from "../src/report.ts";
-import { limits } from "./hosted.ts";
+import {
+  parseReports,
+  type Report,
+  reportByteLimit,
+} from "../../src/report.ts";
+import { limits } from "../shared/limits.ts";
 import { KeyRefused } from "./uploader.ts";
 
 type Settings = { server: string; key: string; person: string };

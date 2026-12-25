@@ -17,7 +17,7 @@ if (positionals.length !== 1) {
   process.exit(1);
 }
 const folder = await realpath(positionals[0]);
-if (!relative(resolve(import.meta.dirname, ".."), folder).startsWith("..")) {
+if (!relative(resolve(import.meta.dirname, "../.."), folder).startsWith("..")) {
   console.error("Keep recordings outside this checkout");
   process.exit(1);
 }

@@ -5,7 +5,7 @@ import { createServer } from "node:http";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { intake, type Store } from "./intake.ts";
-import { sha256 } from "./replay.ts";
+import { sha256 } from "../shared/replay.ts";
 
 /** Recordings in one private folder, with those copied by hand included. */
 export async function folderStore(folder: string): Promise<Store> {

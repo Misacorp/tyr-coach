@@ -2,7 +2,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual, parseArgs } from "node:util";
-import { parseReports, type Report } from "../src/report.ts";
+import { parseReports, type Report } from "../../src/report.ts";
 import { askName, recordings, stop } from "./ask.ts";
 import { numberOf, plain } from "./library.ts";
 import { readRecording, samePlayer, several } from "./read.ts";

@@ -5,23 +5,25 @@
     "scripts/*.mjs",
     "browser/*.ts",
     "playwright.config.ts",
-    "platform/*.test.ts",
-    "platform/receive.ts",
-    "platform/watch.ts",
-    "platform/convert.ts",
-    "platform/collect.ts",
-    "platform/people.ts",
-    "platform/worker.ts",
-    "platform/lambda.ts",
-    "platform/decode.worker.ts",
-    "platform/upload.ts"
+    "platform/**/*.test.ts",
+    "platform/local/receive.ts",
+    "platform/local/watch.ts",
+    "platform/local/convert.ts",
+    "platform/local/collect.ts",
+    "platform/local/people.ts",
+    "platform/cloudflare/worker.ts",
+    "platform/aws/app.ts",
+    "platform/aws/reader/lambda.ts",
+    "platform/local/decode.worker.ts",
+    "platform/local/upload.ts"
   ],
+  "ignoreDependencies": ["aws-cdk"],
   "project": [
     "src/**/*.{ts,tsx}",
     "tests/*.ts",
     "scripts/*.mjs",
     "browser/*.ts",
     "playwright.config.ts",
-    "platform/*.ts"
+    "platform/**/*.ts"
   ]
 }

@@ -1,11 +1,11 @@
 // What the Lambda does with one uploaded replay. Everything in it may be made
 // up by the sender, except its address.
 import { gzipSync } from "node:zlib";
-import { decodeWithAccount, HostUnknown } from "../src/decode/index.ts";
-import { parseReports } from "../src/report.ts";
-import { limits } from "./hosted.ts";
-import { replayState, sha256 } from "./replay.ts";
-import { type Keys, presign } from "./sign.ts";
+import { decodeWithAccount, HostUnknown } from "../../../src/decode/index.ts";
+import { parseReports } from "../../../src/report.ts";
+import { limits } from "../../shared/limits.ts";
+import { replayState, sha256 } from "../../shared/replay.ts";
+import { type Keys, presign } from "../../shared/sign.ts";
 
 export type Settings = {
   /** The Worker, and the key it knows this reader by. */

@@ -1,0 +1,18 @@
+// What the Worker, the Lambda and the programs here agree on.
+export const limits = {
+  /** Addresses a day, for one person and for everybody together. */
+  each: 50,
+  all: 1000,
+  /** Bytes of one replay. Real ones have 3 to 9 MB. */
+  replay: 20e6,
+  /** Bytes of one report. Real ones have 0.18 to 0.35 MB. */
+  report: 2e6,
+  /** Bytes of all reports. KV is free up to 1 GB, and then refuses more. */
+  mine: 300e6,
+  ours: 900e6,
+  /** How long an address works. Short, because S3 charges for each request
+   * with a good address, also for those it refuses. */
+  seconds: 30,
+};
+/** Why a replay became no report. */
+export const reasons = ["different", "no-replay", "no-name", "unreadable"];

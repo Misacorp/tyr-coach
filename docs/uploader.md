@@ -5,8 +5,8 @@ Tyr saves each match in `%LOCALAPPDATA%\Tyr\Saved\Demos`, for example `C:\Users\
 | Part | Runs on | Does |
 | --- | --- | --- |
 | Uploader, in its own project [tyr-coach-uploader](https://github.com/Misacorp/tyr-coach-uploader) | The gaming PC | Sends every complete replay in that folder, then each new one |
-| Receiver, `platform/receive.ts` | This computer, for now | Saves replays into a private folder |
-| `platform/watch.ts` | This computer | Turns that folder into feedback |
+| Receiver, `platform/local/receive.ts` | This computer, for now | Saves replays into a private folder |
+| `platform/local/watch.ts` | This computer | Turns that folder into feedback |
 
 ## Try it at home
 
@@ -74,7 +74,7 @@ A replay is known by the SHA-256 of its content, never by its name. The uploader
 
 Both are safe to repeat. The uploader keeps no list of its own. After a restart it asks again and sends only what is missing. A file must stay the same for five seconds, and its header must say that recording ended. When the server is away it waits up to five minutes between tries. Matches are lost only if the game deletes them before the server returns.
 
-`platform/intake.ts` holds these rules without anything specific to Node's server, but it holds the whole file in memory. The [hosted part](hosting.md) works differently. The uploader asks it with `POST /replays/<sha256>?size=<bytes>`. It answers 204 when the replay is known, or 200 with an address in S3 and the headers to send there. It answers 413 for a size over 20 MB, 426 to uploaders before 0.2, 429 at a daily limit and 507 when full. Version 0.2 tries this first, and falls back to the requests above when the server answers 404 or 405.
+`platform/local/intake.ts` holds these rules without anything specific to Node's server, but it holds the whole file in memory. The [hosted part](hosting.md) works differently. The uploader asks it with `POST /replays/<sha256>?size=<bytes>`. It answers 204 when the replay is known, or 200 with an address in S3 and the headers to send there. It answers 413 for a size over 20 MB, 426 to uploaders before 0.2, 429 at a daily limit and 507 when full. Version 0.2 tries this first, and falls back to the requests above when the server answers 404 or 405.
 
 ## Before other people upload
 

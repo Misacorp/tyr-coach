@@ -1,7 +1,8 @@
 // The hosted part on Cloudflare's free plan. It never sees a replay: it gives
 // out addresses in S3 for one file each, and keeps the reports made from them.
-import { sha256 } from "./replay.ts";
-import { type Keys, presign } from "./sign.ts";
+import { sha256 } from "../shared/replay.ts";
+import { limits, reasons } from "../shared/limits.ts";
+import { type Keys, presign } from "../shared/sign.ts";
 
 // Only what is used here of the runtime's own types.
 type Statement = {
@@ -33,24 +34,6 @@ export type Person = { key: string; player?: string };
 export const owner = "owner";
 /** The Lambda that reads replays. Can only answer what somebody asked for. */
 export const reader = "reader";
-
-export const limits = {
-  /** Addresses a day, for one person and for everybody together. */
-  each: 50,
-  all: 1000,
-  /** Bytes of one replay. Real ones have 3 to 9 MB. */
-  replay: 20e6,
-  /** Bytes of one report. Real ones have 0.18 to 0.35 MB. */
-  report: 2e6,
-  /** Bytes of all reports. KV is free up to 1 GB, and then refuses more. */
-  mine: 300e6,
-  ours: 900e6,
-  /** How long an address works. Short, because S3 charges for each request
-   * with a good address, also for those it refuses. */
-  seconds: 30,
-};
-/** Why a replay became no report. */
-export const reasons = ["different", "no-replay", "no-name", "unreadable"];
 
 const fresh = { "cache-control": "no-store" };
 const reply = (status: number) =>

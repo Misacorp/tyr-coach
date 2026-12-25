@@ -14,9 +14,9 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { example } from "../src/example.ts";
-import type { Report } from "../src/report.ts";
-import { match as recording } from "../tests/recording.ts";
+import { example } from "../../src/example.ts";
+import type { Report } from "../../src/report.ts";
+import { match as recording } from "../../tests/recording.ts";
 import { known, landed, Library, save, signature, take } from "./library.ts";
 import { NameUnknown, type Reader, readRecording, several } from "./read.ts";
 
@@ -203,7 +203,7 @@ test("results keep the order of their files", async () => {
 const convert = (folder: string, ...more: string[]) =>
   spawnSync(
     process.execPath,
-    ["platform/convert.ts", folder, "--host", "Bea", ...more],
+    ["platform/local/convert.ts", folder, "--host", "Bea", ...more],
     { encoding: "utf8" },
   );
 test("an export has names only when asked, and replaces nothing", () => {
@@ -245,9 +245,13 @@ test("recordings inside the checkout are refused", () => {
   for (const tool of ["watch", "convert"])
     assert.throws(
       () =>
-        execFileSync(process.execPath, ["platform/" + tool + ".ts", "src"], {
-          stdio: "pipe",
-        }),
+        execFileSync(
+          process.execPath,
+          ["platform/local/" + tool + ".ts", "src"],
+          {
+            stdio: "pipe",
+          },
+        ),
       /outside this checkout/,
     );
 });

@@ -4,7 +4,7 @@ import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import { plain } from "./library.ts";
 
-export const repo = resolve(import.meta.dirname, "..");
+export const repo = resolve(import.meta.dirname, "../..");
 
 export function stop(text: string): never {
   console.error(text);

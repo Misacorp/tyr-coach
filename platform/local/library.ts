@@ -12,8 +12,8 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { casefold, strip } from "../src/decode/exact.ts";
-import { reportByteLimit, type Report } from "../src/report.ts";
+import { casefold, strip } from "../../src/decode/exact.ts";
+import { reportByteLimit, type Report } from "../../src/report.ts";
 import { NameUnknown, type Reader, samePlayer, several } from "./read.ts";
 
 const limit = 50;
@@ -25,7 +25,7 @@ const hostOf = (m: Report) => plain(m.roster![m.squadSuggestion.host].name);
 /** Changes with the decoder, so that older results are converted again. */
 export function converter() {
   const code = createHash("sha256");
-  const folder = join(import.meta.dirname, "../src/decode");
+  const folder = join(import.meta.dirname, "../../src/decode");
   for (const file of readdirSync(folder).sort())
     code.update(readFileSync(join(folder, file)));
   return code.digest("hex").slice(0, 12);

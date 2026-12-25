@@ -1,6 +1,6 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { replayByteLimit, replayState, sha256 } from "./replay.ts";
+import { replayByteLimit, replayState, sha256 } from "../shared/replay.ts";
 
 type Settings = { server: string; key: string; folder: string };
 /** The server does not accept this key. Trying again cannot help. */

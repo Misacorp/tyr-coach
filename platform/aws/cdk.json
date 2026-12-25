@@ -1,0 +1,6 @@
+{
+  "app": "node app.ts",
+  "versionReporting": false,
+  "notices": false,
+  "context": { "cli-telemetry": false }
+}

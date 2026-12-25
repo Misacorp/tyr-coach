@@ -2,7 +2,7 @@
 
 ## Local foundation
 
-[The server admission check](../platform/launcher.ts) runs against injected dependencies. Run `node --test platform/*.test.ts` with Node 24.12+ to exercise synthetic sessions. No Discord app, external calls, room storage or deployment are active.
+[The server admission check](../platform/discord/launcher.ts) runs against injected dependencies. Run `node --test "platform/**/*.test.ts"` with Node 24.12+ to exercise synthetic sessions. No Discord app, external calls, room storage or deployment are active.
 
 - The only registered module is `tyr`, with a proposed internal route of `/tyr`. Add trusted modules in source. Supply a separate server-side allowlist for each module, server and channel combination. Keep actual account identifiers outside the checkout.
 - The client may supply exactly `module` and `instanceId`. For each request, the server resolves an authenticated Discord user for the configured application. It must fetch Discord’s [Activity Instance](https://docs.discord.com/developers/resources/application#activity-instance-object) over an authenticated server connection. Admission requires both explicit permission and current membership in that exact guild channel instance. Direct messages are excluded. A missing response or failed lookup denies access.

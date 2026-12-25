@@ -10,7 +10,7 @@ await build({
   configFile: false,
   logLevel: "error",
   build: {
-    ssr: "platform/upload.ts",
+    ssr: "platform/local/upload.ts",
     outDir: folder,
     rollupOptions: { output: { format: "cjs", entryFileNames: "upload.cjs" } },
   },

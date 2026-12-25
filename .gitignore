@@ -56,3 +56,6 @@ Tyr Coach*.html
 
 # Settings of one computer, such as the AWS profile
 mise.local.toml
+
+# Output of CDK
+cdk.out/

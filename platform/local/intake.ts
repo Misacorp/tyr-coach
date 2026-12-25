@@ -1,4 +1,4 @@
-import { replayByteLimit, replayState, sha256 } from "./replay.ts";
+import { replayByteLimit, replayState, sha256 } from "../shared/replay.ts";
 
 // A recording is known by its content. The game reuses its file names.
 export type Store = {

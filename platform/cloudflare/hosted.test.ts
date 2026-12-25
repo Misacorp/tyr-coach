@@ -1,17 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { gunzipSync, gzipSync } from "node:zlib";
-import type { Report } from "../src/report.ts";
-import { parseReports } from "../src/report.ts";
-import { match } from "../tests/recording.ts";
-import { collector } from "./collector.ts";
-import { fakeDatabase, fakeStorage } from "./fakes.ts";
-import { type Env, hosted, limits } from "./hosted.ts";
-import { readUpload } from "./reading.ts";
-import { sha256 } from "./replay.ts";
-import { type Keys, presign } from "./sign.ts";
-import { fakeReplay } from "./synthetic.ts";
-import { KeyRefused } from "./uploader.ts";
+import type { Report } from "../../src/report.ts";
+import { parseReports } from "../../src/report.ts";
+import { match } from "../../tests/recording.ts";
+import { collector } from "../local/collector.ts";
+import { fakeDatabase, fakeStorage } from "../shared/fakes.ts";
+import { limits } from "../shared/limits.ts";
+import { type Env, hosted } from "./hosted.ts";
+import { readUpload } from "../aws/reader/reading.ts";
+import { sha256 } from "../shared/replay.ts";
+import { type Keys, presign } from "../shared/sign.ts";
+import { fakeReplay } from "../shared/synthetic.ts";
+import { KeyRefused } from "../local/uploader.ts";
 import worker, * as start from "./worker.ts";
 
 const server = "https://a.example";
@@ -29,7 +30,7 @@ type Grant = { url: string; headers: Record<string, string> };
 
 async function setup() {
   const { base, DB } = fakeDatabase();
-  const s3 = fakeStorage(storage, [signer, lambda]);
+  const s3 = fakeStorage([signer, lambda]);
   const reports = new Map<string, Uint8Array<ArrayBuffer>>();
   const env: Env = {
     DB,

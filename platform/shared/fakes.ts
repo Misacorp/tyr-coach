@@ -2,13 +2,15 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { Env } from "./hosted.ts";
+import type { Env } from "../cloudflare/hosted.ts";
 import { sha256 } from "./replay.ts";
 import { type Keys, presign } from "./sign.ts";
 
 export function fakeDatabase() {
   const base = new DatabaseSync(":memory:");
-  base.exec(readFileSync(join(import.meta.dirname, "schema.sql"), "utf8"));
+  base.exec(
+    readFileSync(join(import.meta.dirname, "../cloudflare/schema.sql"), "utf8"),
+  );
   const prepare = (
     sql: string,
     values: (string | number)[] = [],
@@ -20,9 +22,9 @@ export function fakeDatabase() {
   return { base, DB: { prepare } as Env["DB"] };
 }
 
-/** Answers like S3 with the rules in aws.yaml. It signs each request again,
+/** Answers like S3 with the rules in aws/stack.ts. It signs each request again,
  * with the headers it really has, and compares. */
-export function fakeStorage(address: string, keys: Keys[]) {
+export function fakeStorage(keys: Keys[]) {
   const files = new Map<string, Uint8Array<ArrayBuffer>>();
   const refuse = (status: number) => new Response(null, { status });
   const answer = async (request: Request, now = Date.now()) => {
@@ -41,7 +43,7 @@ export function fakeStorage(address: string, keys: Keys[]) {
     const again = await presign(
       {
         method,
-        address: address + url.pathname,
+        address: url.origin + url.pathname,
         headers: Object.fromEntries(
           signed.map((name) => [name, request.headers.get(name) ?? ""]),
         ),
@@ -50,7 +52,7 @@ export function fakeStorage(address: string, keys: Keys[]) {
       },
       key,
     );
-    if (again !== address + url.pathname + url.search) return refuse(403);
+    if (again !== request.url) return refuse(403);
     if (now > Date.parse(time) + Number(asked("Expires")) * 1000)
       return refuse(403);
     const path = url.pathname.slice(1);

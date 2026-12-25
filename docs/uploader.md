@@ -74,7 +74,7 @@ A replay is known by the SHA-256 of its content, never by its name. The uploader
 
 Both are safe to repeat. The uploader keeps no list of its own. After a restart it asks again and sends only what is missing. A file must stay the same for five seconds, and its header must say that recording ended. When the server is away it waits up to five minutes between tries. Matches are lost only if the game deletes them before the server returns.
 
-`platform/intake.ts` holds these rules without anything specific to Node's server, so a hosted version can reuse it with another store.
+`platform/intake.ts` holds these rules without anything specific to Node's server, but it holds the whole file in memory. The hosted receiver answers the same requests and streams instead, see [hosting.md](hosting.md). It also answers 411 without a length, 429 when asked too often and 507 when full.
 
 ## Before other people upload
 

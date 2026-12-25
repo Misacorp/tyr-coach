@@ -9,6 +9,9 @@
     "platform/receive.ts",
     "platform/watch.ts",
     "platform/convert.ts",
+    "platform/collect.ts",
+    "platform/people.ts",
+    "platform/hosted.ts",
     "platform/decode.worker.ts",
     "platform/upload.ts"
   ],

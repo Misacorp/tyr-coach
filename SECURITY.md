@@ -25,6 +25,8 @@ The app keeps the matches a player opens in IndexedDB, in that browser only (`sr
 
 The receiver listens on this computer only, unless started with `--network`. It checks the key, size, content hash and header of each upload, chooses the file name itself and saves files for the owner only. The key is in `.uploader-key` in the recordings folder. Delete that file and restart the receiver to make a new one. Each file is read in a thread with limits on work, memory and time. Do not give the key to others yet, for the reasons in the uploader notes. See [docs/uploader.md](docs/uploader.md).
 
+A receiver on Cloudflare is prepared and not deployed. Its owner key is in `.owner-key` and the hashes of all keys are in `.people.json`, both in the recordings folder and readable by the owner only. Neither belongs in the checkout. Rights, limits and open points are in [docs/hosting.md](docs/hosting.md).
+
 ## GitHub setup before production
 
 The Checks workflow repeats history scans and runs tests, build and dependency audit on pull requests, main pushes and a weekly schedule. High or critical dependency findings fail the run. Review Dependabot updates before merging and review the pinned Gitleaks checksum when upgrading. The workflow has read-only repository access and requires no deployment secrets.

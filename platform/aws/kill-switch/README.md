@@ -8,6 +8,8 @@ Metric far above normal --> alarm --\
 Budget passed --> message --> alarm -/
 ```
 
+Proven on 25 December 2026: 700 refused requests to S3 in one minute set it off 3 minutes later. The email, the keys and the function were done within two seconds. S3 took up to 20 more seconds to refuse the key, also in addresses signed before.
+
 | Trigger                                                   | How fast                                                                                                                  |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `tooMuch`: any metrics, each with a highest normal amount | Minutes                                                                                                                   |
@@ -63,4 +65,4 @@ aws iam update-access-key --user-name <user> --access-key-id <key> --status Acti
 aws lambda delete-function-concurrency --function-name <function>
 ```
 
-A new deployment does not start them, because the stack does not mention these two settings.
+A new deployment does not start them, because the stack does not mention these two settings. This was tried too.

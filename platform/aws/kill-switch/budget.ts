@@ -2,7 +2,7 @@
 // budgets only in some regions. A budget itself belongs to the whole account.
 import {
   Aws,
-  BootstraplessSynthesizer,
+  LegacyStackSynthesizer,
   Stack,
   type StackProps,
 } from "aws-cdk-lib";
@@ -21,8 +21,8 @@ export class BudgetStack extends Stack {
     const { monthlyDollars, topic, topicRegion, ...rest } = props;
     super(scope, id, {
       env: { region: "us-east-1" },
-      // Nothing here needs the preparations of CDK in that region.
-      synthesizer: new BootstraplessSynthesizer(),
+      // Works with the sign-in alone, so that region needs no bootstrap.
+      synthesizer: new LegacyStackSynthesizer(),
       ...rest,
     });
     const address = `arn:${Aws.PARTITION}:sns:${topicRegion}:${Aws.ACCOUNT_ID}:${topic}`;

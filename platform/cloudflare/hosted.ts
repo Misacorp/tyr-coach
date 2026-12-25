@@ -219,9 +219,12 @@ async function manage(request: Request, env: Env, url: URL) {
 const place = /^\/reports\/([a-z0-9-]{1,32})\/([0-9a-f]{64})$/;
 
 export async function hosted(request: Request, env: Env) {
+  const url = new URL(request.url);
+  // Cloudflare answers here too. A key must never travel in the open.
+  if (url.protocol !== "https:" && url.hostname !== "localhost")
+    return reply(403);
   const person = await personOf(request, env.PEOPLE);
   if (!person) return reply(401);
-  const url = new URL(request.url);
   if (person.name === owner) return manage(request, env, url);
   if (person.name === reader) {
     const [, name, hash] = place.exec(url.pathname) ?? [];

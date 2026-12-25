@@ -1,6 +1,6 @@
 # The hosted part
 
-Built on 25 December 2026. **Not deployed.** It ran on this computer: the Worker in Cloudflare's own local runtime, the packed code of the Lambda in Node, and a stand-in for S3 that checks signatures. The code of the Windows uploader sent ten real replays. The ten reports were identical to those made directly. After the change to CDK, 13 real replays went through the packed Lambda and the code of the Worker, again with identical reports. No part has been tried against a real account.
+Deployed on 25 December 2026, to `https://tyr-coach.example.workers.dev` and the owner's AWS account `tyr-coach` in `eu-north-1`. Its limits are [proven there with made-up files](#proven-on-the-real-accounts). No real replay was sent yet. Before that it ran on this computer: the Worker in Cloudflare's own local runtime, the packed code of the Lambda in Node, and a stand-in for S3 that checks signatures. The code of the Windows uploader sent ten real replays. The ten reports were identical to those made directly. After the change to CDK, 13 real replays went through the packed Lambda and the code of the Worker, again with identical reports.
 
 ```
 Gaming PC --1. may I send this?--> Worker --2. address for one file
@@ -45,7 +45,7 @@ At 1,000 matches a day the room for reports is full after four days. Uploads the
 
 ## What an address allows
 
-One file, under a name the server chose, for 30 seconds. The exact size, the SHA-256 and `If-None-Match: *` are part of the signature, so another file or a second use is refused. The rules of the bucket demand the last one again, refuse signatures older than a minute and allow no public access. The Worker's own AWS key can add files and do nothing else.
+One file, under a name the server chose, for 2 minutes. S3 checks the time when the upload ends, so 9 MB need about 0.6 Mbit/s. The exact size, the SHA-256 and `If-None-Match: *` are part of the signature, so another file is refused, and so is the same file while it is there. Once the Lambda deleted it, the same content fits again until the time is up. The Worker then says it is not wanted, and it is deleted again. The rules of the bucket demand the last one again, refuse signatures older than 4 minutes and allow no public access. The Worker's own AWS key can add files and do nothing else.
 
 ## In the Lambda
 
@@ -82,7 +82,7 @@ Any of these turns off the key that signs addresses and the Lambda, and sends an
 
 1,500 of the slowest runs every day still fit in the free part of Lambda. Counting the requests may cost up to about $2 a month: S3 has some 16 such numbers, ten are free, and each other one costs $0.30.
 
-**One hole is now small, not closed.** S3 [charges for most refused requests](https://docs.aws.amazon.com/AmazonS3/latest/userguide/ErrorCodeBilling.html) when the address is genuine. Somebody with a key could send thousands of requests a second to a good address. That is why it lives for 30 seconds, but at S3's usual limit of 3,500 a second it still costs about $1 a minute, for up to 25 minutes a day. The switch should end it after some minutes. AWS sends these numbers without a promise about the delay, and does not say plainly that refused requests are counted. So prove it before anybody else gets a key. Strangers cannot do this, because S3 does not charge for a wrong signature.
+**One hole is now small, not closed.** S3 [charges for most refused requests](https://docs.aws.amazon.com/AmazonS3/latest/userguide/ErrorCodeBilling.html) when the address is genuine. Somebody with a key could send thousands of requests a second to a good address. At S3's usual limit of 3,500 a second that costs about $1 a minute. The switch ended a test after 3 minutes and 20 seconds, so one such attack costs about $4, and then nothing works until the owner starts it again. After that S3 answers `InvalidAccessKeyId`, which it does not charge for. AWS sends the numbers without a promise about the delay. Staying just below the switch costs at most about $0.25 a day for each person. Strangers can do neither, because S3 does not charge for a wrong signature.
 
 The owner chose a member account in their existing AWS organization on 25 December 2026. AWS documents its hard [monthly spend limit](https://aws.amazon.com/free/free-tier-faqs/) only for accounts of the new kind, so nothing at AWS stops the bill here. Our own limits and the switch must do it.
 
@@ -92,43 +92,43 @@ Somebody can also use up the 100,000 free requests of a day. Then uploads stop u
 
 `mise.local.toml` selects the AWS profile `tyr-coach` inside this folder. It is not in git, so make it in each clone, with `AWS_PROFILE = "tyr-coach"` under `[env]`, and run `mise trust`. Programs that do not load the shell, such as Claude Code, need `mise exec --` before `aws`. Without it they have no account and fail. `npm run aws -- <command>` packs the Lambda and runs CDK with that profile.
 
-Only with the owner's word, and not tried yet. `$FOLDER` is a private folder outside this checkout. The address of the Worker is `https://tyr-coach.<subdomain>.workers.dev`.
+Only with the owner's word. `$FOLDER` is a private folder outside this checkout. The address of the Worker is `https://tyr-coach.<subdomain>.workers.dev`.
 
-1. `npm run people -- "$FOLDER" add owner`, then the same with `reader`.
-2. `npm run aws -- bootstrap aws://<account>/eu-north-1`, once. CDK then has a bucket for code and [roles of its own](https://docs.aws.amazon.com/cdk/v2/guide/bootstrapping.html) in the account.
-3. `npm run aws -- diff TyrCoach`, and read it. Then `npm run aws -- deploy TyrCoach --parameters Server=<address> --parameters Email=<owner> --parameters ReaderKey="$(cat "$FOLDER/.reader-key")"`. It shows the names for the next steps.
-4. The owner confirms the email from AWS. Without that, the switch works but tells nobody.
-5. `npm run aws -- deploy TyrCoachBudget`. This may set off the switch, if Budgets sends a message to test the topic. Then start the Lambda [again](../platform/aws/kill-switch/README.md#start-again).
-6. `aws iam create-access-key --user-name <SignerName> | npm run -s people -- "$FOLDER" storage <Storage> eu-north-1`
-7. `npx wrangler@4.177.0 login`, by the owner. Then `npx wrangler@4.177.0 deploy --config platform/cloudflare/wrangler.jsonc --secrets-file "$FOLDER/.hosted.json"`. It should make the database and the KV space by itself.
-8. `npx wrangler@4.177.0 d1 execute tyr-coach --remote --file platform/cloudflare/schema.sql --config platform/cloudflare/wrangler.jsonc`
-9. `npm run people -- "$FOLDER" add <name> <address>` asks for the name in the game and prints the invite once. Repeat step 7, so the key starts to work.
-10. Prove the list below, with made-up files.
-11. Connect the uploader, version 0.2 or later. Then `npm run collect -- "$FOLDER" <address> <name>`.
+1. `npm run people -- "$FOLDER" add owner`, then the same with `reader`. For now `storage https://not-yet.invalid eu-north-1` with a made-up key, because the Worker comes first and does not start without these secrets.
+2. `npx wrangler@4.177.0 login`, by the owner. Then `npx wrangler@4.177.0 deploy --config platform/cloudflare/wrangler.jsonc --secrets-file "$FOLDER/.hosted.json"`. It makes the database and the KV space by itself, and shows the address. For some minutes a new address answers 404 now and then.
+3. `npx wrangler@4.177.0 d1 execute tyr-coach --remote --file platform/cloudflare/schema.sql --config platform/cloudflare/wrangler.jsonc`
+4. `npm run aws -- bootstrap aws://<account>/eu-north-1`, once. CDK then has a bucket for code and [roles of its own](https://docs.aws.amazon.com/cdk/v2/guide/bootstrapping.html) in the account.
+5. `npm run aws -- diff TyrCoach`, and read it. Then `npm run aws -- deploy TyrCoach --parameters Server=<address> --parameters Email=<owner> --parameters ReaderKey="$(cat "$FOLDER/.reader-key")"`. Later deployments remember the parameters. The owner confirms the email from AWS. Without that, the switch works but tells nobody.
+6. `npm run aws -- deploy TyrCoachBudget`. It did not set off the switch.
+7. The owner makes the key for uploads, so that nobody sees it: `mise exec -- aws iam create-access-key --user-name <SignerName> | npm run -s people -- "$FOLDER" storage <Storage> eu-north-1`. Then step 2 again.
+8. `npm run people -- "$FOLDER" add <name> <address>` asks for the name in the game and prints the invite once. Repeat step 2, so the key starts to work.
+9. Connect the uploader, version 0.2 or later. Then `npm run collect -- "$FOLDER" <address> <name>`.
 
 Use `collect` or `watch` in one folder, not both at once.
 
-### To prove on real S3
+### Proven on the real accounts
 
-The pages of AWS we could read do not say these plainly.
-
-- Another size than the signed one is refused, and so is other content.
-- An address works once, and not after 30 seconds.
-- An upload that began in time may take longer than 30 seconds.
-- A file that is gone gives 404 to the Lambda, not 403.
-- The switch [works](../platform/aws/kill-switch/README.md#try-it): the key is off, an address given out before is refused, and the Lambda takes concurrency 0 although the account has only ten.
-- Refused requests count in the number that the switch watches, and how late it comes.
+| Tried on 25 December 2026 | Answer |
+| --- | --- |
+| No key, a wrong key, or a good key without encryption | 401, 401, 403 |
+| 20 MB and one byte | 413 |
+| Other content of the same size | 400 |
+| Longer than signed, or without `If-None-Match` | 403 |
+| The same file again | 412, or 200 once the Lambda deleted the first |
+| After the time is up, also when the upload began before | 403 |
+| Read or list the bucket without a key | 403 |
+| A made-up match | A report after 2.3 seconds, and the file was gone |
+| The switch | [Works](../platform/aws/kill-switch/README.md), and counts refused requests |
 
 ## When something is wrong
 
 - **Stop everything:** `npm run people -- "$FOLDER" stop <address>`. If that is not enough, set off [the switch](../platform/aws/kill-switch/README.md#try-it) by hand.
-- **A lost key:** `npm run people -- "$FOLDER" remove <name>`, then step 7.
-- **A game update breaks the decoder.** Replays that could not be read stay in the bucket for 7 days. Copy them to a private folder, repair the decoder and repeat step 3. Then start the Lambda by hand with `{"Records":[{"awsRegion":"eu-north-1","s3":{"bucket":{"name":"<bucket>"},"object":{"key":"<name of the file>"}}}]}`.
+- **A lost key:** `npm run people -- "$FOLDER" remove <name>`, then step 2.
+- **A game update breaks the decoder.** Replays that could not be read stay in the bucket for 7 days. Copy them to a private folder, repair the decoder and repeat step 5. Then start the Lambda by hand with `{"Records":[{"awsRegion":"eu-north-1","s3":{"bucket":{"name":"<bucket>"},"object":{"key":"<name of the file>"}}}]}`.
 - **The Worker was away for longer than two tries.** The file stays, but nobody reads it. The uploader sends it again after its next start, if the game still has it.
 
 ## Before other people get a key
 
-- The switch, proven in the real account. The owner asked for it on 25 December 2026, in a form that other projects can use too.
 - [Consent and terms](uploader.md#before-other-people-upload). A replay holds names and account numbers of everybody in the match.
 - A way to see one's own reports. Today only the owner can collect them.
 - The list of people is one secret of at most 5 KB, which is room for about 40.

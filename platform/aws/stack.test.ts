@@ -51,7 +51,7 @@ test("the bucket is private and takes no file twice", () => {
     [
       { Bool: { "aws:SecureTransport": "false" } },
       { Null: { "s3:if-none-match": "true" } },
-      { NumericGreaterThan: { "s3:signatureAge": 60_000 } },
+      { NumericGreaterThan: { "s3:signatureAge": 240_000 } },
     ],
   );
 });

@@ -10,9 +10,10 @@ export const limits = {
   /** Bytes of all reports. KV is free up to 1 GB, and then refuses more. */
   mine: 300e6,
   ours: 900e6,
-  /** How long an address works. Short, because S3 charges for each request
-   * with a good address, also for those it refuses. */
-  seconds: 30,
+  /** How long an address works. The upload must end in this time, so 9 MB
+   * need 0.6 Mbit/s. Not longer, because S3 charges for each request with a
+   * good address, also for those it refuses. */
+  seconds: 120,
 };
 /** Why a replay became no report. */
 export const reasons = ["different", "no-replay", "no-name", "unreadable"];

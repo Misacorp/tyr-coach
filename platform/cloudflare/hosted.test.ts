@@ -130,6 +130,15 @@ test("an address is signed exactly as in the example of AWS", async () => {
   );
 });
 
+test("a good key does not help without encryption", async () => {
+  const { env } = await setup();
+  const headers = { authorization: "Bearer owner-key" };
+  const at = async (from: string) =>
+    (await hosted(new Request(from + "/reports", { headers }), env)).status;
+  assert.equal(await at("http://a.example"), 403);
+  assert.equal(await at(server), 200);
+});
+
 test("a replay becomes a report and is deleted", async () => {
   const { upload, read, files, reports, status, base } = await setup();
   const bytes = recording();

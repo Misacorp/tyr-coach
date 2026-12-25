@@ -39,15 +39,21 @@ function findHost(state: State, host: string | undefined): string {
 
 type Options = { host?: string; number?: number };
 
-/** The match, and the account behind the name. The account must never leave
- * the process: it only tells two players with one name apart. */
+/** The match, the account behind the name, and those of all players. A report
+ * must never hold an account. Only the server learns them, so that everybody
+ * finds the matches they were in. */
 export function decodeWithAccount(bytes: Uint8Array, options: Options) {
   refill();
   const container = readContainer(bytes);
   const state = readStream(container);
   const account = findHost(state, options.host);
-  const match = normalize(container, state, account, options.number ?? 1);
-  return { account, match };
+  const { match, accounts } = normalize(
+    container,
+    state,
+    account,
+    options.number ?? 1,
+  );
+  return { account, accounts, match };
 }
 
 /**

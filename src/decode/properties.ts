@@ -5,6 +5,7 @@ import { round } from "./exact.ts";
 import { type BitReader, fail, recover } from "./reader.ts";
 import {
   type Action,
+  GAME_STATE,
   type Group,
   PLAYER_RECORD,
   PLAYER_STATE,
@@ -17,6 +18,7 @@ import {
 export const ABILITIES = "AbilitySystemComponent";
 const TURRET = "BPC_TurretBaseComponent_C";
 const TAG_FIELDS = new Set(["handle66", "MinimalReplicationTags"]);
+const MATCH_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const MAX_LINKS = 20_000;
 const MAX_DEATHS = 5000;
 const MAX_ATTRIBUTES = 200_000;
@@ -44,6 +46,12 @@ function actionFor(kind: string, name: string): Action | null {
     if (name === "KillerRef" && kind === PLAYER_STATE) return "reference";
     return PLAYER_FIELDS.get(name) ?? null;
   }
+  if (kind === GAME_STATE)
+    return name === "Matchdetailsid"
+      ? "game"
+      : name === "ReplicatedWorldTimeSecondsDouble"
+        ? "clock"
+        : null;
   if (kind === ABILITIES && name === "AvatarActor") return "avatar";
   if (kind.endsWith(ABILITIES) && TAG_FIELDS.has(name)) return "tags";
   if (kind.startsWith("BP_Ammunition_") && name === "Instigator")
@@ -205,6 +213,16 @@ function store(state: State, p: Property) {
       if (p.name === "TeamId") pool.team = amount;
       else if (p.name === "CurrentTeamHealth")
         pool.health.push({ t, hp: amount });
+      return;
+    }
+    case "game": {
+      const id = size >= 40 ? value.string() : "";
+      if (MATCH_ID.test(id)) state.game ??= id.toLowerCase();
+      return;
+    }
+    case "clock": {
+      const ahead = size === 64 ? value.f64() - state.time : NaN;
+      if (ahead > (state.ahead ?? 0) && ahead < 1e6) state.ahead = ahead;
       return;
     }
     case "attribute":

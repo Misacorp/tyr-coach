@@ -2,16 +2,21 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { gzipSync } from "node:zlib";
 import { example } from "../../src/example.ts";
-import { minuteOf, online } from "../../src/online.ts";
+import { bePlayer, findPlayers, minuteOf, online } from "../../src/online.ts";
 import { fakeDatabase } from "../shared/fakes.ts";
 import { sha256 } from "../shared/replay.ts";
 import { type Env, hosted } from "./hosted.ts";
+import type { Report } from "../../src/report.ts";
+import { account } from "../../tests/recording.ts";
+import { find, remember } from "./pool.ts";
 import { base64, seal, unseal } from "./session.ts";
 
 const server = "https://a.example";
 const ann = "111111111111111111",
   bob = "222222222222222222",
-  stranger = "333333333333333333";
+  stranger = "333333333333333333",
+  eve = "444444444444444444";
+const names4 = ["Ann", "x2", "x3", "x4"];
 const digest = (text: string) => sha256(new TextEncoder().encode(text));
 const day = (n: number) =>
   "2026-12-" + String(n).padStart(2, "0") + "T10:00:00";
@@ -33,9 +38,8 @@ async function setup() {
     BROWSE: { limit: async () => ({ success: true }) },
     PEOPLE: JSON.stringify({
       owner: { key: await digest("owner-key") },
-      ann: { key: await digest("ann-key-1"), player: "a", discord: ann },
-      bob: { key: await digest("bob-key-1"), player: "b", discord: bob },
-      cat: { key: await digest("cat-key-1"), player: "c" },
+      ann: { key: await digest("ann-key-1"), player: "a" },
+      bob: { key: await digest("bob-key-1"), player: "b" },
     }),
     STORAGE: "https://bucket.example",
     STORAGE_REGION: "eu-north-1",
@@ -119,66 +123,174 @@ async function setup() {
     };
     return { open, signIn, cookies };
   }
-  const add = (person: string, name: string, at: number, played: string) => {
+  /** A replay that was read. Seat p1 is Ann's, p5 is Bob's on the same team,
+   * and p9 is Eve's on the other one. Then the strangers. */
+  const names = ["Ann", "x2", "x3", "x4", "Ｂob", "x6", "x7", "x8", "Eve"];
+  const add = async (
+    person: string,
+    name: string,
+    at: number,
+    { game = "", change = {} as Partial<Report>, all = names } = {},
+  ) => {
     const hash = name.repeat(64);
-    base
-      .prepare(
-        "INSERT INTO replays (person, hash, at, state) VALUES (?, ?, ?, 'read')",
-      )
-      .run(person, hash, at);
-    const match = { ...example, played, number: 1 };
+    const match = { ...example, played: day(at % 28 || 28), ...change };
     reports.set(
       person + "/" + hash,
       new Uint8Array(
         gzipSync(JSON.stringify({ version: 2, matches: [match] })),
       ),
     );
+    base
+      .prepare("INSERT INTO replays (person, hash, at) VALUES (?, ?, 0)")
+      .run(person, hash);
+    const host = Number(match.squadSuggestion.host.slice(1));
+    const seats = all.map((name, i) => ({
+      account: account(names.indexOf(name) + 1),
+      name,
+      id: "p" + (i + 1),
+      own: i < 8 === host <= 8 ? (1 as const) : (0 as const),
+    }));
+    const more = { person, hash, at, size: 1 };
+    await remember(DB, { game: game || undefined, seats }, more);
     return hash;
   };
-  return { env, base, reports, browser, add, calls };
+  /** Sign in and say who it is. */
+  async function enter(
+    page: ReturnType<typeof browser>,
+    id: string,
+    name: string,
+  ) {
+    await page.signIn(id);
+    const send = sender(page);
+    await bePlayer((await findPlayers(name, send))[0].id, send);
+    return send;
+  }
+  return {
+    env,
+    base,
+    reports,
+    browser,
+    add,
+    enter,
+    calls,
+    DB,
+    find: (name: string) => find(DB, name),
+  };
 }
+/** As the page itself asks: a browser adds where a change comes from. */
+const sender = (page: {
+  open: (path: string, init?: RequestInit) => unknown;
+}) =>
+  ((path: string, init: RequestInit = {}) =>
+    page.open(path, {
+      ...init,
+      headers: init.method ? { origin: server } : {},
+    })) as typeof fetch;
 const discordPage = "https://discord.com/oauth2/authorize";
 
-test("a player signs in and sees only their own matches", async () => {
-  const { browser, add } = await setup();
-  const mine = add("ann", "a", 1, day(1));
-  const other = add("bob", "b", 2, day(2));
-  const { open, signIn, cookies } = browser();
+test("a player sees the matches recorded on their own team", async () => {
+  const { browser, add, enter } = await setup();
+  const game = "01234567-89ab-cdef-0123-456789abcdef";
+  const hash = await add("ann", "a", 1, { game });
+  const page = browser();
+  const { open } = page;
   assert.equal((await open("/mine")).status, 401);
-  assert.equal((await open("/mine/" + mine)).status, 401);
-  assert.equal(await signIn(ann), "/");
-  assert.deepEqual([...cookies.keys()], ["__Host-session"]);
+  assert.equal((await open("/mine/" + hash + "?at=1")).status, 401);
+  assert.equal((await open("/players")).status, 401);
+  assert.equal(await page.signIn(bob), "/");
+  assert.deepEqual([...page.cookies.keys()], ["__Host-session"]);
+  // Not known yet.
+  assert.equal((await open("/mine")).status, 403);
+  assert.equal((await open("/mine/" + hash + "?at=1")).status, 403);
+  await enter(page, bob, "bob");
   const list = await open("/mine");
   assert.equal(list.headers.get("cache-control"), "no-store");
-  assert.deepEqual(await list.json(), [{ hash: mine, at: 1 }]);
-  const report = await open("/mine/" + mine);
+  assert.deepEqual(await list.json(), {
+    name: "Ｂob",
+    matches: [{ game, hash, seat: "p5", at: 1 }],
+  });
+  const report = await open("/mine/" + hash + "?at=1");
   assert.equal(report.status, 200);
   assert.match(report.headers.get("cache-control")!, /^private/);
-  assert.equal((await open("/mine/" + other)).status, 404);
-  for (const path of ["/mine/../bob/" + other, "/mine/" + mine + "/x"])
-    assert.equal((await open(path)).status, 401, path);
+  assert.equal((await open("/mine/" + hash)).status, 404);
+  assert.equal((await open("/mine/" + "b".repeat(64) + "?at=1")).status, 404);
   // A browser never gets the rights of the owner or of an uploader.
-  for (const path of ["/reports", "/reports/ann/" + mine, "/stopped"])
+  for (const path of ["/reports", "/reports/ann/" + hash, "/stopped"])
     assert.equal((await open(path)).status, 401, path);
   for (const method of ["POST", "PUT", "DELETE"])
-    assert.equal((await open("/mine/" + mine, { method })).status, 405);
+    assert.equal((await open("/mine/" + hash, { method })).status, 405);
+
+  // Only the other team recorded this one.
+  const rival = browser();
+  await enter(rival, eve, "eve");
+  assert.deepEqual(await (await rival.open("/mine")).json(), {
+    name: "Eve",
+    matches: [],
+  });
 });
 
-test("whoever is not on the list learns only their own number", async () => {
-  const { browser, add, env } = await setup();
-  const hash = add("ann", "a", 1, day(1));
-  const { open, signIn } = browser();
-  assert.equal(await signIn(stranger), "/");
-  const answer = await open("/mine");
-  assert.equal(answer.status, 403);
-  assert.deepEqual(await answer.json(), { id: stranger });
-  assert.equal((await open("/mine/" + hash)).status, 403);
-  // On the list now, without signing in again. And off it again.
-  const before = env.PEOPLE;
-  env.PEOPLE = before.replace(ann, stranger);
-  assert.equal((await open("/mine/" + hash)).status, 200);
-  env.PEOPLE = before;
-  assert.equal((await open("/mine/" + hash)).status, 403);
+test("somebody says once who they are, and can change it", async () => {
+  const { browser, add, enter, base } = await setup();
+  await add("ann", "a", 1);
+  await add("ann", "b", 2, { all: names4 });
+  const page = browser();
+  const send = await enter(page, bob, "ann");
+  const look = async () => {
+    const answer = await online(send)();
+    return answer.is === "in" && [answer.name, answer.matches.length];
+  };
+  assert.deepEqual(await look(), ["Ann", 2]);
+  // Also in another browser. And two accounts may be the same player.
+  const other = browser();
+  await other.signIn(bob);
+  assert.equal((await other.open("/mine")).status, 200);
+  await enter(browser(), ann, "ann");
+  await bePlayer((await findPlayers("ＢOB", send))[0].id, send);
+  assert.deepEqual(await look(), ["Ｂob", 1]);
+  assert.equal(base.prepare("SELECT * FROM links").all().length, 2);
+
+  // The first list holds whoever played most, without their accounts.
+  const first = await findPlayers("", send);
+  assert.equal(first.length, 8);
+  assert.deepEqual(
+    first.slice(0, 2).map(({ name, seen }) => [name, seen]),
+    [
+      ["Ann", 2],
+      ["x2", 2],
+    ],
+  );
+  assert.doesNotMatch(JSON.stringify(first), /7656119/);
+  assert.deepEqual(await findPlayers("nn", send), []);
+  assert.deepEqual(await findPlayers("%", send), []);
+  assert.deepEqual(await findPlayers("' OR 1=1 --", send), []);
+  await assert.rejects(bePlayer(999, send), /404/);
+  // Another site cannot choose for somebody.
+  for (const init of [
+    { method: "PUT" },
+    { method: "PUT", headers: { origin: "https://evil.example" } },
+    { method: "POST", headers: { origin: server } },
+  ])
+    assert.equal((await page.open("/player/1", init)).status, 405);
+  assert.equal((await browser().open("/player/1")).status, 405);
+});
+
+test("a new name replaces the old one, for the same account", async () => {
+  const { DB, find } = await setup();
+  const seat = { account: account(1), id: "p1", own: 1 as const };
+  const at = (at: number, name: string) =>
+    remember(
+      DB,
+      { seats: [{ ...seat, name }] },
+      { person: "ann", hash: String(at), at, size: 1 },
+    );
+  await at(1, "Old");
+  await at(2, "New");
+  assert.deepEqual(await find("old"), []);
+  const [found] = await find("new");
+  assert.deepEqual({ ...(found as object) }, { id: 1, name: "New", seen: 2 });
+  // Letters in a fancy style are found with plain ones.
+  await at(3, "𝑽𝒆𝒓𝒖𝒎");
+  assert.equal((await find("verum")).length, 1);
 });
 
 test("nobody can finish a sign-in that somebody else began", async () => {
@@ -263,37 +375,94 @@ test("signing out works, and only from this page", async () => {
 });
 
 test("the app gets every match once, the newest first", async () => {
-  const { browser, add, reports, env } = await setup();
-  const { open, signIn } = browser();
-  const send = ((path: string) => open(path)) as typeof fetch;
-  const look = online(send, 2);
+  const { browser, add, reports, env, enter } = await setup();
+  const page = browser();
+  const look = online(sender(page), 2);
   assert.deepEqual(await look(), { is: "out" });
-  await signIn(stranger);
-  assert.deepEqual(await look(), { is: "stranger", id: stranger });
-  await signIn(ann);
-  for (let i = 1; i <= 5; i++) add("ann", "" + i, i * 1e6, day(i));
+  await page.signIn(ann);
+  assert.deepEqual(await look(), { is: "new" });
+  for (let i = 1; i <= 5; i++)
+    await add("ann", "" + i, i * 28e5, { change: { played: day(i) } });
+  await enter(page, ann, "ann");
   // No report, and one that was removed in between.
   reports.set("ann/" + "3".repeat(64), new Uint8Array([1, 2, 3]));
   reports.delete("ann/" + "1".repeat(64));
   const next = async () => {
     const answer = await look();
-    assert.equal(answer.is, "in");
-    if (answer.is !== "in") throw Error();
-    return [answer.matches.map((m) => m.played!.slice(8, 10)), answer.more];
+    if (answer.is !== "in") throw Error(answer.is);
+    return [
+      answer.matches.map((m) => m.played!.slice(8, 10)).join(" "),
+      answer.fresh,
+      answer.more,
+    ];
   };
-  assert.deepEqual(await next(), [["05", "04"], true]);
-  assert.deepEqual(await next(), [["02"], true]);
-  assert.deepEqual(await next(), [[], false]);
-  assert.deepEqual(await next(), [[], false]);
+  assert.deepEqual(await next(), ["05 04", true, true]);
+  assert.deepEqual(await next(), ["05 04 02", true, true]);
+  assert.deepEqual(await next(), ["05 04 02", true, false]);
+  assert.deepEqual(await next(), ["05 04 02", false, false]);
   // One that was ready a little earlier but is seen later.
-  add("ann", "6", 5e6 - 10, day(6));
-  assert.deepEqual(await next(), [["06"], false]);
+  await add("ann", "6", 5 * 28e5 - 10, { change: { played: day(6) } });
+  assert.deepEqual(await next(), ["05 04 02 06", true, false]);
   // Trouble loses nothing.
-  add("ann", "7", 6e6, day(7));
+  await add("ann", "7", 6 * 28e5, { change: { played: day(7) } });
   env.BROWSE.limit = async () => ({ success: false });
   await assert.rejects(look(), /429/);
   env.BROWSE.limit = async () => ({ success: true });
-  assert.deepEqual(await next(), [["07"], false]);
+  assert.deepEqual(await next(), ["05 04 02 06 07", true, false]);
+});
+
+test("recordings of one match become one, also when one comes late", async () => {
+  const { browser, add, enter } = await setup();
+  const id = "01234567-89ab-cdef-0123-456789abcdef";
+  const game = { id, ahead: 10 };
+  const roster = Object.fromEntries(
+    example.players.map((p) => [p.id, { name: "N" + p.id, tank: null }]),
+  );
+  const early = (t: number) => (row: { t: number }) => row.t <= t;
+  const short: Partial<Report> = {
+    game,
+    roster,
+    durationS: 40,
+    scoreboard: "missing",
+    outcome: null,
+    players: example.players.map((p) => ({
+      ...p,
+      damage: null,
+      blocked: null,
+      assist: null,
+      positions: p.positions.filter(early(40)),
+      headings: p.headings?.filter(early(40)),
+    })),
+    deaths: [],
+    teamHealth: example.teamHealth.filter(early(40)),
+    health: example.health!.filter(early(40)),
+    hits: example.hits!.filter(early(40)),
+    spotted: example.spotted!.filter(early(40)),
+    modules: [],
+    blocked: [],
+  };
+  const page = browser();
+  await add("ann", "a", 28e6, { game: id, change: short });
+  const look = online(await enter(page, bob, "bob"));
+  const next = async () => {
+    const answer = await look();
+    if (answer.is !== "in") throw Error(answer.is);
+    return answer.matches.map((m) => [m.durationS, m.squadSuggestion.host]);
+  };
+  assert.deepEqual(await next(), [[40, "p5"]]);
+  // The other team first, whose recording alone would show Bob nothing.
+  const squadSuggestion = {
+    ...example.squadSuggestion,
+    host: "p9",
+    members: ["p9"],
+  };
+  await add("eve", "b", 29e6, {
+    game: id,
+    change: { game, roster, squadSuggestion },
+  });
+  assert.deepEqual(await next(), [[40, "p5"]]);
+  await add("ann", "c", 30e6, { game: id, change: { game, roster } });
+  assert.deepEqual(await next(), [[example.durationS, "p5"]]);
 });
 
 test("without a server of ours the app works alone", async () => {

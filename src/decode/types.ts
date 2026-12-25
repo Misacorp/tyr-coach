@@ -80,6 +80,9 @@ export type DecodedMatch = {
   outcome: "win" | "loss" | null;
   roster: Record<string, { name: string; tank: string | null }>;
   played?: string;
+  /** Which match this is, for everybody who recorded it, and how many seconds
+   * the server's clock was ahead of this recording. */
+  game?: { id: string; ahead: number };
 };
 
 /** A fired shell: launch point, direction and metres a second. */

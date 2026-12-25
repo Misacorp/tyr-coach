@@ -7,6 +7,7 @@ import { headings } from "./headings.ts";
 import { attribute, readModules } from "./modules.ts";
 import { addTo, after, pushTo, round, spend } from "./exact.ts";
 import {
+  accountsOf,
   displayRoster,
   label,
   players,
@@ -169,7 +170,7 @@ export function normalize(
   state: State,
   account: string,
   number: number,
-): DecodedMatch {
+): { match: DecodedMatch; accounts: Record<string, string> } {
   const { rows, status } = readRoster(state, readScoreboard(state));
   const events = readDeaths(state);
   const ids = new Map(rows.map((row, i) => [row.name, "p" + (i + 1)]));
@@ -281,7 +282,7 @@ export function normalize(
     return player ? [{ ...span, player }] : [];
   });
   const modules = attribute(broken, hits, impacts, deaths, list, shots);
-  return {
+  const match: DecodedMatch = {
     version: 1,
     scoreboard: status,
     build,
@@ -309,5 +310,10 @@ export function normalize(
     outcome: outcomeOf(status, teamHealth, host.team),
     roster: displayRoster(state, rows, build),
     ...(played && { played }),
+    ...(state.game &&
+      state.ahead !== undefined && {
+        game: { id: state.game, ahead: round(state.ahead, 2) },
+      }),
   };
+  return { match, accounts: accountsOf(state, rows) };
 }

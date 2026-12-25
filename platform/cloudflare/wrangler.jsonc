@@ -5,8 +5,7 @@
   "compatibility_date": "2026-12-01",
   // Cloudflare makes the DNS record and the certificate.
   "routes": [{ "pattern": "tyr-coach.misacorp.dev", "custom_domain": true }],
-  // The first address. Off once the Lambda and all uploaders use the new one.
-  "workers_dev": true,
+  "workers_dev": false,
   "preview_urls": false,
   // Addresses hold hashes of recordings. Keep no log of requests.
   "observability": { "enabled": false },
@@ -23,7 +22,7 @@
       "namespace_id": "1001",
       "simple": { "limit": 60, "period": 60 },
     },
-    // Reports per person. A new browser asks for up to a hundred.
+    // Per Discord account. A new browser asks for up to a hundred reports.
     {
       "name": "BROWSE",
       "namespace_id": "1002",

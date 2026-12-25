@@ -1,6 +1,7 @@
-// What a browser may do here: sign in with Discord, and read the reports of
-// the one player that this account belongs to.
-import type { Env, Person } from "./hosted.ts";
+// What a browser may do here: sign in with Discord, say once which player it
+// is, and read the matches of that player.
+import type { Env } from "./hosted.ts";
+import { find, link, matchesOf, playerOf, senderOf } from "./pool.ts";
 import { base64, seal, unseal } from "./session.ts";
 
 const discord = "https://discord.com";
@@ -113,8 +114,6 @@ async function arrive(
     // Discord is away or answered nonsense.
   }
   if (!id) return go("/?failed", over);
-  // Also for people who are not on the list: the app then shows them the
-  // number that puts them on it.
   const sealed = await seal(env.SESSION, id, Date.now() + month * 1000);
   return go("/", over, keep(session, sealed, month, "Strict"));
 }
@@ -128,23 +127,23 @@ export async function viewer(
   const url = new URL(request.url);
   const { method } = request;
   const path =
-    /^\/(sign-in|signed-in|sign-out|mine)(?:\/([0-9a-f]{64}))?$/.exec(
+    /^\/(sign-in|signed-in|sign-out|players|mine|mine\/([0-9a-f]{64})|player\/(\d{1,15}))$/.exec(
       url.pathname,
     );
-  if (!path || (path[2] && path[1] !== "mine")) return;
-  const [, page, hash] = path;
+  if (!path) return;
+  const [, page, hash, chosen] = path;
+  // Another site must not be able to change anything.
+  const ours = request.headers.get("origin") === url.origin;
   if (page === "sign-out") {
-    // Another site must not be able to do this.
-    if (method !== "POST" || request.headers.get("origin") !== url.origin)
-      return reply(405);
+    if (method !== "POST" || !ours) return reply(405);
     const answer = reply(204);
     answer.headers.append("set-cookie", keep(session, "", 0, "Strict"));
     // Reports stay in the browser's cache otherwise.
     answer.headers.set("clear-site-data", '"cache"');
     return answer;
   }
-  if (method !== "GET") return reply(405);
-  if (page !== "mine") {
+  if (chosen ? method !== "PUT" || !ours : method !== "GET") return reply(405);
+  if (page === "sign-in" || page === "signed-in") {
     // Strangers get here, and it makes us ask Discord something.
     const from = request.headers.get("cf-connecting-ip") ?? "";
     if (!(await env.PACE.limit({ key: "from " + from })).success)
@@ -156,22 +155,24 @@ export async function viewer(
 
   const id = await unseal(env.SESSION, kept(request, session));
   if (!id) return reply(401);
-  // Looked up each time, so somebody who left the list is out at once.
-  const person = Object.entries(
-    JSON.parse(env.PEOPLE) as Record<string, Person>,
-  ).find(([, { discord }]) => discord === id)?.[0];
-  if (!person) return Response.json({ id }, { status: 403, headers: base });
-  if (!(await env.BROWSE.limit({ key: person })).success) return reply(429);
-  if (!hash) {
-    const { results } = await env.DB.prepare(
-      `SELECT hash, at FROM replays
-       WHERE person = ? AND at > ? AND state = 'read' ORDER BY at DESC LIMIT 100`,
-    )
-      .bind(person, Number(url.searchParams.get("after")) || 0)
-      .all();
-    return Response.json(results, { headers: base });
+  if (!(await env.BROWSE.limit({ key: id })).success) return reply(429);
+  if (chosen) return reply((await link(env.DB, id, +chosen)) ? 204 : 404);
+  if (page === "players") {
+    const name = (url.searchParams.get("name") ?? "").slice(0, 128);
+    return Response.json(await find(env.DB, name), { headers: base });
   }
-  const report = await env.REPORTS.get(person + "/" + hash, "stream");
+  const player = await playerOf(env.DB, id);
+  // Signed in, but has not said yet who it is.
+  if (!player) return Response.json({}, { status: 403, headers: base });
+  if (!hash) {
+    const after = Number(url.searchParams.get("after")) || 0;
+    const matches = await matchesOf(env.DB, player.id, after);
+    return Response.json({ name: player.name, matches }, { headers: base });
+  }
+  const at = Number(url.searchParams.get("at")) || 0;
+  const sender = await senderOf(env.DB, player.id, hash, at);
+  const report =
+    sender && (await env.REPORTS.get(sender + "/" + hash, "stream"));
   if (!report) return reply(404);
   return new Response(report, {
     headers: {

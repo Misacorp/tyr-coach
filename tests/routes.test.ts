@@ -12,6 +12,7 @@ test("every page survives its own address", () => {
     { page: "replay", match: undefined, at: 5 },
     { page: "patterns", tank: undefined, map: undefined },
     { page: "patterns", tank: "Helio", map: "Wind Valley & more" },
+    { page: "settings" },
   ];
   for (const page of pages) assert.deepEqual(routeOf(hrefOf(page)), page);
   assert.equal(hrefOf({ page: "match" }), "#/");

@@ -1,10 +1,12 @@
 export type Route =
   | { page: "match"; match?: number }
   | { page: "replay"; match?: number; at?: number }
-  | { page: "patterns"; tank?: string; map?: string };
+  | { page: "patterns"; tank?: string; map?: string }
+  | { page: "settings" };
 
 /** The address of a page. It lives behind the #, so it also works offline. */
 export function hrefOf(route: Route) {
+  if (route.page === "settings") return "#/settings";
   if (route.page === "patterns") {
     const query = new URLSearchParams();
     if (route.tank) query.set("tank", route.tank);
@@ -21,6 +23,7 @@ export function hrefOf(route: Route) {
 export function routeOf(hash: string): Route {
   const [path, search] = hash.replace(/^#\/?/, "").split("?");
   const query = new URLSearchParams(search);
+  if (path === "settings") return { page: "settings" };
   if (path === "patterns")
     return {
       page: "patterns",

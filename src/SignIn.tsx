@@ -1,4 +1,5 @@
 import { Logo } from "./Logo";
+import { PlayerChoice } from "./PlayerChoice";
 import { Scenery } from "./Scenery";
 import { Button } from "./ui/Button";
 import { Link } from "./ui/Link";
@@ -7,12 +8,12 @@ import { doors } from "./online";
 import { signOut } from "./signOut";
 import s from "./board.module.css";
 type Props = {
-  // The Discord account that is signed in but on nobody's list.
-  stranger?: string;
+  // Signed in, but has not said yet which player this is.
+  fresh: boolean;
   failed: boolean;
 };
-/** Use when matches are behind a sign-in and nobody is signed in. */
-export function SignIn({ stranger, failed }: Props) {
+/** Use when the server does not know yet whose matches to show. */
+export function SignIn({ fresh, failed }: Props) {
   return (
     <div className={s.door}>
       <Scenery />
@@ -21,14 +22,15 @@ export function SignIn({ stranger, failed }: Props) {
           <Logo size={48} />
           {msg.title}
         </h1>
-        {failed && !stranger && <p role="alert">{msg.signInFailed}</p>}
-        {stranger ? (
+        {failed && !fresh && <p role="alert">{msg.signInFailed}</p>}
+        {fresh ? (
           <>
-            <p>{msg.stranger}</p>
-            <p>
-              <code>{stranger}</code>
-            </p>
-            <Button action={signOut}>{msg.otherAccount}</Button>
+            <h2>{msg.whoAreYou}</h2>
+            <p>{msg.welcome}</p>
+            <PlayerChoice />
+            <Button variant="quiet" action={signOut}>
+              {msg.otherAccount}
+            </Button>
           </>
         ) : (
           <Link variant="primary" href={doors.in}>

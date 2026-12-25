@@ -212,6 +212,22 @@
   justify-content: space-between;
   padding-bottom: var(--control);
 }
+.search {
+  display: grid;
+  gap: var(--tight);
+  color: var(--muted);
+  font-size: var(--caption);
+}
+.search input {
+  font: inherit;
+  font-size: var(--body);
+  width: 100%;
+  min-height: var(--target);
+  padding: 0 var(--control);
+  border: var(--hair) solid var(--line);
+  background: var(--canvas);
+  color: var(--text);
+}
 .nav {
   font: inherit;
   font-size: var(--caption);

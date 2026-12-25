@@ -152,6 +152,20 @@ const visible = (name: string) =>
     .trim()
     .slice(0, 128) || "?";
 
+/** The account behind each player, where the recording names one. For the
+ * server that joins matches of one person. Never a part of a report. */
+export function accountsOf(state: State, rows: Row[]) {
+  const accounts = new Map<string, Set<string>>();
+  for (const row of players(state))
+    if (row.name && row.account) addTo(accounts, row.name, row.account);
+  const result: Record<string, string> = {};
+  for (const [i, { name }] of rows.entries()) {
+    const known = accounts.get(name);
+    if (known?.size === 1) result["p" + (i + 1)] = [...known][0];
+  }
+  return result;
+}
+
 /** Names and tanks for display. Never holds account or party ids. */
 export function displayRoster(
   state: State,

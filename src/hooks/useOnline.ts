@@ -5,12 +5,13 @@ import type { Report } from "../report";
 export type Online = {
   look: () => Promise<Answer>;
   // What the first look found, or nothing if it failed.
-  first?: { matches: Report[]; more: boolean };
+  first?: { name: string; matches: Report[]; more: boolean };
 };
 const minute = 60_000;
 /** Use when matches that the server read should appear by themselves. */
 export function useOnline(online?: Online) {
   const [matches, update] = useState(online?.first?.matches ?? []);
+  const [name, call] = useState(online?.first?.name);
   const [trouble, say] = useState(
     online && !online.first ? msg.unreachable : "",
   );
@@ -30,8 +31,8 @@ export function useOnline(online?: Online) {
         if (over) return;
         if (answer.is === "in") {
           say("");
-          if (answer.matches.length)
-            update((old) => [...old, ...answer.matches]);
+          call(answer.name);
+          if (answer.fresh) update(answer.matches);
           if (answer.more) next = 0;
         } else {
           over = true;
@@ -53,5 +54,5 @@ export function useOnline(online?: Online) {
       document.removeEventListener("visibilitychange", look);
     };
   }, [online]);
-  return { matches, trouble };
+  return { name, matches, trouble };
 }

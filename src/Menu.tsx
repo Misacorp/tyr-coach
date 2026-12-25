@@ -3,9 +3,9 @@ import {
   FolderOpen,
   House,
   List,
-  LogOut,
   type LucideIcon,
   Menu as Lines,
+  Settings,
 } from "lucide-react";
 import { Logo } from "./Logo";
 import { Button } from "./ui/Button";
@@ -21,11 +21,11 @@ type Props = {
   over: boolean;
   toggle: () => void;
   // The menu entry of the page on screen, if it has one.
-  here?: "home" | "patterns";
+  here?: "home" | "patterns" | "settings";
   matches: () => void;
   open: (files: File[]) => void;
-  // Only for somebody who is signed in.
-  leave?: () => void;
+  // Only somebody who is signed in has any.
+  settings: boolean;
 };
 /** Use when moving between the parts of the app, on every page. */
 export function Menu(props: Props) {
@@ -83,10 +83,17 @@ export function Menu(props: Props) {
           {inside(ChartNoAxesCombined, msg.patterns)}
         </Link>
         <Import label={msg.open} wide={wide} open={props.open} />
-        {props.leave && (
-          <Button variant="nav" {...shown(msg.signOut)} action={props.leave}>
-            {inside(LogOut, msg.signOut)}
-          </Button>
+        {props.settings && (
+          <div className={s.bottom}>
+            <Link
+              variant="nav"
+              {...shown(msg.settings)}
+              href={hrefOf({ page: "settings" })}
+              current={here === "settings"}
+            >
+              {inside(Settings, msg.settings)}
+            </Link>
+          </div>
         )}
       </div>
     </nav>

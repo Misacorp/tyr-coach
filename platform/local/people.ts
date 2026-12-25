@@ -15,7 +15,6 @@ const usage = `Usage: npm run people -- <folder> add owner
        npm run people -- <folder> list
        npm run people -- <folder> storage <address> <region> < key.json
        npm run people -- <folder> discord <application id>
-       npm run people -- <folder> link <name> <number of a Discord account>
        npm run people -- <folder> stop <https://server>    no more uploads
        npm run people -- <folder> start <https://server>`;
 const [place, action, name, address] = process.argv.slice(2);
@@ -73,14 +72,6 @@ else if (action === "remove") {
   delete people[name];
   write();
   console.log("Removed. Deploy again, or the key keeps working.");
-} else if (action === "link") {
-  if (!people[name]?.player) stop("No player has that name here");
-  if (!/^\d{17,20}$/.test(address ?? "")) stop(usage);
-  if (Object.values(people).some((other) => other.discord === address))
-    stop("That account belongs to somebody already");
-  people[name].discord = address;
-  write();
-  console.log("Linked. Deploy again to use it.");
 } else if (action === "add") {
   if (Object.hasOwn(people, name)) stop("That name has a key already");
   const tool = name === owner || name === reader;

@@ -81,6 +81,7 @@ A click followed by the space key leaves no ring: `useSpaceKey` lets go of a but
 | Last match | How did it go, and what now? | Result, one tip to try and one to repeat, dealt against taken, an action replay of the moment |
 | Replay | What exactly happened there? | The map as large as possible, both teams, exchanges in step with the timeline |
 | Patterns | What keeps happening? | Five graphs, for any tank and map |
+| Settings | Who am I here? | The player, and signing out |
 | Recent matches | Which match was that? | A drawer, not a page. Map picture, tank, result, date and the main tip |
 
 ## Team lists in the replay
@@ -113,9 +114,11 @@ Opened matches are saved without asking and without a message. The way to remove
 
 ## Hosted matches
 
-Without a sign-in there is one page: logo, name and one button, over the contour lines. No demo and no explanation, because only invited people come here. An account that is not linked sees its number and what to do with it.
+Without a sign-in there is one page: logo, name and one button, over the contour lines. No demo and no explanation, because players come here through a friend. The first time, one question follows: which player are you? The players with the most matches are listed at once, so most friends press their name without typing. Two or three letters find the others. Nobody is asked again, and nothing checks the answer: the owner sees matches as public among players.
 
-New matches appear by themselves, and the page of the last match changes to the new one. That is what a player wants after a match. An older match or a replay on screen stays. Trouble with the connection is one line at the top, and goes away by itself. **Sign out** is the last entry of the menu, and only there when somebody is signed in.
+New matches appear by themselves, and the page of the last match changes to the new one. That is what a player wants after a match. An older match or a replay on screen stays. Trouble with the connection is one line at the top, and goes away by itself.
+
+**Settings** is alone at the bottom of the menu, below a line, by the owner's wish. It holds the player, a way to change it, and **Sign out**. It is only there when somebody is signed in, because without a server there is nothing to set.
 
 ## Tanks on the map
 

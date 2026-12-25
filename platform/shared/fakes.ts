@@ -19,7 +19,18 @@ export function fakeDatabase() {
     first: async <T>() => (base.prepare(sql).get(...values) ?? null) as T,
     all: async <T>() => ({ results: base.prepare(sql).all(...values) as T[] }),
   });
-  return { base, DB: { prepare } as Env["DB"] };
+  // One after the other, and all of them or none.
+  const batch: Env["DB"]["batch"] = async (statements) => {
+    base.exec("BEGIN");
+    try {
+      for (const statement of statements) await statement.all();
+      base.exec("COMMIT");
+    } catch (error) {
+      base.exec("ROLLBACK");
+      throw error;
+    }
+  };
+  return { base, DB: { prepare, batch } as Env["DB"] };
 }
 
 /** Answers like S3 with the rules in aws/stack.ts. It signs each request again,

@@ -20,7 +20,9 @@ export type Action =
   | "pool"
   | "attribute"
   | "tags"
-  | "turret";
+  | "turret"
+  | "game"
+  | "clock";
 
 /** Names of the replicated fields of one class. */
 export type Group = {
@@ -166,6 +168,7 @@ export class Groups {
   }
 }
 
+export const GAME_STATE = "BP_TyrGameState_C";
 export const PLAYER_STATE = "BP_TyrPlayerState_C";
 export const PLAYER_RECORD = "BP_PlayerRecord_C";
 
@@ -249,6 +252,11 @@ export class State {
   readonly deaths: { t: number; actor: number; kind: string }[] = [];
   readonly pools = new Map<number, Pool>();
   readonly health: { t: number; channel: number; value: number }[] = [];
+  /** The game's own name for this match, the same in every recording of it. */
+  game?: string;
+  /** Seconds that the server's clock is ahead of this recording's. An update
+   * can only arrive late, so the largest difference is the closest. */
+  ahead?: number;
   attributes = 0;
   aliveUpdates = 0;
   /** Exact time of the current frame, and the same time to the millisecond. */

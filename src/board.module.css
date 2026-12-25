@@ -289,12 +289,14 @@ h2 {
   isolation: isolate;
   display: grid;
   place-content: center;
+  grid-template-columns: minmax(0, max-content);
   min-height: 100dvh;
   padding: var(--group);
 }
 .door main {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: var(--group);
   padding: var(--page);
@@ -360,6 +362,12 @@ h2 {
   flex-direction: column;
   gap: var(--tight);
   background: var(--panel);
+}
+/* Apart from the pages about matches. */
+.bottom {
+  margin-top: auto;
+  padding-top: var(--control);
+  border-top: var(--hair) solid var(--line);
 }
 .above {
   box-shadow: var(--float);
@@ -925,6 +933,11 @@ h2 {
   }
   .items span {
     display: none;
+  }
+  .bottom {
+    margin: 0 0 0 auto;
+    padding: 0;
+    border: 0;
   }
   .home {
     grid-template-columns: minmax(0, 1fr);

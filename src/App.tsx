@@ -8,12 +8,13 @@ import { useIntake, type Saved } from "./hooks/useIntake";
 import { useMenu } from "./hooks/useMenu";
 import { useOnline, type Online } from "./hooks/useOnline";
 import { useRoute } from "./hooks/useRoute";
+import type { Route } from "./routes";
 import { MatchDrawer } from "./MatchDrawer";
 import { Menu } from "./Menu";
 import { driven, newest } from "./history";
 import { Patterns } from "./Patterns";
 import { Scenery } from "./Scenery";
-import { signOut } from "./signOut";
+import { Settings } from "./Settings";
 import { Button } from "./ui/Button";
 import { Drawer } from "./ui/Drawer";
 import s from "./board.module.css";
@@ -24,16 +25,20 @@ type Props = {
 };
 export function App({ saved, online }: Props) {
   // The match page gives feedback on one match. The replay plays it.
-  const { route, step, kept, go, keep } = useRoute();
+  const { route: wish, step, kept, go, keep } = useRoute();
+  // Without a server there is nothing to set.
+  const route: Route =
+    wish.page === "settings" && !online ? { page: "match" } : wish;
   const [listing, list] = useState(false);
-  const { matches, trouble } = useOnline(online);
+  const { name, matches, trouble } = useOnline(online);
   const intake = useIntake(saved, matches, (m, last) =>
     go({ page: "match", match: last ? undefined : m?.number }),
   );
   const { reports, reading, error, asking, open, answer } = intake;
   const dropping = useFileDrop(open);
   const latest = newest(reports)[0];
-  const wanted = route.page === "patterns" ? undefined : route.match;
+  const wanted =
+    route.page === "match" || route.page === "replay" ? route.match : undefined;
   const found = reports.find((r) => r.number === wanted);
   const m = found ?? latest;
   const over = route.page === "replay";
@@ -41,8 +46,8 @@ export function App({ saved, online }: Props) {
   const bar = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLHeadingElement>(null);
   const title =
-    route.page === "patterns"
-      ? msg.patterns
+    route.page === "patterns" || route.page === "settings"
+      ? msg[route.page]
       : (over ? msg.replayOf : "") +
         msg.drove(driven(m) ?? msg.unknownTank, mapName(m.map));
   useEffect(() => {
@@ -69,8 +74,8 @@ export function App({ saved, online }: Props) {
           toggle={menu.toggle}
           // An older match has the same page, but is not the last one.
           here={
-            route.page === "patterns"
-              ? "patterns"
+            route.page === "patterns" || route.page === "settings"
+              ? route.page
               : !over && m === latest
                 ? "home"
                 : undefined
@@ -80,7 +85,7 @@ export function App({ saved, online }: Props) {
             list(true);
           }}
           open={open}
-          leave={online && signOut}
+          settings={!!online}
         />
       </div>
       <main className={s.page}>
@@ -97,7 +102,9 @@ export function App({ saved, online }: Props) {
             {msg.notLoaded}
           </p>
         )}
-        {route.page === "patterns" ? (
+        {route.page === "settings" ? (
+          <Settings name={name} />
+        ) : route.page === "patterns" ? (
           <Patterns
             reports={reports}
             tank={route.tank}

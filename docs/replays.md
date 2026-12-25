@@ -217,6 +217,20 @@ The date in the recording's header identifies a match. The game reuses file name
 
 Your display name comes from the matches already converted, or from the latest `Roster*.tyr.json` in the folder. Without either, the first run asks for it. Add `--once` to handle what is there and stop, and `--quiet` to leave the browser alone. Each recording is read in a thread of its own, with at most half a gigabyte of memory and one minute.
 
+## The same match from several players
+
+Each replay names its match (`Matchdetailsid`, a UUID) and sends the clock of the server several times a second. In 34 replays, all had both, 24 different matches had 24 different ids, and the ten files that were there twice had the same ones. The report keeps them as `game`: the id, and by how many seconds the server's clock is ahead of the recording. That value stays within 0.2 to 1.3 seconds during a match. An update can only arrive late, so the largest difference counts.
+
+`src/merge.ts` (Merge v1) makes one match out of all recordings with the same id:
+
+- The player's own recording leads, otherwise the longest one of the team.
+- A missing scoreboard and result come from any other recording.
+- When a teammate's recording goes on longer, everything after the first one's end comes from there. Six of the first ten recordings stopped before the result, so this is the most common gap.
+- The other team's recording never adds positions, hits or spotted times. The player could not know them, and the tips would judge with hindsight.
+- Between the start and the end of the leading recording nothing is added. Two recordings can show one hit a little differently, and then it would count twice.
+
+**Not proven yet:** no two people have recorded the same match so far. The rules are tested with a made-up match only. With the first real pair, compare the hits both show, and then decide whether a second recording can also fill holes in the middle.
+
 ## The decoder
 
 `src/decode` is a TypeScript port of [tyr-replay-tools](https://github.com/legomaster188/tyr-replay-tools/tree/12a63f83c9ddb229ad405d859e38f3f146e0c4de) and of the converter that this project first wrote in Python. It needs no packages and adds about 15 kB (compressed) to the app. A worker runs it, so the page stays usable and can stop it after 60 seconds. It refuses compressed or encrypted files, checks every length and has a limit on its total work. The result passes the same checks as a saved report.

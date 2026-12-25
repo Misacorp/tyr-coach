@@ -5,6 +5,7 @@ import { decodeWithAccount, HostUnknown } from "../../../src/decode/index.ts";
 import { parseReports } from "../../../src/report.ts";
 import { limits } from "../../shared/limits.ts";
 import { replayState, sha256 } from "../../shared/replay.ts";
+import { header, pack } from "../../shared/seats.ts";
 import { type Keys, presign } from "../../shared/sign.ts";
 
 export type Settings = {
@@ -16,7 +17,7 @@ export type Settings = {
   keys: Keys;
 };
 
-/** The report as compressed text, or the reason why there is none. */
+/** The report as compressed text and who was in it, or why there is none. */
 async function reportOf(
   bytes: Uint8Array<ArrayBuffer>,
   hash: string,
@@ -25,12 +26,23 @@ async function reportOf(
   if ((await sha256(bytes)) !== hash) return "different";
   if (replayState(bytes) !== "done") return "no-replay";
   try {
-    const { match } = decodeWithAccount(bytes, { host: player });
+    const { match, accounts } = decodeWithAccount(bytes, { host: player });
     const text = JSON.stringify({ version: 2, matches: [match] });
     // The same checks as when the app opens it.
     parseReports(text);
     const packed = gzipSync(text, { level: 9 });
-    return packed.length > limits.report ? "unreadable" : packed;
+    if (packed.length > limits.report) return "unreadable";
+    const { players, roster, game, squadSuggestion } = match;
+    const ours = players.find((p) => p.id === squadSuggestion.host)!.team;
+    const seats = players
+      .filter(({ id }) => accounts[id])
+      .map(({ id, team }) => ({
+        account: accounts[id],
+        name: roster[id].name,
+        id,
+        own: team === ours ? (1 as const) : (0 as const),
+      }));
+    return { packed, seats: pack({ game: game?.id, seats }) };
   } catch (error) {
     return error instanceof HostUnknown ? "no-name" : "unreadable";
   }
@@ -53,10 +65,14 @@ export async function readUpload(
       throw Error("Storage " + answer.status);
     return answer;
   };
-  const ask = async (init: RequestInit = {}, type = "text/plain") => {
+  const ask = async (init: RequestInit = {}, more = {}) => {
     const answer = await send(server + "/reports/" + place, {
       ...init,
-      headers: { authorization: "Bearer " + key, "content-type": type },
+      headers: {
+        authorization: "Bearer " + key,
+        "content-type": "text/plain",
+        ...more,
+      },
       redirect: "error",
     });
     if (!answer.ok && answer.status !== 404)
@@ -89,7 +105,10 @@ export async function readUpload(
     if (report !== "no-name" && report !== "unreadable") await file("DELETE");
     return report;
   }
-  await ask({ method: "PUT", body: report }, "application/gzip");
+  await ask(
+    { method: "PUT", body: report.packed },
+    { "content-type": "application/gzip", [header]: report.seats },
+  );
   await file("DELETE");
   return "read";
 }

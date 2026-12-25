@@ -309,8 +309,21 @@ export const msg = {
     " files. Only finished Tyr replays and saved reports work.",
   signIn: "Sign in with Discord",
   signInFailed: "Discord did not confirm who you are. Try again.",
-  stranger:
-    "This Discord account has no matches here yet. Send its number to the person who invited you:",
+  welcome:
+    "Pick your name in the game. You do this once, and can change it in Settings.",
+  nameInGame: "Your name in the game",
+  recordings: (n: number) =>
+    n === 0 ? "No match yet" : n === 1 ? "1 match" : n + " matches",
+  nobody:
+    "No player here has a name that begins like this. You appear after a match with somebody who records.",
+  notNow: "That did not work. Try again in a moment.",
+  settings: "Settings",
+  player: "Player",
+  aboutPlayer:
+    "You see every match in which this player was on the team of somebody who records.",
+  changePlayer: "Change player",
+  account: "Discord",
+  aboutAccount: "Your player stays linked when you sign out.",
   otherAccount: "Use another account",
   signOut: "Sign out",
   signedOut: "You are signed out. Load the page again to sign in.",

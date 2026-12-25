@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { gunzipSync, gzipSync } from "node:zlib";
 import type { Report } from "../../src/report.ts";
 import { parseReports } from "../../src/report.ts";
-import { match } from "../../tests/recording.ts";
+import { account, match } from "../../tests/recording.ts";
 import { collector } from "../local/collector.ts";
 import { fakeDatabase, fakeStorage } from "../shared/fakes.ts";
 import { limits } from "../shared/limits.ts";
@@ -11,6 +11,7 @@ import { type Env, hosted } from "./hosted.ts";
 import { readUpload } from "../aws/reader/reading.ts";
 import { sha256 } from "../shared/replay.ts";
 import { type Keys, presign } from "../shared/sign.ts";
+import { pack } from "../shared/seats.ts";
 import { fakeReplay } from "../shared/synthetic.ts";
 import { KeyRefused } from "../local/uploader.ts";
 import worker, * as start from "./worker.ts";
@@ -155,6 +156,20 @@ test("a replay becomes a report and is deleted", async () => {
     gunzipSync(reports.get("ann/" + hash)!).toString(),
   );
   assert.equal(report.roster![report.squadSuggestion.host].name, "Bea");
+  // Who was in it, for the pool.
+  assert.deepEqual(
+    base
+      .prepare(
+        `SELECT name, account, seat, own, game = hash AS lone FROM seats
+         JOIN players ON id = player ORDER BY name`,
+      )
+      .all()
+      .map((row) => ({ ...row })),
+    [
+      { name: "Bea", account: account(2), seat: "p2", own: 1, lone: 1 },
+      { name: "Straße 1", account: account(1), seat: "p1", own: 0, lone: 1 },
+    ],
+  );
   // No account number leaves the reader.
   assert.doesNotMatch(JSON.stringify(report), /7656119/);
   assert.equal(await upload("ann-key-1", bytes), 204);
@@ -169,6 +184,7 @@ test("a replay becomes a report and is deleted", async () => {
     204,
   );
   assert.equal(reports.size, 0);
+  assert.equal(base.prepare("SELECT * FROM seats").all().length, 0);
   assert.equal(await upload("ann-key-1", bytes), 200);
   assert.equal(base.prepare("SELECT * FROM replays").all().length, 2);
 });
@@ -372,7 +388,7 @@ test("the reader trusts nothing in a file", async () => {
 });
 
 test("the reader's answers have limits too", async () => {
-  const { ask, status, reports } = await setup();
+  const { ask, status, reports, send } = await setup();
   const hash = "a".repeat(64);
   const at = "/reports/ann/" + hash;
   await ask("ann-key-1", "POST", "/replays/" + hash + "?size=9");
@@ -383,6 +399,31 @@ test("the reader's answers have limits too", async () => {
     413,
   );
   assert.equal(await status("reader-key", "GET", at), 200);
+  // A report without a list of players, or with a strange one.
+  const seat = { account: account(1), name: "a", id: "p1", own: 1 as const };
+  for (const seats of [
+    undefined,
+    "",
+    "x",
+    pack({ seats: [] }),
+    pack({ seats: Array(17).fill(seat) }),
+    pack({ seats: [{ ...seat, account: "1" }] }),
+    pack({ seats: [{ ...seat, name: "" }] }),
+    pack({ seats: [{ ...seat, id: "x" }] }),
+    pack({ game: "x", seats: [seat] }),
+  ]) {
+    const headers = new Headers({
+      authorization: "Bearer reader-key",
+      "content-type": "application/gzip",
+    });
+    if (seats !== undefined) headers.set("x-seats", seats);
+    const answer = await send(server + at, {
+      method: "PUT",
+      headers,
+      body: "x",
+    });
+    assert.equal(answer.status, 400, seats);
+  }
   assert.equal(reports.size, 0);
 });
 

@@ -1,0 +1,61 @@
+.page {
+  display: grid;
+  gap: var(--group);
+  max-width: var(--plot);
+  margin: 0 auto;
+  padding: var(--section);
+}
+.page h2,
+.page h3,
+.page p {
+  margin: 0;
+}
+.card {
+  display: grid;
+  justify-items: start;
+  gap: var(--control);
+  padding: var(--group);
+  border: var(--hair) solid var(--line);
+  background: var(--panel);
+}
+.card h3 {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--caption);
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+}
+.card .name {
+  color: var(--primary);
+  font-size: var(--heading);
+  font-weight: var(--bold);
+  overflow-wrap: anywhere;
+}
+.choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--control);
+  width: 100%;
+  text-align: start;
+}
+.choice [role="alert"] {
+  color: var(--harm);
+}
+.choice ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tight);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.choice li {
+  border: var(--hair) solid var(--line);
+}
+.choice b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

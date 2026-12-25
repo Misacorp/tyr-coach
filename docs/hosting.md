@@ -1,6 +1,6 @@
 # The hosted part
 
-Deployed on 25 December 2026, to an address under `workers.dev` and the owner's AWS account `tyr-coach` in `eu-north-1`. Its limits are [proven there with made-up files](#proven-on-the-real-accounts). The first ten real replays came from the gaming PC with uploader 0.2.0 the same day, about five seconds each. Their reports are identical to a direct read. The game keeps only its ten newest replays, so older ones never reach the hosted part. Before that it ran on this computer: the Worker in Cloudflare's own local runtime, the packed code of the Lambda in Node, and a stand-in for S3 that checks signatures. The code of the Windows uploader sent ten real replays. The ten reports were identical to those made directly. After the change to CDK, 13 real replays went through the packed Lambda and the code of the Worker, again with identical reports.
+Deployed on 25 December 2026, at `tyr-coach.misacorp.dev` and in the owner's AWS account `tyr-coach` in `eu-north-1`. Its limits are [proven there with made-up files](#proven-on-the-real-accounts). The first ten real replays came from the gaming PC with uploader 0.2.0 the same day, about five seconds each. Their reports are identical to a direct read. The game keeps only its ten newest replays, so older ones never reach the hosted part. Before that it ran on this computer: the Worker in Cloudflare's own local runtime, the packed code of the Lambda in Node, and a stand-in for S3 that checks signatures. The code of the Windows uploader sent ten real replays. The ten reports were identical to those made directly. After the change to CDK, 13 real replays went through the packed Lambda and the code of the Worker, again with identical reports.
 
 ```
 Gaming PC --1. may I send this?--> Worker --2. address for one file
@@ -14,7 +14,7 @@ Browser --6. sign in with Discord, then my reports--> Worker
 
 | Folder in `platform` | Holds |
 | --- | --- |
-| `cloudflare` | `hosted.ts` is the Worker: it knows people, gives out addresses and keeps reports. `worker.ts` is where Cloudflare starts, because its runtime refuses a file that exports plain values. `viewer.ts` is everything a browser may do, `session.ts` signs who it is. `schema.sql` is the bookkeeping in D1 |
+| `cloudflare` | `hosted.ts` is the Worker: it knows people, gives out addresses and keeps reports. `worker.ts` is where Cloudflare starts, because its runtime refuses a file that exports plain values. `viewer.ts` is everything a browser may do, `session.ts` signs who it is, `pool.ts` knows who played in which match. `schema.sql` is the bookkeeping in D1 |
 | `aws` | `stack.ts` lists everything at AWS, in CDK. `reader` is the code of the Lambda. [`kill-switch`](../platform/aws/kill-switch/README.md) is a separate tool for any project |
 | `shared` | What several places use: the limits, the signatures for S3 and stand-ins for tests |
 | `local` | The owner's computer: `people.ts` makes and withdraws keys and turns uploads off and on. It also links a Discord account to a player. `collect.ts` brings the reports of one person here. Also the watcher and the receiver |
@@ -59,9 +59,23 @@ The app is the content of `dist`. Cloudflare serves these files [without the Wor
 1. `/sign-in` sends the browser to [Discord](https://docs.discord.com/developers/topics/oauth2) and asks for `identify` only: no email and no servers. A cookie holds a random `state` and the PKCE secret, for ten minutes.
 2. `/signed-in` accepts only the browser that began. It asks Discord for the account number and forgets the token.
 3. The browser keeps the number, a date in 30 days and our signature, in a cookie that scripts cannot read. Nothing is stored on the server. **Sign out** deletes it, and the reports in the browser's cache.
-4. `/mine` lists the newest 100 reports of the player linked to that number, and `/mine/<sha256>` is one of them. The link is looked up each time. The app asks again every minute while it is in view.
+4. The first time, the app asks which player this is. `/players?name=` finds players by the beginning of their name, and `PUT /player/<number>` keeps the choice in D1. **Settings** changes it.
+5. `/mine` lists the recordings of that player's matches, and `/mine/<sha256>?at=<time>` is one report. The app asks again every minute while it is in view.
 
-An account that nobody linked sees only its own number, to send to the owner. A browser never gets the rights of a key, and a key never those of a browser. Limits: 60 sign-ins a minute for one internet address and 300 reports a minute for one person.
+A browser never gets the rights of a key, and a key never those of a browser. Limits: 60 sign-ins a minute for one internet address and 300 requests a minute for one Discord account.
+
+### Everybody's matches together
+
+The owner decided on 25 December 2026 that matches are no secret: every player in a match gets the same replay from the game. So:
+
+- **Anybody with a Discord account may sign in.** Sending replays still needs a key, because that costs money at AWS.
+- **A player sees each match in which they were on the team of somebody who recorded.** The recording knows where the whole team was all the time, but the other team only while it was spotted. The report is shown from the side of whoever looks: their tank, their tips, their result. In 27 matches, the recordings held 73% of the damage of the player who recorded, 80% for squadmates, 78% for other teammates and 59% for opponents.
+- **Nobody checks the choice of a player.** Pretending to be somebody shows only what that player may see anyway.
+- **Browsers never see account numbers.** The Lambda hands them to the Worker in a header beside the report, and the app gets a number of ours.
+
+Each replay holds the game's own id of the match and the clock of the server ([how](replays.md#the-same-match-from-several-players)). Recordings with the same id become one match in the browser (`src/merge.ts`). The Worker has only 10 ms, so it does not do this. `seats` also keeps the players of the other team, because the replay is gone after it was read, and a later use would otherwise need it again.
+
+Strangers can use up the free 100,000 reads a day of KV, or the 5 million rows of D1. Then the app shows no matches until midnight UTC. That costs nothing.
 
 The number of a match in an address is the minute it began, counted from 2020, so it is the same on every device.
 
@@ -132,7 +146,6 @@ For the app in the browser:
 
 1. The owner makes one application for all their hobby apps in the [Discord Developer Portal](https://discord.com/developers/applications), under [a neutral name](platform.md#one-launch-for-several-hobbies) and not "Tyr Coach". People see that name when they sign in. Add `<address of the Worker>/signed-in` under OAuth2, Redirects.
 2. `npm run people -- "$FOLDER" discord <application id>` asks for the client secret and keeps typing hidden. Then deploy the Worker.
-3. The player signs in and sees a number. `npm run people -- "$FOLDER" link <name> <number>`, then deploy the Worker again.
 
 A new client secret from Discord needs step 2 again. To sign everybody out, delete `SESSION` from `.hosted.json` first.
 
@@ -153,15 +166,16 @@ A new client secret from Discord needs step 2 again. To sign everybody out, dele
 ## When something is wrong
 
 - **Stop everything:** `npm run people -- "$FOLDER" stop <address>`. If that is not enough, set off [the switch](../platform/aws/kill-switch/README.md#try-it) by hand.
-- **A lost Discord account:** remove its number from `.hosted.json`, or the whole person as below, then deploy the Worker.
+- **A lost Discord account:** nothing to do. It could only read matches.
 - **A lost key:** `npm run people -- "$FOLDER" remove <name>`, then step 2.
 - **A game update breaks the decoder.** Replays that could not be read stay in the bucket for 7 days. Copy them to a private folder, repair the decoder and repeat step 5. Then start the Lambda by hand with `{"Records":[{"awsRegion":"eu-north-1","s3":{"bucket":{"name":"<bucket>"},"object":{"key":"<name of the file>"}}}]}`.
 - **The Worker was away for longer than two tries.** The file stays, but nobody reads it. The uploader sends it again after its next start, if the game still has it.
 
 ## Before other people get a key
 
-- [Consent and terms](uploader.md#before-other-people-upload). A replay holds names and account numbers of everybody in the match.
+- [Terms of the game](uploader.md#before-other-people-upload). The owner sees the content of a replay as public among its players.
 - A way to delete one's own reports. Today only the owner can.
+- The time of a match is that of the computer that recorded it. A friend in another time zone sees that time.
 - The [question about the pictures from above](../public/stoke/README.md) to Stoke Games.
 - The list of people is one secret of at most 5 KB, which is room for about 40.
 

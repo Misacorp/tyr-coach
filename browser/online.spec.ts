@@ -6,7 +6,17 @@ import { example } from "../src/example";
 type Match = { hash: string; played: string };
 async function serve(page: Page, matches: Match[]) {
   await page.route(/\/mine(\?|$)/, (route) =>
-    route.fulfill({ json: matches.map(({ hash }, at) => ({ hash, at })) }),
+    route.fulfill({
+      json: {
+        name: "Ada",
+        matches: matches.map(({ hash }, at) => ({
+          game: hash,
+          hash,
+          seat: "p1",
+          at,
+        })),
+      },
+    }),
   );
   await page.route(/\/mine\/\w+/, (route) => {
     const name = new URL(route.request().url()).pathname.split("/").at(-1);
@@ -38,19 +48,95 @@ test("a visitor sees only the way in", async ({ page }) => {
   await expect(way).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
-test("an unknown account can read its number", async ({ page }) => {
+const players = [
+  { id: 1, name: "Ada", seen: 12 },
+  { id: 2, name: "Bea", seen: 1 },
+  { id: 3, name: "Cleo".repeat(20), seen: 0 },
+];
+async function choices(page: Page) {
+  const chosen: string[] = [];
+  await page.route(/\/players\?/, (route) => {
+    const name = new URL(route.request().url()).searchParams.get("name")!;
+    return route.fulfill({
+      json: players.filter((p) => p.name.toLowerCase().startsWith(name)),
+    });
+  });
+  await page.route(/\/player\/\d+$/, (route) => {
+    chosen.push(route.request().method() + route.request().url().slice(-2));
+    return route.fulfill({ status: 204 });
+  });
+  return chosen;
+}
+test("a new player picks a name once, and is in", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  const id = "333333333333333333";
   await page.route(/\/mine/, (route) =>
-    route.fulfill({ status: 403, json: { id } }),
+    route.fulfill({ status: 403, json: {} }),
   );
+  const chosen = await choices(page);
   await page.goto("/");
-  await expect(page.getByText(id)).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Which player are you?" }),
+  ).toBeVisible();
+  const names = page.getByRole("listitem");
+  await expect(names).toHaveCount(3);
+  await expect(names.first()).toHaveText(/Ada\s*12 matches/);
+  // A name of any length stays inside.
+  const { x, width } = (await names.last().boundingBox())!;
+  expect(x).toBeGreaterThan(16);
+  expect(x + width).toBeLessThan(390 - 16);
+  await page.screenshot({ path: "test-results/welcome.png" });
   await clean(page);
+  const field = page.getByRole("searchbox", { name: "Your name in the game" });
+  await field.fill("x");
+  await expect(page.getByRole("status")).toHaveText(/No player here/);
+  await field.fill("b");
+  await expect(names).toHaveCount(1);
+  await serve(page, [{ hash: "a", played: "2026-12-01T10:00:00" }]);
+  await names.getByRole("button").click();
+  await expect(page.getByRole("link", { name: "Settings" })).toBeVisible();
+  expect(chosen).toEqual(["PUT/2"]);
+});
+test("settings are at the bottom of the menu and change the player", async ({
+  page,
+}) => {
+  await serve(page, [{ hash: "a", played: "2026-12-01T10:00:00" }]);
+  const chosen = await choices(page);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  const entry = page.getByRole("link", { name: "Settings" });
+  const box = (await entry.boundingBox())!;
+  expect(720 - box.y - box.height).toBeLessThan(16);
+  await entry.click();
+  await expect(page).toHaveTitle(/^Settings/);
+  await expect(entry).toHaveAttribute("aria-current", "page");
+  const view = page.getByRole("region", { name: "Settings" });
+  await expect(view.getByText("Ada", { exact: true })).toBeVisible();
+  await clean(page);
+  await page.screenshot({ path: "test-results/settings.png" });
+  await view.getByRole("button", { name: "Change player" }).click();
+  await page.route(/\/player\/1$/, (route) => route.fulfill({ status: 503 }));
+  await view.getByRole("button", { name: /^Ada/ }).click();
+  await expect(page.getByRole("alert")).toHaveText(/Try again/);
+  await clean(page);
+  await page.screenshot({ path: "test-results/settings-change.png" });
+  await view.getByRole("button", { name: /^Bea/ }).click();
+  // The last match of the other player.
+  await expect(
+    page.getByRole("region", { name: "Match report" }),
+  ).toBeVisible();
+  expect(chosen).toEqual(["PUT/2"]);
+  await page.goto("/#/settings");
   const asked = page.waitForRequest("**/sign-out");
   await page.route("**/sign-out", (route) => route.fulfill({ status: 204 }));
-  await page.getByRole("button", { name: "Use another account" }).click();
+  await page.getByRole("button", { name: "Sign out" }).click();
   expect((await asked).method()).toBe("POST");
+});
+test("without a server there are no settings", async ({ page }) => {
+  await page.goto("/#/settings");
+  await expect(
+    page.getByRole("region", { name: "Match report" }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Settings" })).toHaveCount(0);
 });
 test("matches load, and a new one appears by itself", async ({ page }) => {
   await page.clock.install();
@@ -78,5 +164,4 @@ test("matches load, and a new one appears by itself", async ({ page }) => {
   await page.unroute(/\/mine\?/);
   await page.clock.runFor(61_000);
   await expect(page.getByRole("alert")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 });

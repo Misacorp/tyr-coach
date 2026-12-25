@@ -191,6 +191,19 @@ type Props = {
 };
 ```
 
+## Search
+
+Use when a few letters of a name should shorten a list.
+
+```ts
+import { Search } from "./src/ui/Search"
+type Props = {
+  label: string;
+  value: string;
+  change: (value: string) => void;
+};
+```
+
 ## Steps
 
 Use when a long list of buttons should be one tab stop, with arrow keys inside.

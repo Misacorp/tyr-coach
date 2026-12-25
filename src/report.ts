@@ -6,6 +6,9 @@ export type Report = Match & {
   number: number;
   // The clock of the recording computer when the match began. No time zone.
   played?: string;
+  // The same id in every recording of a match, and how many seconds the clock
+  // of the server was ahead of this recording.
+  game?: { id: string; ahead: number };
   scoreboard: "missing" | "present" | "partial";
   outcome: "win" | "loss" | null;
   squadSuggestion: {
@@ -65,6 +68,9 @@ const moment = (value: unknown) =>
   typeof value === "string" &&
   /^20\d\d-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(value) &&
   !Number.isNaN(Date.parse(value));
+export const isGame = (value: unknown): value is string =>
+  typeof value === "string" &&
+  /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value);
 // Impacts and shots are logged separately, so allow a small overlap.
 const launched = (fired: unknown, t: unknown) =>
   bounded(fired, (t as number) + 1);
@@ -96,6 +102,7 @@ function validateMatch(
       (privateRoster ? " roster" : "") +
       // A date can identify a match, so only the private bundle may hold one.
       (privateRoster && Object.hasOwn(Object(m), "played") ? " played" : "") +
+      (privateRoster && Object.hasOwn(Object(m), "game") ? " game" : "") +
       (Object.hasOwn(Object(m), "hits") ? " health hits" : "") +
       (Object.hasOwn(Object(m), "spotted") ? " spotted" : "") +
       (Object.hasOwn(Object(m), "modules") ? " modules" : "") +
@@ -106,6 +113,10 @@ function validateMatch(
   );
   check(bounded(m.durationS, 3600, 0.001));
   check(m.played === undefined || moment(m.played));
+  if (m.game !== undefined) {
+    fields(m.game, "id ahead");
+    check(isGame(m.game.id) && bounded(m.game.ahead, 1e6));
+  }
   check(
     m.scoreboard === "missing" ||
       m.scoreboard === "partial" ||

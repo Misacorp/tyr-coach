@@ -29,7 +29,7 @@ import { loadObject } from "./objects.ts";
 import { receiveProperties } from "./properties.ts";
 import { pushTo } from "./exact.ts";
 import { BitReader, ByteReader, fail, recover, type Vector } from "./reader.ts";
-import { type Group, Groups, State } from "./state.ts";
+import { GAME_STATE, type Group, Groups, State } from "./state.ts";
 
 // Layout of this game's engine version: UE 5.6, network version 42.
 const MAX_EXPORTS = 100_000;
@@ -50,7 +50,6 @@ const CALLS = new Set([
   "field25",
 ]);
 const MAX_CALLS = 20_000; // Per name.
-const GAME_STATE = "BP_TyrGameState_C";
 const MAX_SCOREBOARDS = 50;
 
 type Channel = {

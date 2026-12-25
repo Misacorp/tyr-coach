@@ -26,3 +26,41 @@ CREATE TABLE IF NOT EXISTS days (
 
 -- With any row in here, nobody gets an address.
 CREATE TABLE IF NOT EXISTS stopped (at INTEGER NOT NULL);
+
+-- Everybody who was in a recorded match, on either team.
+CREATE TABLE IF NOT EXISTS players (
+  -- The number that browsers see.
+  id INTEGER PRIMARY KEY,
+  -- The account in the game. Stays the same when the name changes.
+  account TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  -- The name in the form that a search compares.
+  fold TEXT NOT NULL,
+  -- Recordings made by somebody on the player's own team.
+  seen INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS players_by_name ON players (fold);
+CREATE INDEX IF NOT EXISTS players_by_seen ON players (seen);
+
+-- One row for each player in each recording. The replay is gone afterwards, so
+-- this also keeps what is not used yet, such as the other team.
+CREATE TABLE IF NOT EXISTS seats (
+  player INTEGER NOT NULL,
+  -- The same as in replays.
+  at INTEGER NOT NULL,
+  person TEXT NOT NULL,
+  hash TEXT NOT NULL,
+  -- The game's own id of the match, or the hash if the replay had none.
+  game TEXT NOT NULL,
+  -- The player's id in the report.
+  seat TEXT NOT NULL,
+  -- 1 on the team of whoever recorded.
+  own INTEGER NOT NULL,
+  PRIMARY KEY (player, at, person, hash)
+) WITHOUT ROWID;
+
+-- Which player a Discord account says it is. Everybody may say anything.
+CREATE TABLE IF NOT EXISTS links (
+  discord TEXT PRIMARY KEY,
+  player INTEGER NOT NULL
+) WITHOUT ROWID;

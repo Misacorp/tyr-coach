@@ -10,11 +10,10 @@ const look = location.protocol === "file:" ? undefined : online();
 Promise.all([recall(), look?.().catch(() => undefined)]).then(
   ([saved, first]) => {
     const root = createRoot(document.getElementById("root")!);
-    if (first?.is === "out" || first?.is === "stranger") {
+    if (first?.is === "out" || first?.is === "new") {
       const failed = location.search === "?failed";
-      const stranger = first.is === "stranger" ? first.id : undefined;
       if (failed) history.replaceState(null, "", "/");
-      return root.render(<SignIn stranger={stranger} failed={failed} />);
+      return root.render(<SignIn fresh={first.is === "new"} failed={failed} />);
     }
     const alone = !look || first?.is === "alone";
     root.render(

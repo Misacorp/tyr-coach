@@ -3,6 +3,8 @@
 import { sha256 } from "../shared/replay.ts";
 import { limits, reasons } from "../shared/limits.ts";
 import { type Keys, presign } from "../shared/sign.ts";
+import { header, unpack } from "../shared/seats.ts";
+import { remember } from "./pool.ts";
 import { viewer } from "./viewer.ts";
 
 // Only what is used here of the runtime's own types.
@@ -15,7 +17,10 @@ type Statement = {
   all<T>(): Promise<{ results: T[] }>;
 };
 export type Env = {
-  DB: { prepare(sql: string): Statement };
+  DB: {
+    prepare(sql: string): Statement;
+    batch(statements: Statement[]): Promise<unknown>;
+  };
   REPORTS: {
     get(key: string, type: "stream"): Promise<ReadableStream | null>;
     put(key: string, value: ArrayBuffer): Promise<void>;
@@ -38,9 +43,8 @@ export type Env = {
   // Signs what a browser keeps after that.
   SESSION: string;
 };
-/** The SHA-256 of a key, and who has it: the name in the game and the number
- * of the Discord account that may read the reports. */
-export type Person = { key: string; player?: string; discord?: string };
+/** The SHA-256 of a key, and the name in the game of whoever has it. */
+export type Person = { key: string; player?: string };
 
 /** Reads every report. Sends no replays. */
 export const owner = "owner";
@@ -164,24 +168,23 @@ async function answer(
   const size = Number(request.headers.get("content-length"));
   if (!(size > 0)) return reply(411);
   if (size > limits.report) return reply(413);
-  const body = await request.arrayBuffer();
-  let state = "read";
-  if (request.headers.get("content-type") === "application/gzip")
+  const at = Date.now();
+  if (request.headers.get("content-type") === "application/gzip") {
+    const seats = unpack(request.headers.get(header));
+    if (!seats) return reply(400);
+    const body = await request.arrayBuffer();
+    // First the report, so that nobody finds a match without one.
     await env.REPORTS.put(person + "/" + hash, body);
-  else {
-    state = new TextDecoder().decode(body);
-    if (!reasons.includes(state)) return reply(400);
+    const size = body.byteLength;
+    await remember(env.DB, seats, { person, hash, at, size });
+    return reply(201);
   }
+  const state = await request.text();
+  if (!reasons.includes(state)) return reply(400);
   await env.DB.prepare(
-    "UPDATE replays SET state = ?, at = ?, size = ? WHERE person = ? AND hash = ?",
+    "UPDATE replays SET state = ?, at = ? WHERE person = ? AND hash = ?",
   )
-    .bind(
-      state,
-      Date.now(),
-      state === "read" ? body.byteLength : 0,
-      person,
-      hash,
-    )
+    .bind(state, at, person, hash)
     .all();
   return reply(201);
 }
@@ -212,9 +215,13 @@ async function manage(request: Request, env: Env, url: URL) {
   if (method === "DELETE") {
     await env.REPORTS.delete(person + "/" + hash);
     // Without the row, the uploader sends the replay again if it still has it.
-    await env.DB.prepare("DELETE FROM replays WHERE person = ? AND hash = ?")
-      .bind(person, hash)
-      .all();
+    await env.DB.batch(
+      ["replays", "seats"].map((table) =>
+        env.DB.prepare(
+          `DELETE FROM ${table} WHERE person = ? AND hash = ?`,
+        ).bind(person, hash),
+      ),
+    );
     return reply(204);
   }
   if (method !== "GET") return reply(405);

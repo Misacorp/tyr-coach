@@ -2,7 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { aim, facing, findBlocked, side } from "../src/decode/aim.ts";
 import { findHits, readHealth, shooter } from "../src/decode/combat.ts";
-import { findContacts, readCharges } from "../src/decode/contact.ts";
+import {
+  type Charge,
+  findContacts,
+  readCharges,
+} from "../src/decode/contact.ts";
 import { attribute, readModules, spans } from "../src/decode/modules.ts";
 import { hold, vehicleCode } from "../src/decode/normalize.ts";
 import {
@@ -284,10 +288,11 @@ test("a ram needs one fast tank in contact", () => {
   assert.equal(name(loss(3), [brief])[0], "ram");
 });
 test("a Glom charge needs its full damage and a certain Fuse", () => {
-  const charge = { t: 3, fired: 1, x: 100, y: 0 };
+  const charge: Charge = { t: 3, fired: 1, x: 100, y: 0 };
+  const unseen: Charge = { t: 3, fired: null, x: null, y: null };
   const name = (
     hit: Hit,
-    charges = [charge],
+    charges: Charge[] = [charge],
     fuses = ["p2"],
     rivals = [track(() => 100)],
   ) => {
@@ -311,6 +316,18 @@ test("a Glom charge needs its full damage and a certain Fuse", () => {
   const full = () => loss(3.3, { amount: 150 });
   assert.equal(name(full(), [charge], both, pair(104))[1], null);
   assert.equal(name(full(), [charge], both, pair(300))[1], "p2");
+  // Nobody saw this launch, so there is no place to name.
+  const chance = {
+    shooter: "p2",
+    x: 1,
+    y: 1,
+    fired: 2,
+    source: "shell",
+  } as const;
+  const hit = loss(3.3, { amount: 150, ...chance });
+  assert.deepEqual(name(hit, [unseen]), none);
+  assert.deepEqual([hit.x, hit.y], [null, null]);
+  assert.deepEqual(name(two, [charge, unseen]), ["glom", "p2", 1]);
 });
 
 const state = () => new State(new Groups());

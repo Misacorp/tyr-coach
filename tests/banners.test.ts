@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { bannerOf } from "../src/banners.ts";
 import { mapFrame } from "../src/maps.ts";
+import { mapName } from "../src/messages.ts";
 
 const folder = "public/stoke/";
 test("every map picture is used, small and next to its license", () => {
@@ -28,4 +29,9 @@ test("a map is found by its name in the game, and a new one has no picture", () 
     "/stoke/banners/windvalley.webp",
   );
   assert.equal(bannerOf("Map_Brandnew"), undefined);
+  // A revised map keeps its name and pictures.
+  const revised = "/TyrMapCore/Maps/Map_Core_V2";
+  assert.equal(mapName(revised), "Core");
+  assert.equal(bannerOf(revised), "/stoke/banners/core.webp");
+  assert.equal(mapFrame(revised)?.picture, "/stoke/maps/core.webp");
 });

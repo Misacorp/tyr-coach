@@ -31,6 +31,16 @@ test("complete and incomplete matches remain distinct, including empty tracks", 
   assert.equal(encode(...reports), encode(anon, partial));
 });
 
+test("a map may have a revision number, and nothing else", () => {
+  const on = (map: string) => () =>
+    parseReports(encode({ ...structuredClone(example), map }));
+  assert.equal(on("/TyrMapCore/Maps/Map_Core_V2")()[0].map.slice(-3), "_V2");
+  for (const bad of ["_V", "_V2_x", "_2", "_V2<b>", "_V1234"])
+    assert.throws(on("/TyrMapCore/Maps/Map_Core" + bad), {
+      message: "INVALID_REPORT",
+    });
+});
+
 test("only the private bundle may hold a date", () => {
   const dated = { ...structuredClone(example), played: "2026-01-02T10:00:00" };
   assert.equal(parseReports(encode(dated))[0].played, dated.played);

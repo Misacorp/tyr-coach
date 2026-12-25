@@ -51,7 +51,9 @@ function mapLabel(value: unknown) {
   return (
     typeof value === "string" &&
     value.length <= 128 &&
-    /^(?:[A-Za-z]+|\/TyrMap[A-Za-z]+\/(?:Maps\/)?Map_[A-Za-z]+)$/.test(value)
+    /^(?:[A-Za-z]+|\/TyrMap[A-Za-z]+\/(?:Maps\/)?Map_[A-Za-z]+(?:_V\d{1,3})?)$/.test(
+      value,
+    )
   );
 }
 function location(x: unknown, y: unknown) {

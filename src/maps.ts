@@ -1,4 +1,5 @@
 import { mapPicture } from "./art.ts";
+import { mapName } from "./messages.ts";
 
 // Centre and width of each square map picture in world metres.
 // Sources and checks: docs/replays.md#map-pictures.
@@ -16,7 +17,7 @@ const frames: Record<string, [x: number, y: number, size: number]> = {
   windvalley: [-60.06, 373.8, 1008],
 };
 export function mapFrame(path: string) {
-  const key = path.split("/").pop()!.replace(/^Map_/, "").toLowerCase();
+  const key = mapName(path).replaceAll(" ", "").toLowerCase();
   if (!Object.hasOwn(frames, key)) return;
   const [x, y, size] = frames[key];
   return { x, y, size, picture: mapPicture("maps", key) };

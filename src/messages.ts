@@ -357,4 +357,6 @@ export const mapName = (s: string) =>
     .split("/")
     .pop()!
     .replace(/^Map_/, "")
+    // The game counts revisions of a map in its file name.
+    .replace(/_V\d+$/, "")
     .replace(/([a-z])([A-Z])/g, "$1 $2");

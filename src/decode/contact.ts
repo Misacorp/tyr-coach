@@ -119,12 +119,13 @@ export function findContacts(
       exact &&
       new Set(own.map((row) => row.id)).size === 1
     ) {
-      const { charge, id } = own[own.length - 1];
-      hit.source = "glom";
-      hit.shooter = id;
-      hit.fired = charge.fired;
-      hit.x = charge.x;
-      hit.y = charge.y;
+      // Without a launch there is no place to name, so the loss stays unclear.
+      const seen = own.findLast(({ charge }) => charge.fired !== null);
+      hit.source = seen ? "glom" : null;
+      hit.shooter = seen?.id ?? null;
+      hit.fired = seen?.charge.fired ?? null;
+      hit.x = seen?.charge.x ?? null;
+      hit.y = seen?.charge.y ?? null;
     } else if (
       !hit.shooter &&
       (hit.source === null || hit.source === "crash")

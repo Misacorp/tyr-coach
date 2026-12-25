@@ -69,7 +69,7 @@ Distances of 650 attributed hits: median 110 m, 75% within 205 m, 90% within 325
 | `crash` | a collision cue on this tank within 0.15 s and no shell impact | under 1% |
 | null | nothing fits | 3% |
 
-A crash can be a fall or a wall. Rams and Glom (`src/decode/contact.ts`) replace an unnamed loss, and Glom also a shell that only matched by chance. Ten recordings hold 15 rams and 9 Glom losses. For two players the scoreboard total only fits with the ram included (498 and 498, 363 and 364). A charge also ends when the tank it sticks to is destroyed. Reading the last bit of health as Glom disagreed with the game's killer, so only full damage counts. Mines and burning ground stay unnamed. About one known shell hit in seven has no logged impact, so a null source can still be a shell. Shells also exist as actors with their own flight path. Tracing those back to a tank named 26 more hits but disagreed with the method above in about 5% of cases, so it is not used.
+A crash can be a fall or a wall. Rams and Glom (`src/decode/contact.ts`) replace an unnamed loss, and Glom also a shell that only matched by chance. Ten recordings hold 15 rams and 9 Glom losses. For two players the scoreboard total only fits with the ram included (498 and 498, 363 and 364). A charge also ends when the tank it sticks to is destroyed. Reading the last bit of health as Glom disagreed with the game's killer, so only full damage counts. When the recording missed the launch, the place is unknown and the loss stays unnamed. Mines and burning ground stay unnamed. About one known shell hit in seven has no logged impact, so a null source can still be a shell. Shells also exist as actors with their own flight path. Tracing those back to a tank named 26 more hits but disagreed with the method above in about 5% of cases, so it is not used.
 
 ## Hit side
 
@@ -196,7 +196,7 @@ This describes finished matches. With two to four matches per map it is no advic
 
 All pictures come from the official repository of Stoke Games and are part of this one, see [their rules](../public/stoke/README.md). Dunes has no official picture, so it shows a grid. The board draws its own module icons.
 
-`src/maps.ts` holds the centre and width of each picture in metres, read from the public TyrStats page code on 23 December 2026. The official pictures are the same files, byte for byte. Tracks from Divide, Expanse, Ravine and Wind Valley were checked by eye against roads and rocks. The other maps are untested. Recheck after a map revision.
+`src/maps.ts` holds the centre and width of each picture in metres, read from the public TyrStats page code on 23 December 2026. The official pictures are the same files, byte for byte. Tracks from Core, Divide, Expanse, Ravine and Wind Valley were checked by eye against roads and rocks. The other maps are untested. Recheck after a map revision. The game puts a revision in the file name: build 43444 plays Core as `Map_Core_V2`. The app leaves the number out of the name and picture, because the official pictures of this build hold only one Core.
 
 ## Feedback on every new match
 
@@ -204,7 +204,7 @@ All pictures come from the official repository of Stoke Games and are part of th
 npm run watch -- "$HOME/Private/recordings"
 ```
 
-`platform/watch.ts` looks at the folder every two seconds. Once a new recording stops growing it is converted, and the main page opens with that match on top. That takes a few seconds, most of them waiting for the file to rest. Everything lands in `Feedback` inside the folder, readable by you only:
+`platform/local/watch.ts` looks at the folder every two seconds. Once a new recording stops growing it is converted, and the main page opens with that match on top. That takes a few seconds, most of them waiting for the file to rest. Everything lands in `Feedback` inside the folder, readable by you only:
 
 | File | Holds |
 | --- | --- |

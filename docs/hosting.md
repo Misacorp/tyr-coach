@@ -72,11 +72,17 @@ Prices: [Lambda](https://aws.amazon.com/lambda/pricing/) from its page, S3 from 
 
 `AtOnce` in `aws.yaml` is 1, so there is never a second Lambda. [Reserving](https://docs.aws.amazon.com/lambda/latest/dg/configuration-concurrency.html) it is free, but 100 must stay unreserved, and new accounts start with less than usual.
 
-**One hole stays open.** S3 [charges for most refused requests](https://docs.aws.amazon.com/AmazonS3/latest/userguide/ErrorCodeBilling.html) when the address is genuine. Somebody with a key could send thousands of requests a second to a good address. That is why it lives for 30 seconds, but 50 addresses a day still allow about $25 a day at S3's usual limit of 3,500 a second. Strangers cannot do this, because S3 does not charge for a wrong signature. So before anybody else gets a key, set AWS's [monthly spend limit](https://aws.amazon.com/free/free-tier-faqs/), from $20, which stops the project. Accounts of the older kind reportedly cannot have one. A budget is no replacement: its data is [8 to 12 hours old](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html).
+**One hole stays open.** S3 [charges for most refused requests](https://docs.aws.amazon.com/AmazonS3/latest/userguide/ErrorCodeBilling.html) when the address is genuine. Somebody with a key could send thousands of requests a second to a good address. That is why it lives for 30 seconds, but 50 addresses a day still allow about $25 a day at S3's usual limit of 3,500 a second. Strangers cannot do this, because S3 does not charge for a wrong signature. This must be closed before anybody else gets a key.
+
+The owner chose a member account in their existing AWS organization on 25 December 2026. AWS documents its hard [monthly spend limit](https://aws.amazon.com/free/free-tier-faqs/) only for accounts of the new kind, so nothing at AWS stops the bill here. Our own limits and a switch must do it. A budget alone is slow: its data is [8 to 12 hours old](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html).
 
 Somebody can also use up the 100,000 free requests of a day. Then uploads stop until midnight UTC, and so do the other free Workers in the account. That costs nothing.
 
 ## Deploy
+
+**These steps will change.** The owner wants the AWS part in TypeScript with CDK instead of `aws.yaml`.
+
+`mise.local.toml` selects the AWS profile `tyr-coach` inside this folder. It is not in git, so make it in each clone, with `AWS_PROFILE = "tyr-coach"` under `[env]`, and run `mise trust`. Programs that do not load the shell, such as Claude Code, need `mise exec --` before `aws`. Without it they have no account and fail.
 
 Only with the owner's word, and not tried yet. `$FOLDER` is a private folder outside this checkout. The address of the Worker is `https://tyr-coach.<subdomain>.workers.dev`.
 
@@ -112,7 +118,7 @@ The pages of AWS we could read do not say these plainly.
 
 ## Before other people get a key
 
-- The spend limit above.
+- A switch that turns uploads off by itself, within minutes of unusual use and again when a budget is passed. Only a person turns them on again. The owner asked for it on 25 December 2026, in a form that other projects can use too.
 - [Consent and terms](uploader.md#before-other-people-upload). A replay holds names and account numbers of everybody in the match.
 - A way to see one's own reports. Today only the owner can collect them.
 - The list of people is one secret of at most 5 KB, which is room for about 40.

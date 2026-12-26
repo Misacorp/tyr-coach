@@ -330,3 +330,32 @@ test("each friend is known for one thing, and falling first comes last", () => {
     ["first", "focus"],
   );
 });
+test("the most damage is worth a card, but not a line below the scores", () => {
+  const deal = (ann: number, bob: number, n = 3) =>
+    scoresOf(
+      Array.from({ length: n }, (_, i) =>
+        at(10 * i, [
+          mate("Ann", { damage: ann, fell: 60 }),
+          mate("Bob", { damage: bob, fell: 90 }),
+        ]),
+      ),
+    ).highlights;
+  const kinds = (list: Highlight[]) => list.map((h) => [h.kind, h.who?.name]);
+  // Ann also falls first each time, and is not known for that.
+  const { given, others } = awardsOf(deal(2000, 1000));
+  assert.deepEqual(kinds(given).sort(), [
+    ["damage", "Ann"],
+    ["last", "Bob"],
+  ]);
+  assert.deepEqual(kinds(others), [["first", "Ann"]]);
+  assert.equal(given.find((h) => h.kind === "damage")!.amount, 2000);
+  // Whoever has another card needs no line about it.
+  const both = awardsOf([
+    { kind: "eyes", who: { name: "Ann", you: false }, amount: 1, of: 3 },
+    { kind: "damage", who: { name: "Ann", you: false }, amount: 1, of: 3 },
+  ]);
+  assert.deepEqual([kinds(both.given), both.others], [[["eyes", "Ann"]], []]);
+  // Nearly the same, too little, and too few matches.
+  for (const list of [deal(1200, 1000), deal(900, 100), deal(2000, 1000, 2)])
+    assert.ok(!list.some((h) => h.kind === "damage"));
+});

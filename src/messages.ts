@@ -417,6 +417,7 @@ export const msg = {
     followed: "The tracker",
     eyes: "The eyes",
     wall: "The wall",
+    damage: "The heavy hitter",
     back: "The bodyguard",
     focus: "One target",
   },
@@ -477,6 +478,10 @@ export const msg = {
     wall: (x: Told) => ({
       title: x.who + (x.you ? " are" : " is") + " the wall",
       detail: x.amount + " damage blocked a match.",
+    }),
+    damage: (x: Told) => ({
+      title: x.who + (x.you ? " deal" : " deals") + " the most damage",
+      detail: x.amount + " damage a match.",
     }),
     back: (x: Told) => ({
       title:

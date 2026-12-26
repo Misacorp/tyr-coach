@@ -60,6 +60,7 @@ export type Kind =
   | "followed"
   | "eyes"
   | "wall"
+  | "damage"
   | "back"
   | "focus";
 export type Highlight = {
@@ -152,7 +153,11 @@ export function scoresOf(session: Brief[]) {
       }),
     );
   /** The highest average, against the average of the others. */
-  const highest = (kind: Kind, least: number, key: "assist" | "blocked") => {
+  const highest = (
+    kind: Kind,
+    least: number,
+    key: "damage" | "assist" | "blocked",
+  ) => {
     const rows = scores.filter((x) => x.matches >= enough && x[key] !== null);
     const [best, ...others] = rows.sort((a, b) => b[key]! - a[key]!);
     const rest = mean(others.map((x) => x[key]!));
@@ -174,6 +179,7 @@ export function scoresOf(session: Brief[]) {
     ...often("opened", (q) => q.opened),
     ...highest("eyes", 500, "assist"),
     ...highest("wall", 200, "blocked"),
+    ...highest("damage", 1000, "damage"),
     ...top(
       regulars.flatMap(({ who, own }) => {
         const amount = Math.round(mean(own.map((x) => x.followed))!);
@@ -235,5 +241,9 @@ export function awardsOf(highlights: Highlight[]) {
   for (const h of [...highlights].sort((a, b) => late(a) - late(b)))
     if (h.who && !awards.has(h.who.name)) awards.set(h.who.name, h);
   const given = [...awards.values()];
-  return { given, others: highlights.filter((h) => !given.includes(h)) };
+  // The scores beside it show already who dealt the most.
+  const others = highlights.filter(
+    (h) => h.kind !== "damage" && !given.includes(h),
+  );
+  return { given, others };
 }

@@ -2,6 +2,7 @@ import {
   Crosshair,
   Crown,
   Eye,
+  Flame,
   Handshake,
   HeartHandshake,
   Link2Off,
@@ -27,6 +28,7 @@ const icons: Record<Kind, typeof Eye> = {
   followed: Link2Off,
   eyes: Eye,
   wall: Shield,
+  damage: Flame,
   back: HeartHandshake,
   focus: Target,
 };

@@ -102,6 +102,7 @@ The squad is the party, or the clan while the party is unknown. Everything descr
 | Lands the first hit | The first damage of the squad that has a known shooter | 8 of 10, 9 of 18, 5 of 8 |
 | Finishes what another starts | Destroyed a tank to which that squadmate did the most damage. At least three. | 0, 4 of 16, 5 of 7 |
 | Tanks you track get hit | Damage of squadmates to a tank while its track is broken by this player. At least 50 a match. | 0, 32, 155 a match |
+| Most damage | The highest average damage, at least 1,000 (owner request of 26 December 2026). The list below the cards leaves it out, because the table shows it. | |
 | Has somebody's back | Hits an opponent within 10 seconds after it hit that squadmate. At least five, and 15% of the hits on that squadmate. Teammates outside the squad did so after 2 to 5% of the hits without meaning to. | 11 of 69, none, 5 of 19 |
 | Eyes, wall | The highest average of spotting assist (at least 500) and blocked damage (at least 200) | |
 | The same tanks | Damage within 10 seconds of a squadmate's hit on the same tank, at least 25% of all | 18%, 30%, 28% |

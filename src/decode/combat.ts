@@ -2,7 +2,7 @@
 import { after, least, pushTo, roundInt, spend } from "./exact.ts";
 import { type BitReader, recover } from "./reader.ts";
 import { playerStates, type State } from "./state.ts";
-import type { Hit, Player, Position, Reading, Shot } from "./types.ts";
+import type { Hit, Loss, Player, Position, Reading, Shot } from "./types.ts";
 
 const MISS = 6; // Metres between the flight path and the tank.
 // Seconds between the expected arrival and the health change.
@@ -127,6 +127,12 @@ export const teamsOf = (players: Player[]) =>
   new Map(players.map((p) => [p.id, p.team]));
 export const tracksOf = (players: Player[]) =>
   new Map(players.map((p) => [p.id, p.positions]));
+/** Who is on which team, where everybody was, and when they were lost. */
+export const sidesOf = (players: Player[], deaths: Loss[]) => ({
+  teams: teamsOf(players),
+  tracks: tracksOf(players),
+  died: new Map(deaths.map((d) => [d.victim, d.t])),
+});
 
 /** One row per health loss. The shooter stays unknown when it is unclear. */
 export function findHits(

@@ -14,6 +14,12 @@ type Props = {
 export function Backdrop({ map, view, plain, bare }: Props) {
   const cell = view.scale * 100;
   const frame = mapFrame(map);
+  const place = frame && {
+    x: view.x(frame.x - frame.size / 2),
+    y: view.y(frame.y - frame.size / 2),
+    width: frame.size * view.scale,
+    height: frame.size * view.scale,
+  };
   return (
     <>
       <defs>
@@ -38,19 +44,9 @@ export function Backdrop({ map, view, plain, bare }: Props) {
           <image
             className={plain ? s.plain : undefined}
             href={frame.picture}
-            x={view.x(frame.x - frame.size / 2)}
-            y={view.y(frame.y - frame.size / 2)}
-            width={frame.size * view.scale}
-            height={frame.size * view.scale}
+            {...place}
           />
-          <rect
-            x={view.x(frame.x - frame.size / 2)}
-            y={view.y(frame.y - frame.size / 2)}
-            width={frame.size * view.scale}
-            height={frame.size * view.scale}
-            fill={theme.canvas}
-            opacity=".35"
-          />
+          <rect {...place} fill={theme.canvas} opacity=".35" />
         </>
       ) : (
         <rect width="800" height="800" fill="url(#grid)" />

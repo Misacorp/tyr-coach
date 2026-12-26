@@ -1,5 +1,5 @@
 // Which side of a tank a shell hit, and which shells its armor stopped.
-import { nearest, shooter, teamsOf, tracksOf } from "./combat.ts";
+import { nearest, shooter, sidesOf, tracksOf } from "./combat.ts";
 import { after, least, mod, pushTo, roundInt, spend } from "./exact.ts";
 import { degrees } from "./sources.ts";
 import type {
@@ -86,9 +86,7 @@ export function findBlocked(
   players: Player[],
   shots: Shot[],
 ): Blocked[] {
-  const teams = teamsOf(players);
-  const tracks = tracksOf(players);
-  const died = new Map(deaths.map((d) => [d.victim, d.t]));
+  const { teams, tracks, died } = sidesOf(players, deaths);
   // Losses, broken parts and heals all explain an impact.
   const changes = new Map<string, number[]>();
   for (const row of hits) pushTo(changes, row.victim, row.t);

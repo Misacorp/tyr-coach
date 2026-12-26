@@ -8,6 +8,23 @@ import { playerStates, type State } from "./state.ts";
 const LISTS = ["ActiveGameplayEffects", "field7"];
 const LIMIT = 200;
 
+/** How the update of a list begins: how many entries went and how many changed. */
+export function listHead(bits: BitReader) {
+  bits.skip(65);
+  const removed = bits.bits(32);
+  const changed = bits.bits(32);
+  if (removed > LIMIT || changed > LIMIT) fail();
+  return { removed, changed };
+}
+/** Every field of one entry, with its number. */
+export function eachField(
+  bits: BitReader,
+  use: (field: number, value: BitReader) => void,
+) {
+  for (let field = bits.packed(); field; field = bits.packed())
+    use(field, bits.take(bits.packed()));
+}
+
 /** One update of the tag list of one player. */
 export function readTags(payload: BitReader): Set<number> {
   const bits = payload.copy();
@@ -23,20 +40,16 @@ export function readTags(payload: BitReader): Set<number> {
 /** One update of the effect list. An effect is undefined when only its details changed. */
 export function readEffects(payload: BitReader) {
   const bits = payload.copy();
-  bits.skip(65);
-  const removed = bits.bits(32);
-  const changed = bits.bits(32);
-  if (removed > LIMIT || changed > LIMIT) fail();
+  const { removed, changed } = listHead(bits);
   const gone: number[] = [];
   for (let i = 0; i < removed; i++) gone.push(bits.bits(32));
   const added = new Map<number, number | undefined>();
   for (let i = 0; i < changed; i++) {
     const key = bits.bits(32);
     let effect: number | undefined;
-    for (let field = bits.packed(); field; field = bits.packed()) {
-      const value = bits.take(bits.packed());
+    eachField(bits, (field, value) => {
       if (field === 27) effect = value.packed();
-    }
+    });
     added.set(key, effect);
   }
   if (!bits.done) fail();

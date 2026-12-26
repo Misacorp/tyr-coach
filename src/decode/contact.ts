@@ -1,5 +1,5 @@
 // Damage without a shell of its own: rams and Glom, the sticky charge of Fuse.
-import { distance, nearest, teamsOf, tracksOf } from "./combat.ts";
+import { distance, nearest, sidesOf } from "./combat.ts";
 import { spend } from "./exact.ts";
 import { type State } from "./state.ts";
 import type { Hit, Loss, Player, Position } from "./types.ts";
@@ -95,9 +95,7 @@ export function findContacts(
   fuses: Set<string>,
   deaths: Loss[],
 ): Hit[] {
-  const teams = teamsOf(players);
-  const tracks = tracksOf(players);
-  const died = new Map(deaths.map((d) => [d.victim, d.t]));
+  const { teams, tracks, died } = sidesOf(players, deaths);
   for (const hit of hits) {
     const { t, victim } = hit;
     const others = [...teams.keys()].filter(

@@ -1,4 +1,5 @@
 // The game's own running totals of every player, as the match goes on.
+import { eachField, listHead } from "./effects.ts";
 import { spend } from "./exact.ts";
 import { type BitReader, fail, recover } from "./reader.ts";
 import { tagNames } from "./sources.ts";
@@ -12,30 +13,25 @@ const STATS = new Map<string | undefined, Stat>([
   ["Gameplay.Stats.Blocked", "blocked"],
   ["Gameplay.Stats.Destroyed", "kills"],
 ]);
-const LIMIT = 200;
 const TAG = 1;
 const TOTAL = 2;
 
 /** One update: the totals that changed, by the number of their tag. */
 export function readTotals(payload: BitReader): Map<number, number> {
   const bits = payload.copy();
-  bits.skip(65);
-  const removed = bits.bits(32);
-  const changed = bits.bits(32);
-  if (removed > LIMIT || changed > LIMIT) fail();
+  const { removed, changed } = listHead(bits);
   bits.skip(removed * 32);
   const result = new Map<number, number>();
   for (let i = 0; i < changed; i++) {
     bits.skip(33); // Key, and a checksum mark.
     let tag: number | undefined;
     let total: number | undefined;
-    for (let field = bits.packed(); field; field = bits.packed()) {
-      const value = bits.take(bits.packed());
+    eachField(bits, (field, value) => {
       if (field === TAG) {
         value.skip(1);
         tag = value.packed();
       } else if (field === TOTAL) total = value.bits(32);
-    }
+    });
     if (tag !== undefined && total !== undefined) result.set(tag, total);
   }
   if (!bits.done) fail();

@@ -1,5 +1,5 @@
 // Broken modules: when they break, when they work again, who broke them.
-import { nearest, rivalShots, shooter, teamsOf, tracksOf } from "./combat.ts";
+import { nearest, rivalShots, shooter, sidesOf } from "./combat.ts";
 import { followEffects, readTags, tagUpdates } from "./effects.ts";
 import { compareText, least, pushTo, spend } from "./exact.ts";
 import { recover } from "./reader.ts";
@@ -89,9 +89,7 @@ export function attribute(
   players: Player[],
   shots: Shot[],
 ): Broken[] {
-  const teams = teamsOf(players);
-  const tracks = tracksOf(players);
-  const died = new Map(deaths.map((d) => [d.victim, d.t]));
+  const { teams, tracks, died } = sidesOf(players, deaths);
   const result: Broken[] = [];
   for (const { start, end, player, module } of rows) {
     spend(hits.length);

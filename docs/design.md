@@ -132,7 +132,7 @@ The list loads 20 matches at a time, before the reader reaches the end. Whoever 
 Recent matches and Patterns share one **Filter** button (`src/Filters.tsx`, owner's request of 26 December 2026). All filters wait behind it, so the page starts with matches and not with controls. While it is shut, only what was chosen shows, and a press on it takes it off.
 
 - **Time:** today, this week (from Monday) and this month. Two dates of one's own are a later step.
-- **Tank and map:** tiles with the game's own picture, so that a player recognises them before reading. Only what the player has matches for, the most played first. A map without a picture shows a map symbol in the same shape.
+- **Tank and map:** side by side, each with two columns of low tiles. The name stands on the game's own picture, which fades out toward it, like the banner of a match. So a player recognises them before reading, and matches stay in view below them in a window 600 high. Bigger tiles, with the name below the picture, were tried and too big for the screen. Only what the player has matches for, the most played first. A map without a picture shows a map symbol.
 - One choice of each kind. Pressing it again takes it off, so there is no "any".
 
 ## The replay page

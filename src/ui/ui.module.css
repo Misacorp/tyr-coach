@@ -80,21 +80,33 @@
   color: var(--primary);
   border-color: var(--primary);
 }
-/* The picture reaches the edges, and the name stands below it. */
+/* A name on its picture, which fades out before the words start. */
 .tile {
+  position: relative;
+  overflow: hidden;
   font: inherit;
-  font-size: var(--micro);
+  font-size: var(--caption);
   font-weight: var(--bold);
-  display: grid;
-  align-content: space-between;
-  justify-items: center;
-  gap: var(--tight);
-  padding: 0 0 var(--tight);
+  height: var(--target);
+  padding: 0 var(--control);
   border: var(--hair) solid var(--line);
   background: var(--raised);
   color: var(--text);
+  text-align: start;
   cursor: pointer;
   transition: background-color var(--quick);
+}
+.tile > :not(span) {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 50%;
+  height: 100%;
+  object-fit: cover;
+  mask-image: linear-gradient(to right, transparent, currentColor 80%);
+}
+.tile > span {
+  position: relative;
 }
 .tile:hover {
   background: var(--line);

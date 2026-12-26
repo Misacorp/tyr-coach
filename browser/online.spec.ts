@@ -395,8 +395,10 @@ test("a server that is away at first is asked again soon", async ({ page }) => {
     await expect(
       page.getByRole("region", { name: "Report", exact: true }),
     ).toBeVisible({ timeout: 500 });
+    // The jump in time also ends a request that has just begun. The app then
+    // asks again after another jump.
+    await expect(page.getByRole("alert")).toHaveCount(0, { timeout: 500 });
   }).toPass();
-  await expect(page.getByRole("alert")).toHaveCount(0);
 });
 test("a replay that did not load is asked for again, and says so", async ({
   page,

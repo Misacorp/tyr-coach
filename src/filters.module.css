@@ -12,8 +12,10 @@
 .top > :first-child {
   flex: 1;
 }
+/* Tanks and maps stand side by side where both fit. */
 .panel {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--group);
   padding: var(--group);
   border: var(--hair) solid var(--line);
@@ -21,7 +23,12 @@
 }
 .row {
   display: grid;
+  flex: 1 1 var(--roster);
+  align-content: start;
   gap: var(--control);
+}
+.row:first-child {
+  flex-basis: 100%;
 }
 .row h3 {
   margin: 0;
@@ -36,29 +43,15 @@
   flex-wrap: wrap;
   gap: var(--control);
 }
-/* Small enough that every choice fits in a window 600 high. */
 .tank,
 .map {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--hull), 1fr));
-  gap: var(--control);
+  grid-template-columns: 1fr 1fr;
+  gap: var(--tight);
 }
+/* The whole tank, also on a wide tile. Only a long name needs it to fade. */
 .tank img {
-  width: 100%;
-  height: auto;
-  padding: var(--control) var(--control) 0;
-}
-.map img {
-  width: 100%;
-  aspect-ratio: 5 / 2;
-  object-fit: cover;
-}
-/* A map without a picture keeps the shape of the others. */
-.map button > svg {
-  width: 100%;
-  aspect-ratio: 5 / 2;
-  height: auto;
-  padding: var(--control);
-  background: var(--surface);
-  color: var(--muted);
+  object-fit: contain;
+  object-position: right;
+  mask-image: linear-gradient(to right, transparent, currentColor 40%);
 }

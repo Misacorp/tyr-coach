@@ -393,7 +393,7 @@ export const msg = {
       "What do you want your teammates to do on " + map + "?",
     tip: "Does this tip fit what happened?",
   },
-  // Friends who play together, over the matches of one evening.
+  // Friends who play together, over one session, at any time of the day.
   session: "This session",
   openSession: "Show the squad's session",
   squadWith: (names: string[]) =>
@@ -408,6 +408,29 @@ export const msg = {
     ["Survived", "Matches this player survived"],
   ],
   survivedOf: (n: number, of: number) => n + " of " + of,
+  // What each friend is known for in a session.
+  awards: {
+    first: "First in, first out",
+    last: "Last one standing",
+    opened: "The opener",
+    finish: "The finisher",
+    followed: "The tracker",
+    eyes: "The eyes",
+    wall: "The wall",
+    back: "The bodyguard",
+    focus: "One target",
+  },
+  knownFor: "What each friend is known for",
+  bestMoment: "Best moment together",
+  burst: (amount: string, seconds: number, destroyed: number) =>
+    amount +
+    " damage in " +
+    seconds +
+    " seconds" +
+    (destroyed
+      ? ", " + destroyed + (destroyed === 1 ? " tank" : " tanks") + " destroyed"
+      : ""),
+  sessionOver: "Your session together",
   standOut: {
     first: (x: Told) => ({
       title: x.who + (x.you ? " fall first" : " falls first"),
@@ -435,7 +458,13 @@ export const msg = {
         " what " +
         x.whom +
         (x.whom === "you" ? " start" : " starts"),
-      detail: x.amount + " tanks in " + x.of + " matches.",
+      detail:
+        x.amount +
+        " tanks that " +
+        (x.whom === "you" ? "you" : x.whom) +
+        " wore down, in " +
+        x.of +
+        " matches.",
     }),
     followed: (x: Told) => ({
       title: "Tanks " + (x.you ? "you track" : x.who + " tracks") + " get hit",
@@ -448,6 +477,21 @@ export const msg = {
     wall: (x: Told) => ({
       title: x.who + (x.you ? " are" : " is") + " the wall",
       detail: x.amount + " damage blocked a match.",
+    }),
+    back: (x: Told) => ({
+      title:
+        x.who +
+        (x.you ? " have " : " has ") +
+        (x.whom === "you" ? "your" : x.whom + "'s") +
+        " back",
+      detail:
+        "Hit back within 10 s after " +
+        x.amount +
+        " of " +
+        x.of +
+        " hits on " +
+        x.whom +
+        ".",
     }),
     focus: (x: Told) => ({
       title: "You shoot the same tanks",

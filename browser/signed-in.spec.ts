@@ -158,7 +158,7 @@ test("a hostile text is shown as text", async ({ page }) => {
   await expect(page.locator("img[src=x]")).toHaveCount(0);
   expect(ran).toBe(false);
 });
-test("friends see how their evening goes", async ({ page }) => {
+test("friends see how their session goes", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 600 });
   await enter(page, "ada");
   const report = page.getByRole("region", { name: "Report", exact: true });
@@ -169,7 +169,9 @@ test("friends see how their evening goes", async ({ page }) => {
       () => document.documentElement.scrollHeight - window.innerHeight,
     ),
   ).toBeLessThanOrEqual(0);
-  await report.getByRole("button", { name: /Rowan-B|You/ }).click();
+  await report
+    .getByRole("button", { name: /Rowan-B|You|Best moment together/ })
+    .click();
   const box = page.getByRole("dialog", { name: "This session" });
   const rows = box.getByRole("row");
   // The heads, the player and two friends.
@@ -181,6 +183,22 @@ test("friends see how their evening goes", async ({ page }) => {
   await box.getByRole("button", { name: "Damage" }).hover();
   await expect(page.getByRole("tooltip")).toHaveText("Average damage a match");
   await expect(rows.filter({ hasText: "You" })).toContainText(/\d of 4/);
+  // Each friend is known for one thing.
+  const known = box.getByRole("list", {
+    name: "What each friend is known for",
+  });
+  expect(await known.getByRole("listitem").count()).toBeGreaterThan(0);
+  // The best moment plays beside it, all of it in view, and leads to its match.
+  await expect(box.getByText(/^[\d,]+ damage in 20 seconds/)).toBeVisible();
+  await expect(box.getByText("Best moment together")).toBeVisible();
+  await expect(
+    box.getByRole("button", { name: /^(Pause|Play)$/ }),
+  ).toBeInViewport({
+    ratio: 1,
+  });
+  await expect(
+    box.getByRole("link", { name: "View full replay" }),
+  ).toBeInViewport({ ratio: 1 });
   await clean(page);
   await page.screenshot({ path: "test-results/session.png" });
   // The first press takes away what explains, the next one the drawer.

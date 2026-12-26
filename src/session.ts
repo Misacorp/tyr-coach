@@ -1,8 +1,8 @@
 import type { Brief } from "./brief.ts";
 import { newest } from "./history.ts";
-import type { Mate, Squad } from "./squad.ts";
+import type { Burst, Mate, Squad } from "./squad.ts";
 
-// Session v1. Matches that follow each other without a long break. Friends come
+// Session v2. Matches that follow each other without a long break. Friends come
 // and go, so everything is an average over the matches that each one played.
 const longestBreak = 20 * 60;
 const enough = 3;
@@ -22,6 +22,22 @@ export function sessionOf(list: Brief[], b: Brief): Brief[] {
   while (from > 0 && joins(from - 1)) from--;
   while (to + 1 < all.length && joins(to)) to++;
   return all.slice(from, to + 1);
+}
+
+/** Whether the next match would begin a new session. `now` is in milliseconds. */
+export function isOver([last]: Brief[], now: number) {
+  // Without a time zone, so it is the clock of this computer.
+  const end = Date.parse(last.played ?? "") + 1000 * last.durationS;
+  return now - end > 1000 * longestBreak;
+}
+/** The match with the best moment of a squad in it. */
+export function bestOf(session: Brief[]) {
+  let best: { b: Brief; burst: Burst } | undefined;
+  for (const b of session) {
+    const burst = b.squad?.burst;
+    if (burst && burst.amount > (best?.burst.amount ?? 0)) best = { b, burst };
+  }
+  return best;
 }
 
 export type Score = {
@@ -44,6 +60,7 @@ export type Kind =
   | "followed"
   | "eyes"
   | "wall"
+  | "back"
   | "focus";
 export type Highlight = {
   kind: Kind;
@@ -181,6 +198,17 @@ export function scoresOf(session: Brief[]) {
       ),
     ),
   );
+  // Somebody nearby hits back in 2 to 5 of 100 cases without meaning to.
+  const backing = regulars.flatMap(({ who: whom, own }) => {
+    const of = own.reduce((n, x) => n + x.struck, 0);
+    return regulars.flatMap(({ who }) => {
+      const amount = own.reduce((n, x) => n + (x.backed[who.name] ?? 0), 0);
+      if (amount < 5) return [];
+      const kind = "back" as const;
+      return { kind, who, whom, amount, of, lift: amount / of / 0.12 };
+    });
+  });
+  found.push(...top(backing));
   const all = squads.flatMap((q) => q.mates);
   const dealt = all.reduce((n, x) => n + x.dealt, 0);
   const shared = all.reduce((n, x) => n + x.shared, 0);
@@ -197,4 +225,15 @@ export function scoresOf(session: Brief[]) {
     .sort((a, b) => b.lift - a.lift)
     .map(({ lift: _, ...rest }) => rest);
   return { matches: squads.length, scores, highlights };
+}
+
+/** One thing for each friend, and what is left. Falling first is the last thing
+ * that anybody is known for. */
+export function awardsOf(highlights: Highlight[]) {
+  const late = (h: Highlight) => Number(h.kind === "first");
+  const awards = new Map<string, Highlight>();
+  for (const h of [...highlights].sort((a, b) => late(a) - late(b)))
+    if (h.who && !awards.has(h.who.name)) awards.set(h.who.name, h);
+  const given = [...awards.values()];
+  return { given, others: highlights.filter((h) => !given.includes(h)) };
 }

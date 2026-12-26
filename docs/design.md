@@ -104,7 +104,7 @@ One name and one icon for each thing, everywhere: on buttons, in titles, in the 
 | Tip            | One thing to try or to repeat                                 | Rising line / thumb up |
 | Patterns       | Graphs over many matches                                      | Bars with a line       |
 | Insight        | What a player writes about a match, a tip or their teammates  | Speech bubble          |
-| Squad          | The friends of one evening, on Home and in "This session"     | People on purple       |
+| Squad          | The friends of one session, on Home and in "This session"     | People on purple       |
 | Settings       | The player, own insights, and signing out                     | Gear                   |
 
 "Last match" became "Home", because a new player looked for a way home and did not find it. "Match report", "feedback" and "last match" are no longer used. Every way to a report is `src/ReportLink.tsx`: green in the replay, and a dark badge on the picture of the map in a list, so that it does not stick out of the row.
@@ -166,11 +166,13 @@ The parts must add up, because the owner read 2,206 dealt, 1,364 recorded and 11
 
 It plays the highlight behind the chosen tip. The upper left corner says so in words, "Action replay" and the name of the tip. "View full replay" is there twice, and the owner wants both: in the upper right corner of the map, next to what it opens, and at the end of the left column, where a reader arrives after the lesson. Do not remove one as a duplicate. The page must fit 1280×720 and 1024×600 without scrolling. A tip has a chevron on its right side, because it leads to its moment on that map. With only one moment there is no chevron and nothing to press, because it plays already.
 
-## An evening with friends
+## A session with friends
 
-The owner liked this on 26 December 2026. Below the small map stands one line about the squad, for example who falls first. Nothing calls it a squad tip. Each match of the session shows another one. Pressing it opens the session at the side: the friends in a table, then everything else that stands out. It is there from the second match with friends, also while looking at a match played alone in the same session.
+The owner liked this on 26 December 2026. Below the small map stands one line about the squad, for example who falls first. Nothing calls it a squad tip. Each match of the session shows another one, and the match with the best moment names that. Pressing it opens the session at the side: the friends in a table, what each one is known for, then everything else that stands out. The best moment plays beside that on a small map. It is there from the second match with friends, also while looking at a match played alone in the same session.
 
-A session is a series of matches without a long break. Friends come and go, so all numbers are averages over the matches that each one played, never totals. A late joiner can lead every column. The matches of each player are a column, not a second line that makes the rows taller. That the numbers are averages stands only in the tooltip of the column heads, not in a sentence below. The drawer is wider than the others for this table.
+A session is a series of matches without a long break. Friends come and go, so all numbers are averages over the matches that each one played, never totals. A late joiner can lead every column. The matches of each player are a column, not a second line that makes the rows taller. That the numbers are averages stands only in the tooltip of the column heads, not in a sentence below. The drawer is wider than the others for this table and the map.
+
+The owner chose the best moment, a look back and who hits back on 26 December 2026, from a list of ideas that were tested on real matches. The look back is not called an evening, because people play at any time of the day (owner request). It says "Your session together", and stands on the last match once no new match can join the session, by the clock of the browser. Celebrate what friends did together and show the real number. Nobody gets a total score or is called the worst, and falling first is what somebody is known for only when nothing else is.
 
 Everything about the squad carries one sign, dark people on a purple square (`src/SquadMark.tsx`), and purple is used for nothing else (owner request of 26 December 2026). The sign fills the left edge of the line on Home and stands before the title of the drawer. The small icons that say what each line is about are purple too. This purple was the one furthest from the blue of the team, also for color blindness.
 

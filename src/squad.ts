@@ -2,7 +2,7 @@ import type { Report } from "./report.ts";
 import { scored, shotSummary } from "./shots.ts";
 import { model, type Tank } from "./tanks.ts";
 
-// Squad v1. What friends who play together did in one match, for the averages
+// Squad v2. What friends who play together did in one match, for the averages
 // of a session. See docs/replays.md#squad-sessions.
 export type Mate = {
   name: string;
@@ -24,16 +24,33 @@ export type Mate = {
   followed: number;
   // Tanks this player destroyed after a squadmate did most of the damage.
   finished: string[];
+  // How often an opponent hit this player, and how often each squadmate hit
+  // that opponent soon after.
+  struck: number;
+  backed: Record<string, number>;
+};
+/** The seconds in which the squad did the most damage together. */
+export type Burst = {
+  // When it begins. It lasts `burstS`.
+  t: number;
+  amount: number;
+  // Opponents that the squad destroyed in it.
+  destroyed: number;
+  // Who did the most in it.
+  by: string;
 };
 export type Squad = {
   // Nobody can still have fallen after the recording stopped.
   whole: boolean;
   // Who did the first damage of the squad.
   opened: string | null;
+  // Nothing without two of them in it.
+  burst: Burst | null;
   mates: Mate[];
 };
 
 const together = 10;
+export const burstS = 20;
 
 /** Nothing for a player without a squad. */
 export function squadOf(m: Report): Squad | null {
@@ -57,6 +74,44 @@ export function squadOf(m: Report): Squad | null {
       if (h.victim === victim && h.t <= until + 0.1)
         by.set(h.shooter!, (by.get(h.shooter!) ?? 0) + h.amount);
     return [...by].sort(([, a], [, b]) => b - a)[0]?.[0];
+  }
+  function burst(): Burst | null {
+    let best: Burst | null = null;
+    for (const { t } of ours) {
+      const during = (x: { t: number }) => x.t >= t && x.t <= t + burstS;
+      const by = new Map<string, number>();
+      for (const h of ours.filter(during))
+        by.set(h.shooter!, (by.get(h.shooter!) ?? 0) + h.amount);
+      const amount = [...by.values()].reduce((a, b) => a + b, 0);
+      if (by.size < 2 || amount <= (best?.amount ?? 0)) continue;
+      const [[top]] = [...by].sort(([, a], [, b]) => b - a);
+      const destroyed = m.deaths.filter(
+        (d) => during(d) && members.includes(d.killer!) && foes.has(d.victim),
+      ).length;
+      best = { t, amount, destroyed, by: name(top) };
+    }
+    return best;
+  }
+  /** Who hit an opponent soon after that one hit this player. */
+  function backing(id: string) {
+    const against = m.hits!.filter(
+      (h) => h.victim === id && h.shooter && foes.has(h.shooter),
+    );
+    const backed: Record<string, number> = {};
+    for (const h of against)
+      for (const other of members)
+        if (
+          other !== id &&
+          ours.some(
+            (o) =>
+              o.shooter === other &&
+              o.victim === h.shooter &&
+              o.t >= h.t &&
+              o.t <= h.t + together,
+          )
+        )
+          backed[name(other)] = (backed[name(other)] ?? 0) + 1;
+    return { struck: against.length, backed };
   }
   const mates = members.map((id): Mate => {
     const own = ours.filter((h) => h.shooter === id);
@@ -100,12 +155,14 @@ export function squadOf(m: Report): Squad | null {
         const helper = most(d.victim, d.t);
         return helper && others.includes(helper) ? [name(helper)] : [];
       }),
+      ...backing(id),
     };
   });
   return {
     whole:
       m.scoreboard === "present" || mates.every((mate) => mate.fell !== null),
     opened: ours.length ? name(ours[0].shooter!) : null,
+    burst: burst(),
     mates,
   };
 }

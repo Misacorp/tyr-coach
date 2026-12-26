@@ -4,7 +4,15 @@ import { type Brief, briefOf } from "../src/brief.ts";
 import { example } from "../src/example.ts";
 import { seenBy } from "../src/merge.ts";
 import type { Report } from "../src/report.ts";
-import { scoresOf, sessionOf } from "../src/session.ts";
+import {
+  awardsOf,
+  type Highlight,
+  bestOf,
+  isOver,
+  scoresOf,
+  sessionOf,
+} from "../src/session.ts";
+import { momentOf } from "../src/scenes.ts";
 import { type Mate, squadOf } from "../src/squad.ts";
 
 /** Finch and Rowan against Flint and Dawn. */
@@ -96,6 +104,57 @@ test("a tank is finished for whoever did most of the damage", () => {
   assert.deepEqual(finished("p2", 50), []);
   assert.deepEqual(finished("p3"), []);
 });
+test("the best moment needs two of them, close in time", () => {
+  const burst = (...hits: ReturnType<typeof hit>[]) =>
+    squadOf(match({ hits, deaths: [loss(35, "p9", "p2")] }))!.burst;
+  assert.equal(burst(hit(10, "p1", "p9", 900), hit(12, "p3", "p9")), null);
+  assert.equal(burst(hit(10, "p1", "p9"), hit(31, "p2", "p9")), null);
+  const early = [hit(10, "p1", "p9"), hit(29, "p2", "p9")];
+  assert.deepEqual(burst(...early), {
+    t: 10,
+    amount: 200,
+    destroyed: 0,
+    by: "Finch",
+  });
+  // A better one later. A stranger adds nothing to it.
+  const best = burst(...early, hit(30, "p3", "p9"), hit(35, "p2", "p10", 150));
+  assert.deepEqual(best, { t: 10, amount: 200, destroyed: 0, by: "Finch" });
+  const later = burst(...early, hit(33, "p1", "p9"), hit(35, "p2", "p10", 150));
+  assert.deepEqual(later, { t: 29, amount: 350, destroyed: 1, by: "Rowan" });
+  // The map follows whoever did the most, and stays inside the match.
+  const m = match({});
+  assert.deepEqual(momentOf(m, later!), {
+    kind: "squad",
+    good: true,
+    id: "p2",
+    start: 27,
+    end: 50,
+  });
+  assert.equal(momentOf(m, { ...later!, t: 1 }).start, 0);
+  assert.equal(momentOf(m, { ...later!, t: m.durationS }).end, m.durationS);
+});
+test("hitting back counts soon after, and only at whoever hit", () => {
+  const { Finch, Rowan } = mates(
+    match({
+      hits: [
+        hit(10, "p9", "p1"),
+        hit(19, "p2", "p9"),
+        // Too late, before it, another opponent, and a stranger.
+        hit(40, "p9", "p1"),
+        hit(51, "p2", "p9"),
+        hit(60, "p2", "p10"),
+        hit(61, "p10", "p1"),
+        hit(80, "p9", "p1"),
+        hit(81, "p2", "p10"),
+        hit(82, "p3", "p9"),
+        // A tank that hits itself or a teammate is nobody to hit back at.
+        hit(90, "p3", "p1"),
+      ].sort((a, b) => a.t - b.t),
+    }),
+  );
+  assert.deepEqual([Finch.struck, Finch.backed], [4, { Rowan: 1 }]);
+  assert.deepEqual([Rowan.struck, Rowan.backed], [0, {}]);
+});
 test("nobody is called alive after a recording stopped early", () => {
   const left = { scoreboard: "missing", outcome: null } as const;
   assert.equal(squadOf(match({}))!.whole, true);
@@ -125,6 +184,8 @@ const mate = (name: string, change: Partial<Mate> = {}): Mate => ({
   alone: 0,
   followed: 0,
   finished: [],
+  struck: 0,
+  backed: {},
   ...change,
 });
 /** One match of 5 minutes, that began this many minutes after eight. */
@@ -133,7 +194,7 @@ const at = (minute: number, list?: Mate[], whole = true): Brief => ({
   number: minute + 1,
   played: new Date(Date.UTC(2026, 0, 1, 20, minute)).toISOString().slice(0, 19),
   durationS: 300,
-  squad: list ? { whole, opened: null, mates: list } : null,
+  squad: list ? { whole, opened: null, burst: null, mates: list } : null,
 });
 test("a session ends with a long break", () => {
   const list = [at(0), at(10), at(35), at(61), at(70)];
@@ -167,7 +228,7 @@ test("who joins late is not behind", () => {
   );
 });
 test("something stands out only when it is no chance", () => {
-  const evening = (n: number, make: (i: number) => Mate[], whole = true) =>
+  const session = (n: number, make: (i: number) => Mate[], whole = true) =>
     scoresOf(
       Array.from({ length: n }, (_, i) => at(10 * i, make(i), whole)),
     ).highlights.map((h) => [h.kind, h.who?.name, h.amount, h.of]);
@@ -176,8 +237,8 @@ test("something stands out only when it is no chance", () => {
     mate("Bob", { fell: i % 4 ? 50 : 150 }),
   ];
   // Too few matches, then enough.
-  assert.deepEqual(evening(3, falls), []);
-  assert.deepEqual(evening(8, falls), [
+  assert.deepEqual(session(3, falls), []);
+  assert.deepEqual(session(8, falls), [
     ["first", "Bob", 6, 8],
     ["last", "Ann", 6, 8],
   ]);
@@ -186,18 +247,86 @@ test("something stands out only when it is no chance", () => {
     mate("Ann", { fell: 100 }),
     mate("Bob", { fell: i % 2 ? 50 : 150 }),
   ];
-  assert.deepEqual(evening(8, even), []);
+  assert.deepEqual(session(8, even), []);
   // Who is left is unknown when the recording stopped.
   const one = () => [mate("Ann"), mate("Bob", { fell: 50 })];
-  assert.deepEqual(evening(4, one, false), [["first", "Bob", 4, 4]]);
+  assert.deepEqual(session(4, one, false), [["first", "Bob", 4, 4]]);
   const strong = () => [
     mate("Ann", { assist: 900, followed: 150, shared: 400 }),
     mate("Bob", { assist: 300, blocked: 100, finished: ["Ann"] }),
   ];
-  assert.deepEqual(evening(4, strong).sort(), [
+  assert.deepEqual(session(4, strong).sort(), [
     ["eyes", "Ann", 900, 4],
     ["finish", "Bob", 4, 4],
     ["focus", undefined, 40, 4],
     ["followed", "Ann", 150, 4],
   ]);
+});
+test("a friend has somebody's back more often than by chance", () => {
+  const backs = (struck: number, times: number, n = 3) =>
+    scoresOf(
+      Array.from({ length: n }, (_, i) =>
+        at(10 * i, [
+          mate("Ann", { struck, backed: { Bob: times } }),
+          mate("Bob"),
+        ]),
+      ),
+    ).highlights.map((h) => [
+      h.kind,
+      h.who?.name,
+      h.whom?.name,
+      h.amount,
+      h.of,
+    ]);
+  assert.deepEqual(backs(10, 2), [["back", "Bob", "Ann", 6, 30]]);
+  // As often as anybody nearby, too few of them, and too few matches.
+  assert.deepEqual(backs(20, 2), []);
+  assert.deepEqual(backs(4, 1), []);
+  assert.deepEqual(backs(10, 5, 2), []);
+});
+test("a session has one best moment, and an end", () => {
+  const burst = (amount: number) => ({ t: 9, amount, destroyed: 0, by: "Ann" });
+  const played = (minute: number, amount?: number) => {
+    const b = at(minute, [mate("Ann"), mate("Bob")]);
+    return {
+      ...b,
+      squad: { ...b.squad!, burst: amount ? burst(amount) : null },
+    };
+  };
+  const list = [played(20), played(10, 700), played(0, 500), at(30)];
+  assert.equal(bestOf(list)?.b.number, 11);
+  assert.equal(bestOf([played(0), at(9)]), undefined);
+  // The last match ended after five minutes, and twenty more may pass.
+  const last = at(30);
+  const start = Date.parse(last.played!);
+  assert.equal(isOver([last], start + 24 * 60_000), false);
+  assert.equal(isOver([last], start + 26 * 60_000), true);
+  assert.equal(isOver([{ ...last, played: undefined }], start), false);
+});
+test("each friend is known for one thing, and falling first comes last", () => {
+  const one = (kind: Highlight["kind"], name?: string): Highlight => ({
+    kind,
+    who: name ? { name, you: false } : null,
+    amount: 3,
+    of: 4,
+  });
+  const { given, others } = awardsOf([
+    one("first", "Ann"),
+    one("eyes", "Bob"),
+    one("wall", "Ann"),
+    one("focus"),
+    one("first", "Cy"),
+  ]);
+  assert.deepEqual(
+    given.map((h) => [h.who!.name, h.kind]),
+    [
+      ["Bob", "eyes"],
+      ["Ann", "wall"],
+      ["Cy", "first"],
+    ],
+  );
+  assert.deepEqual(
+    others.map((h) => h.kind),
+    ["first", "focus"],
+  );
 });

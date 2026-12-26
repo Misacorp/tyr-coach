@@ -39,7 +39,7 @@ log | 248px | exchange list height | other roles
 narrow | 256px | minimum board | other roles
 plot | 720px | maximum board | other roles
 menu | 380px | menu width | other roles
-drawer | 520px | drawer with a table | other roles
+drawer | 960px | drawer with a table and a map | other roles
 chart | 40px | health plot | other roles
 inset | 12px | inner gutter | other roles
 body | 16px | body | other roles

@@ -74,7 +74,7 @@ function cut(m: Report, end: number): Report {
   };
 }
 
-/** Matches of one player up to this moment, newest first: some evenings with
+/** Matches of one player up to this moment, newest first: some sessions with
  * several, and days without any. */
 export function madeUp(name: string, now: Date, most: number): Report[] {
   const next = dice(most * 7919);
@@ -93,11 +93,11 @@ export function madeUp(name: string, now: Date, most: number): Report[] {
     // The first team of the example loses and the second one wins.
     const host = "p" + (1 + Math.floor(next() * 16));
     const map = pick(maps);
-    // One friend plays all evening. Another one comes later and leaves early.
-    const evening = i % 5;
+    // One friend plays the whole session. Another one comes later and leaves early.
+    const turn = i % 5;
     const friends = ["Rowan-B", "Kit"].slice(
       0,
-      evening === 4 ? 0 : evening === 0 || evening === 3 ? 1 : 2,
+      turn === 4 ? 0 : turn === 0 || turn === 3 ? 1 : 2,
     );
     const first = Number(host.slice(1)) > 8 ? 9 : 1;
     const seats = Array.from({ length: 8 }, (_, k) => "p" + (first + k))

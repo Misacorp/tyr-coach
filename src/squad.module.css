@@ -108,3 +108,41 @@
 .scores h3 {
   margin: 0;
 }
+/* The scores, and the best moment beside them where there is room. */
+.session {
+  display: grid;
+  /* The map and its controls fit a window of 600 pixels. */
+  grid-template-columns: minmax(0, 8fr) minmax(0, 7fr);
+  gap: var(--group) var(--page);
+  align-items: start;
+}
+@media (max-width: 800px) {
+  .session {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.moment {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--control);
+  min-width: 0;
+}
+.moment h3 {
+  margin: 0;
+  font-size: var(--body);
+}
+.scores .awards {
+  grid-template-columns: repeat(auto-fit, minmax(var(--portrait), 1fr));
+  gap: var(--control);
+}
+.awards li {
+  display: grid;
+  align-content: start;
+  gap: var(--tight);
+  padding: var(--control);
+  background: var(--raised);
+}
+.awards h3 {
+  display: grid;
+  color: var(--squad);
+}

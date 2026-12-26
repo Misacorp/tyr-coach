@@ -1,8 +1,12 @@
 import { outnumbered, type Finding } from "./advice.ts";
 import type { Report } from "./report.ts";
+import { type Burst, burstS } from "./squad.ts";
 
 export type Scene = {
-  kind: Finding["kind"] | null;
+  // Nothing stands for the whole match.
+  kind: Finding["kind"] | "squad" | null;
+  // Whom to follow, if it is not the player.
+  id?: string;
   good: boolean;
   start: number;
   end: number;
@@ -25,4 +29,16 @@ export function sceneOf(m: Report, id: string, f: Finding): Scene | undefined {
   const death = m.deaths.find((d) => d.victim === id && d.t > f.t!)?.t;
   end = Math.min(end, (death ?? Infinity) + after, m.durationS);
   return { kind: f.kind, good: f.good, start: f.t, end };
+}
+
+/** The best moment of a squad, around whoever did the most in it. */
+export function momentOf(m: Report, { t, by }: Burst): Scene {
+  const { members } = m.squadSuggestion;
+  return {
+    kind: "squad",
+    good: true,
+    id: members.find((id) => m.roster?.[id]?.name === by),
+    start: Math.max(0, t - 2),
+    end: Math.min(m.durationS, t + burstS + 1),
+  };
 }

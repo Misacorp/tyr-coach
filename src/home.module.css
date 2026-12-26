@@ -103,7 +103,7 @@
 .even {
   fill: var(--canvas);
 }
-/* The map, and the evening with friends below it. */
+/* The map, and the session with friends below it. */
 .beside {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

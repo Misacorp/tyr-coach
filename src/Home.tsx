@@ -95,7 +95,7 @@ export function Home({ matches, b, m, tip, note, tell }: Props) {
           ) : (
             <div className={s.waiting} aria-busy="true" />
           )}
-          <SquadTip list={matches.list} b={b} />
+          <SquadTip matches={matches} b={b} />
         </div>
       </section>
     </div>

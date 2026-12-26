@@ -35,13 +35,19 @@ export function Preview({ m, scenes, chosen, choose }: Props) {
       <div className={s.billing}>
         <p>
           <strong>{loop.kind ? msg.actionReplay : msg.wholeMatch}</strong>
-          {loop.kind && <span>{msg.advice[loop.kind]("", "").title}</span>}
+          {loop.kind && (
+            <span>
+              {loop.kind === "squad"
+                ? msg.bestMoment
+                : msg.advice[loop.kind]("", "").title}
+            </span>
+          )}
         </p>
         <ReplayLink number={m.number} scene={loop} />
       </div>
       <Stage
         m={m}
-        id={m.squadSuggestion.host}
+        id={loop.id ?? m.squadSuggestion.host}
         time={time}
         speed={speed}
         paused={!playing}

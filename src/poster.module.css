@@ -168,8 +168,14 @@
     display: none;
   }
   .low .tank {
-    top: 25%;
+    top: 20%;
+    bottom: 20%;
     left: 60%;
+  }
+  /* One friend alone has the whole width, but not more height. */
+  .low .tank img {
+    height: 100%;
+    object-fit: contain;
   }
 }
 /* Too narrow for the title as well, which the icon stands for. */

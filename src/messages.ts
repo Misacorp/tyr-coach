@@ -11,13 +11,9 @@ type Counted = {
 type Told = Counted & { who: string };
 // What the best match of somebody shows.
 type Shown = { amount: number; of?: number };
-const outOf = (x: Counted) => x.amount + " of " + x.of + " matches";
-const usually =
+const inOne =
   (what: string) =>
-  (x: Counted, { amount }: Shown) => [
-    count(amount),
-    what + ", " + x.amount + " on average",
-  ];
+  (_: Counted, { amount }: Shown) => [count(amount), what];
 const average = (what: string, x: Counted) =>
   x.amount + " " + what + " a match, up to " + x.best + ".";
 export const msg = {
@@ -407,7 +403,8 @@ export const msg = {
   },
   // Friends who play together, over one session, at any time of the day.
   session: "This session",
-  openSession: "Show the squad's session",
+  openSession: (title: string, who: string) =>
+    title + ", " + who + ": show the session",
   squadWith: (names: string[]) =>
     "With " + new Intl.ListFormat("en").format(names),
   togetherIn: (n: number) =>
@@ -433,41 +430,28 @@ export const msg = {
     medic: "The medic",
   },
   // The number on the card of a friend is from their best match. Below it
-  // stands what it counts, and why it is no single lucky match.
+  // stands what it counts, and nothing else.
   posters: {
     last: (x: Counted, { amount }: Shown) =>
       amount
-        ? [count(amount), "damage dealt alone, last in " + outOf(x)]
+        ? [count(amount), "damage dealt alone"]
         : [x.amount + "/" + x.of, "matches as the last one standing"],
-    opened: (x: Counted, { amount }: Shown) => [
+    opened: (_: Counted, { amount }: Shown) => [
       clock(amount),
-      "until the first hit, first in " + outOf(x),
+      "until the first hit",
     ],
     finish: (x: Counted, { amount }: Shown) => [
       count(amount),
-      (amount === 1 ? "tank" : "tanks") +
-        " that " +
-        x.whom +
-        " wore down, " +
-        x.amount +
-        " in " +
-        x.of +
-        " matches",
+      (amount === 1 ? "tank" : "tanks") + " that " + x.whom + " wore down",
     ],
-    followed: usually("damage set up by breaking tracks"),
-    eyes: usually("spotting assist in one match"),
-    wall: usually("damage blocked in one match"),
-    damage: usually("damage dealt in one match"),
-    medic: usually("health given to others in one match"),
+    followed: inOne("damage set up by breaking tracks"),
+    eyes: inOne("spotting assist in one match"),
+    wall: inOne("damage blocked in one match"),
+    damage: inOne("damage dealt in one match"),
+    medic: inOne("health given to others in one match"),
     back: (x: Counted, { amount, of = 0 }: Shown) => [
       count(amount) + "/" + count(of),
-      "hits on " +
-        x.whom +
-        " answered, " +
-        x.amount +
-        " of " +
-        x.of +
-        " in all",
+      "hits on " + x.whom + " answered",
     ],
   },
   watchBest: (title: string) => "Watch the match: " + title,

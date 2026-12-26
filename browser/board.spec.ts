@@ -889,10 +889,10 @@ test("the report shows its map, and tips lead to their moment", async ({
   await loaded("tanks");
   await expect(top.locator("image[href*='maps/windvalley']")).toHaveCount(1);
   await expect(top.getByText("Action replay")).toBeVisible();
-  // One below the lesson and one on the map, both to the same moment.
+  // One on the map and one below it, both to the same moment.
   const ways = top.getByRole("link", { name: "View full replay" });
   await expect(ways).toHaveCount(2);
-  const [below, above] = await ways.evaluateAll((all) =>
+  const [above, below] = await ways.evaluateAll((all) =>
     all.map((x) => x.getAttribute("href")),
   );
   expect(below).toBe(above);

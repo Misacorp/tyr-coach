@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { mockNow, mockPort } from "../playwright.config";
 // Somebody signed in, with the real server behind the page. See docs/mock.md.
 test.use({ baseURL: "http://127.0.0.1:" + mockPort });
@@ -169,9 +169,19 @@ test("friends see how their session goes", async ({ page }) => {
       () => document.documentElement.scrollHeight - window.innerHeight,
     ),
   ).toBeLessThanOrEqual(0);
-  await report
-    .getByRole("button", { name: /Rowan-B|You|Best moment together/ })
-    .click();
+  // In this low window the cards are strips.
+  const cards = report.locator("[data-card]");
+  const height = async () => (await cards.first().boundingBox())!.height;
+  expect(await height()).toBeLessThan(100);
+  await clean(page);
+  await page.screenshot({ path: "test-results/home-strips.png" });
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await expect.poll(height).toBeGreaterThan(200);
+  await page.screenshot({ path: "test-results/home-cards.png" });
+  await page.setViewportSize({ width: 1024, height: 600 });
+  // Any of them leads to the session, for the keyboard too.
+  await cards.last().getByRole("button").focus();
+  await page.keyboard.press("Enter");
   const box = page.getByRole("dialog", { name: "This session" });
   const rows = box.getByRole("row");
   // The heads, the player and two friends.
@@ -195,6 +205,8 @@ test("friends see how their session goes", async ({ page }) => {
     name: "What each friend is known for",
   });
   expect(await known.getByRole("listitem").count()).toBeGreaterThan(0);
+  const top = async (x: Locator) => (await x.boundingBox())!.y;
+  expect(await top(known)).toBeLessThan(await top(rows.first()));
   // The best moment plays beside it, all of it in view, and leads to its match.
   await expect(box.getByText(/^[\d,]+ damage in \d+ seconds?/)).toBeVisible();
   await expect(box.getByText("Best moment together")).toBeVisible();
@@ -223,9 +235,11 @@ test("the cards of friends are dealt once, and lie face up after it", async ({
   await enter(page, "ada");
   await page
     .getByRole("region", { name: "Report", exact: true })
-    .getByRole("button", { name: /Rowan-B|You|Best moment together/ })
+    .locator("[data-card]")
+    .first()
     .click();
   const cards = page
+    .getByRole("dialog")
     .getByRole("list", { name: "What each friend is known for" })
     .locator("[data-card]");
   await expect(cards.first()).toBeAttached();

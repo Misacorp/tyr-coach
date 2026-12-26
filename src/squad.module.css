@@ -135,3 +135,25 @@
   grid-template-columns: repeat(auto-fill, minmax(var(--portrait), 1fr));
   gap: var(--control);
 }
+
+/* The cards on Home take the room that is left beside the map. */
+.hand {
+  display: flex;
+  gap: var(--control);
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  container-type: size;
+  min-height: var(--bar);
+}
+/* Low strips share the width. */
+.hand li {
+  flex: 1;
+  min-width: 0;
+}
+@container (min-height: 190px) and (min-width: 450px) {
+  .hand li {
+    flex: none;
+  }
+}

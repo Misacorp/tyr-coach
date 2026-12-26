@@ -31,11 +31,11 @@ type Signature = (end: number, start: number, options?: Options) => ReturnType<t
 
 ## useDeck
 
-Use when a list of cards should be dealt face down, turn over once, and lean toward the pointer.
+Use when a list of cards should lean toward the pointer, and can be dealt face down and turn over once.
 
 ```ts
 import { useDeck } from "./src/hooks/useDeck"
-type Signature = () => ReturnType<typeof useDeck>
+type Signature = (dealt: boolean) => ReturnType<typeof useDeck>
 ```
 
 ## useFileDrop

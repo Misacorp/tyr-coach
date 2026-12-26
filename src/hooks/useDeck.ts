@@ -50,15 +50,15 @@ function deal(list: HTMLElement, cards: HTMLElement[]) {
   });
 }
 
-/** Use when a list of cards should be dealt face down, turn over once, and lean toward the pointer. */
-export function useDeck<T extends HTMLElement>() {
+/** Use when a list of cards should lean toward the pointer, and can be dealt face down and turn over once. */
+export function useDeck<T extends HTMLElement>(dealt: boolean) {
   const deck = useRef<T>(null);
   useEffect(() => {
     const list = deck.current;
     if (!list || still()) return;
     const cards = [...list.querySelectorAll<HTMLElement>("[data-card]")];
     if (!cards.length) return;
-    const moves = deal(list, cards);
+    const moves = dealt ? deal(list, cards) : [];
     let held: HTMLElement | undefined;
     function lean(e: PointerEvent) {
       const card = cards.find((x) =>
@@ -84,6 +84,6 @@ export function useDeck<T extends HTMLElement>() {
       moves.forEach((move) => move.cancel());
       rest();
     };
-  }, []);
+  }, [dealt]);
   return deck;
 }

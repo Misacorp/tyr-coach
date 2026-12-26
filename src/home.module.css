@@ -104,16 +104,12 @@
 .even {
   fill: var(--canvas);
 }
-/* The map, and the session with friends below it. */
+/* The map, and the way to the whole match below it. */
 .beside {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--control);
   min-width: 0;
-}
-.wide {
-  display: grid;
-  gap: var(--control);
 }
 /* Each group arrives a little after the one before it. */
 .group {

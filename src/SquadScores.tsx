@@ -1,8 +1,7 @@
 import type { Brief } from "./brief";
-import { useDeck } from "./hooks/useDeck";
 import { Mark } from "./Mark";
-import { Poster } from "./Poster";
-import { awardsOf, proofsOf, type scoresOf } from "./session";
+import { awardsOf, type scoresOf } from "./session";
+import { SquadCards } from "./SquadCards";
 import { StandOut } from "./StandOut";
 import { count, msg } from "./messages";
 import { Info } from "./ui/Info";
@@ -16,8 +15,6 @@ type Props = {
 export function SquadScores({ matches, found }: Props) {
   const { scores, highlights } = found;
   const { given, others } = awardsOf(highlights);
-  const proofs = proofsOf(matches, given);
-  const deck = useDeck<HTMLUListElement>();
   const best = (of: (x: (typeof scores)[number]) => number | null) =>
     Math.max(...scores.map((x) => of(x) ?? -1));
   const share = (x: (typeof scores)[number]) =>
@@ -34,6 +31,7 @@ export function SquadScores({ matches, found }: Props) {
   );
   return (
     <div className={s.scores}>
+      <SquadCards matches={matches} given={given} />
       <p className={s.marks}>
         {matches.map((b) => (
           <Mark key={b.number} b={b} />
@@ -73,18 +71,6 @@ export function SquadScores({ matches, found }: Props) {
           ))}
         </tbody>
       </table>
-      <ul ref={deck} className={s.awards} aria-label={msg.knownFor}>
-        {given.map((h) => {
-          const proof = proofs.get(h.kind);
-          return (
-            proof && (
-              <li key={h.kind}>
-                <Poster award={h} proof={proof} />
-              </li>
-            )
-          );
-        })}
-      </ul>
       <ul>
         {others.map((h) => (
           <li key={h.kind}>

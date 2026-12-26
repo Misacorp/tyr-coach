@@ -79,10 +79,7 @@ export function Home({ matches, b, m, tip, note, tell }: Props) {
           <div className={h.group}>
             <Duel b={b} usual={usual(before)} />
           </div>
-          <div className={[h.group, h.wide].join(" ")}>
-            <ReplayLink number={b.number} scene={scene} />
-            {tell && <Question b={b} tell={tell} />}
-          </div>
+          <SquadTip matches={matches} b={b} />
         </div>
         <div className={h.beside}>
           {m && scene ? (
@@ -95,7 +92,8 @@ export function Home({ matches, b, m, tip, note, tell }: Props) {
           ) : (
             <div className={s.waiting} aria-busy="true" />
           )}
-          <SquadTip matches={matches} b={b} />
+          <ReplayLink number={b.number} scene={scene} />
+          {tell && <Question b={b} tell={tell} />}
         </div>
       </section>
     </div>

@@ -127,3 +127,54 @@
 .back svg {
   position: relative;
 }
+
+/* On Home it is as high as the room beside the map, and three fit in a row. */
+.low {
+  height: min(100cqh, 45cqw);
+}
+/* Without that room it is a strip. The title lies along the bottom, and what
+ * the number counts waits in the drawer. */
+@container (max-height: 189px) or (max-width: 449px) {
+  .low {
+    aspect-ratio: auto;
+    height: var(--bar);
+  }
+  .low .map {
+    height: 100%;
+    mask-image: none;
+    opacity: 0.35;
+  }
+  .low .front h3 {
+    z-index: 1;
+    justify-content: center;
+  }
+  .low .front h3 span {
+    position: absolute;
+    bottom: var(--tight);
+    left: var(--page);
+    writing-mode: horizontal-tb;
+    transform: none;
+    color: var(--text);
+  }
+  .low .words {
+    top: 0;
+    padding: var(--tight) var(--control);
+  }
+  .low .words strong {
+    font-size: var(--heading);
+  }
+  .low .words p,
+  .low .watch {
+    display: none;
+  }
+  .low .tank {
+    top: 25%;
+    left: 60%;
+  }
+}
+/* Too narrow for the title as well, which the icon stands for. */
+@container (max-width: 449px) {
+  .low .front h3 span {
+    display: none;
+  }
+}

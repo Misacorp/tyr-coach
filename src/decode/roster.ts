@@ -135,10 +135,14 @@ const TANKS: [code: string, tag: number | undefined, name: string][] = [
   ["SlowZone", 15479, "Helio"],
   ["Sonar_Proxy", 15483, "Atlas"],
   ["Stealth", 15487, "Phantom"],
+  // Never seen with its class. The tags go up by 4 in alphabetical order.
+  ["Terrapin_Proxy", 15491, "Terrapin"],
   ["Vanguard_Proxy", 15495, "Fuse"],
   ["Vtol_Proxy", 15499, "Ikarus"],
   ["Wall_Proxy", 15503, "Rook"],
 ];
+/** Every tank that a recording can name. */
+export const tankNames = TANKS.map(([, , name]) => name);
 const byClass = new Map(
   TANKS.map(([code, , name]) => [`Default__BP_${code}_C`, name]),
 );
@@ -196,8 +200,10 @@ export function displayRoster(
   for (const [i, { name }] of rows.entries()) {
     if ((accounts.get(name)?.size ?? 0) > 1)
       throw new Error("Ambiguous display name");
-    const found = tanks.get(name);
-    const tank = build === BUILD && found?.size === 1 ? [...found][0] : null;
+    // A class or tag that we do not know says nothing against one that we do.
+    // Two names for one player stay unknown.
+    const found = [...(tanks.get(name) ?? [])].filter((x) => x !== null);
+    const tank = build === BUILD && found.length === 1 ? found[0] : null;
     result["p" + (i + 1)] = { name: visible(name), tank };
   }
   return result;

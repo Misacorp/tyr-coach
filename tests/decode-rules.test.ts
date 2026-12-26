@@ -23,6 +23,7 @@ import {
 import { BitReader, padded } from "../src/decode/reader.ts";
 import {
   displayRoster,
+  tankNames,
   readRoster,
   suggestSquad,
 } from "../src/decode/roster.ts";
@@ -38,6 +39,7 @@ import type {
   Position,
   Shot,
 } from "../src/decode/types.ts";
+import { tanks as known } from "../src/tanks.ts";
 
 // Expected values in the first tests come from Python, where the rules began.
 test("rounding goes to the even neighbour on a tie", () => {
@@ -696,4 +698,19 @@ test("a tank name needs the known build and agreeing sources", () => {
   assert.equal(tank(43444), null);
   s.identities.set(1, { ...me, vehicle: 15439 });
   assert.equal(tank(43444), "Ark");
+});
+test("every tank of the app has a name in a recording", () => {
+  assert.deepEqual([...tankNames].sort(), Object.keys(known).sort());
+  // One without a class that we know is still named by its tag.
+  const s = state();
+  const kind = "BP_TyrPlayerState_C";
+  const tank = () => displayRoster(s, [row("a", 0)], 43444).p1.tank;
+  s.identities.set(1, { kind, name: "a", actor: 1, vehicle: 15491 });
+  assert.equal(tank(), "Terrapin");
+  s.links.push({ t: 0, actor: 1, pawn: 5 });
+  const archetype = "Default__BP_Something_C";
+  s.opened.push({ t: 0, channel: 2, actor: 5, archetype });
+  assert.equal(tank(), "Terrapin");
+  s.identities.set(1, { kind, name: "a", actor: 1, vehicle: 9 });
+  assert.equal(tank(), null);
 });

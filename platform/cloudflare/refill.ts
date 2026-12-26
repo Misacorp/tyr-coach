@@ -3,7 +3,7 @@ import { seenBy } from "../../src/merge.ts";
 import type { Report } from "../../src/report.ts";
 
 /** SQL that makes the briefs of one report again, for everybody in it. The
- * table of seats knows who they are, so the text holds no names. */
+ * table of seats knows who they are. The text holds the names of squadmates. */
 export function refill(m: Report, person: string, hash: string) {
   const rows = m.players.map(({ id }) => {
     const brief = {

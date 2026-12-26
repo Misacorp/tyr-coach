@@ -314,7 +314,7 @@ What the numbers say about the rules of the game. None of this comes from the ga
 - Points stay when the attackers leave. A defender alone inside removes about three a second.
 - A zone of health takes 10 seconds and gives about 480 health (250 to 630, 29 times).
 
-- 100 points win the match. On 26 December 2026 a match on Divide ended about two seconds after the owner's base reached 100, with 7,326 and 6,795 health left. The owner saw it as a defeat by capture.
+- 100 points win the match. On 26 December 2026 a match on Divide ended about two seconds after the owner's base reached 100, with 7,326 and 6,795 health left. The owner saw it as a defeat by capture. A match on Core the same day also ended soon after a base reached 100, with 1,685 and 807 health left.
 
 **Seen once:** a match that ran out of time, on Wind Valley. The owner says that on time the points decide first, then the tanks left, then the health left. Nothing in the app uses that, because [the game names the winner](#who-won).
 

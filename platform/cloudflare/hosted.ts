@@ -6,7 +6,7 @@ import { type Keys, presign } from "../shared/sign.ts";
 import { header, unpack } from "../shared/seats.ts";
 import { count, dayOf } from "./count.ts";
 import { allInsights } from "./insights.ts";
-import { remember } from "./pool.ts";
+import { forget, remember } from "./pool.ts";
 import { viewer } from "./viewer.ts";
 
 // Only what is used here of the runtime's own types.
@@ -74,8 +74,8 @@ async function personOf(request: Request, people: string) {
 async function room(db: Env["DB"], person: string) {
   const used = await db
     .prepare(
-      `SELECT coalesce(sum(size), 0) AS ours,
-       coalesce(sum(CASE person WHEN ?1 THEN size END), 0) AS mine FROM replays`,
+      `SELECT coalesce(sum(used), 0) AS ours,
+       coalesce(sum(CASE person WHEN ?1 THEN used END), 0) AS mine FROM rooms`,
     )
     .bind(person)
     .first<{ ours: number; mine: number }>();
@@ -205,13 +205,7 @@ async function manage(request: Request, env: Env, url: URL) {
   if (method === "DELETE") {
     await env.REPORTS.delete(person + "/" + hash);
     // Without the row, the uploader sends the replay again if it still has it.
-    await env.DB.batch(
-      ["replays", "seats", "briefs"].map((table) =>
-        env.DB.prepare(
-          `DELETE FROM ${table} WHERE person = ? AND hash = ?`,
-        ).bind(person, hash),
-      ),
-    );
+    await forget(env.DB, person, hash);
     return reply(204);
   }
   if (method !== "GET") return reply(405);

@@ -235,7 +235,8 @@ export const msg = {
             " no scoreboard, so stay until it shows."
           : "Recordings miss some of your hits. The outline adds what the scoreboard counted.",
       total: "Scoreboard total",
-      first: "Oldest",
+      first: (cut?: number) =>
+        cut ? "The latest " + cut + " matches, oldest first" : "Oldest",
       last: "Latest",
     },
     range: {
@@ -278,10 +279,11 @@ export const msg = {
         n +
         " of " +
         msg.evidence(of),
-      note: (n: string) =>
+      note: (n: string, cut?: number) =>
         "Your place in the order your team fell. By chance the first three would hold about " +
         n +
-        ".",
+        "." +
+        (cut ? " Shows the latest " + cut + " matches." : ""),
       fell: "Fell",
       place: (n: number) =>
         n === 8 ? "Last or alive" : n + (["st", "nd", "rd"][n - 1] ?? "th"),
@@ -300,8 +302,6 @@ export const msg = {
       only: (tanks: string) =>
         " Counts only your armored tanks: " + tanks + ".",
       through: "Did damage",
-      figure: (front: string, other: string) =>
-        "Front " + front + ", sides and rear " + other,
       facing: "Front",
       rest: "Sides and rear",
       count: (n: number, of: number) => n + " of " + of + " stopped",
@@ -309,6 +309,7 @@ export const msg = {
   },
   loading: "Loading the match…",
   loadingOlder: "Loading older matches…",
+  retrying: "This match cannot be loaded right now. Trying again.",
   gone: "This match could not be loaded.",
   drop: "Drop a replay to review it",
   reading: "Reading the replay…",
@@ -346,6 +347,15 @@ export const msg = {
     n === 0 ? "No match yet" : n === 1 ? "1 match" : n + " matches",
   nobody:
     "No player here has a name that begins like this. You appear after a match with somebody who records.",
+  noMatches: "No matches yet",
+  whyNone: (name: string) =>
+    "Nobody on a team with " +
+    name +
+    " has sent a replay so far. A match appears here by itself, about a minute after somebody who records has played it.",
+  tryAgain: "Try again",
+  signInAgain: "Sign in",
+  keepPlayer: "Keep the player",
+  stillIn: "That did not work, so you are still signed in. Try again.",
   notNow: "That did not work. Try again in a moment.",
   missed: (when: string) =>
     "Your replay from " +
@@ -389,7 +399,7 @@ export const msg = {
   aboutAccount: "Your player stays linked when you sign out.",
   otherAccount: "Use another account",
   signOut: "Sign out",
-  signedOut: "You are signed out. Load the page again to sign in.",
+  signedOut: "You are signed out. Sign in again to see new matches.",
   unreachable: "New matches cannot be loaded right now. Trying again.",
   victory: "Victory",
   defeat: "Defeat",

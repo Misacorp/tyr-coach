@@ -169,7 +169,11 @@ Opened matches are saved without asking and without a message. The way to remove
 
 Without a sign-in there is one page: logo, name and one button, over the contour lines. No demo and no explanation, because players come here through a friend. The first time, one question follows: which player are you? The players with the most matches are listed at once, so most friends press their name without typing. Two or three letters find the others. Nobody is asked again, and nothing checks the answer: the owner sees matches as public among players.
 
-New matches appear by themselves, and the page of the last match changes to the new one. That is what a player wants after a match. An older match or a replay on screen stays. Trouble with the connection is one line at the top, and goes away by itself.
+New matches appear by themselves, and the page of the last match changes to the new one. That is what a player wants after a match. An older match or a replay on screen stays. Trouble with the connection is one line at the top, and goes away by itself. A match that does not load says so and is asked for again.
+
+- **The made-up match appears only without a server.** With one, it looked like a match of the player's own. Somebody without matches reads why, and can change the player.
+- **A message never moves the replay.** There it lies above the playback bar (`src/Notices.tsx`), because the replay fills the window.
+- After trouble the app asks again after 15, 30 and 45 seconds, and then each minute.
 
 **Settings** is alone at the bottom of the menu, below a line, by the owner's wish. It holds the player, a way to change it, everything they wrote, and **Sign out**. It is only there when somebody is signed in, because without a server there is nothing to set.
 
@@ -213,6 +217,8 @@ Tried and dropped. Do not bring these back without new evidence:
 - **Lists by map or tank.** The filters answer that.
 - **Damage per minute**, **win rate**, **assist** and **time near teammates**. The reasons are in [replays](replays.md#patterns).
 - **A picker for backgrounds**, and the label "Private · Names visible".
+
+Marks of matches in a graph are one stop for the keyboard, with arrow keys inside (`src/ui/Steps.tsx`). Trade shows the latest 30 matches and Survival the latest 60, and both say so. The sentence above a graph counts all of them.
 
 Before adding a sixth graph: name its question, calculate it from real matches, check that the answer is not already on the page, and decide which of the five it replaces.
 

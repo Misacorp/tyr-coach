@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { isUtf8 } from 'node:buffer'
 
 const git = (...args) => execFileSync('git', args, { maxBuffer: 64 * 1024 * 1024 })
-const privatePath = /(^|\/)(?:\.env(?!\.example$)|\.dev\.vars|\.wrangler|\.cloudflare|\.npmrc|\.netrc|\.gitleaks|id_(?:rsa|ed25519|ecdsa)|(?:replays?|demos|data|uploads|private|captures|exports|node_modules|\.venv|dist|coverage)(?:\/|$))|(?:credentials?|secrets?)[^/]*\.json$|\.(?:replay|dem\b|sqlite|db\b|log\b|pem\b|p12\b|pfx\b|key\b|jks\b|csv\b|jsonl\b|ndjson\b|zip\b|tar\b|gz\b|7z\b|bak\b)/i
+const privatePath = /(^|\/)(?:\.env(?!\.example$)|\.dev\.vars|\.wrangler|\.cloudflare|\.npmrc|\.netrc|\.gitleaks|id_(?:rsa|ed25519|ecdsa)|(?:replays?|demos|data|uploads|private|captures|exports|node_modules|\.venv|dist|coverage)(?:\/|$))|(?:credentials?|secrets?)[^/]*\.json$|(^|\/)\.(?:owner|reader|uploader)-key|(^|\/)\.hosted\.json$|(^|\/)Refill\.sql$|\.(?:replay|dem\b|sqlite|db\b|log\b|pem\b|p12\b|pfx\b|key\b|jks\b|csv\b|jsonl\b|ndjson\b|zip\b|tar\b|gz\b|7z\b|bak\b)/i
 const images = { png: '89504e470d0a1a0a', jpg: 'ffd8ff', jpeg: 'ffd8ff', webp: '52494646' }
 const checked = new Set()
 

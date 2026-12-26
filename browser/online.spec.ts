@@ -3,6 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { briefOf } from "../src/brief";
 import { minuteOf } from "../src/online";
+import { pageSize } from "../src/rows";
 import type { Insight } from "../src/insight";
 import { example } from "../src/example";
 // The server is made up here. Its own tests are in platform/cloudflare.
@@ -12,7 +13,7 @@ function pageOf(matches: Match[], query: URLSearchParams) {
   return matches
     .filter((m) => m.played < before && m.played >= (query.get("from") ?? ""))
     .sort((a, b) => b.played.localeCompare(a.played))
-    .slice(0, Number(query.get("most")) || 20)
+    .slice(0, Number(query.get("most")) || pageSize)
     .map(({ hash, played }) => ({
       game: hash,
       hash,
@@ -183,7 +184,7 @@ test("matches load, and a new one appears by itself", async ({ page }) => {
 test("a long list loads as it is read, and reports only when opened", async ({
   page,
 }) => {
-  const matches = Array.from({ length: 50 }, (_, i) => ({
+  const matches = Array.from({ length: 90 }, (_, i) => ({
     hash: "m" + i,
     played: new Date(Date.UTC(2026, 10, 1) + i * 36e5)
       .toISOString()
@@ -202,7 +203,7 @@ test("a long list loads as it is read, and reports only when opened", async ({
   expect(asked.filter((x) => x !== "/mine")).toEqual([]);
   await expect(async () => {
     await rows.last().scrollIntoViewIfNeeded();
-    await expect(rows).toHaveCount(50, { timeout: 200 });
+    await expect(rows).toHaveCount(90, { timeout: 200 });
   }).toPass();
   await expect(page.getByText("Loading older matches")).toHaveCount(0);
   await clean(page);
@@ -210,7 +211,7 @@ test("a long list loads as it is read, and reports only when opened", async ({
   const place = rows.nth(44).getByRole("link").first();
   await place.click();
   await expect(page.getByRole("slider")).toBeVisible();
-  expect(asked.filter((x) => x !== "/mine")).toEqual(["/mine/m5"]);
+  expect(asked.filter((x) => x !== "/mine")).toEqual(["/mine/m45"]);
   await page.goBack();
   await expect(rows.nth(44).getByRole("link").first()).toBeInViewport();
 });
@@ -359,4 +360,114 @@ test("a replay that nobody could read is not missing without a word", async ({
   ).toBeVisible();
   await page.getByRole("link", { name: "Recent matches" }).first().click();
   await expect(page.getByText(/^2 replays could not be read/)).toBeVisible();
+});
+test("without a match nobody sees made-up ones", async ({ page }) => {
+  await serve(page, []);
+  for (const address of ["/#/", "/#/matches", "/#/patterns", "/#/replay"]) {
+    await page.goto(address);
+    await expect(
+      page.getByRole("heading", { name: "No matches yet" }),
+    ).toBeVisible();
+    await expect(page.getByText(/Northbank/)).toHaveCount(0);
+  }
+  await clean(page);
+  await page.getByRole("link", { name: "Change player" }).click();
+  await page.getByRole("button", { name: "Change player" }).click();
+  // Ready to type, and Escape changes nothing.
+  await expect(page.getByRole("searchbox")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("searchbox")).toHaveCount(0);
+});
+test("a server that is away at first is asked again soon", async ({ page }) => {
+  await page.clock.install();
+  await page.route(/\/mine(\?|$)/, (r) => r.fulfill({ status: 503 }));
+  await page.goto("/");
+  await expect(page.getByRole("alert")).toHaveText(/cannot be loaded/);
+  await expect(page.getByText(/Northbank/)).toHaveCount(0);
+  await serve(page, [{ hash: "a", played: "2026-12-01T10:00:00" }]);
+  // The first answer may still be on its way.
+  await expect(async () => {
+    await page.clock.fastForward(16_000);
+    await expect(
+      page.getByRole("region", { name: "Report", exact: true }),
+    ).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+test("a replay that did not load is asked for again, and says so", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await serve(page, [{ hash: "a", played: "2026-12-01T10:00:00" }]);
+  await page.route(/\/mine\/a/, (r) => r.fulfill({ status: 503 }));
+  await page.goto("/#/replay");
+  await expect(page.getByRole("alert")).toHaveText(/Trying again/);
+  await page.unroute(/\/mine\/a/);
+  await serve(page, [{ hash: "a", played: "2026-12-01T10:00:00" }]);
+  await page.clock.fastForward(11_000);
+  await expect(page.getByRole("slider")).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+test("a message leaves the replay where it is, and can be closed", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1000, height: 640 });
+  await serve(page, [{ hash: "a", played: "2026-12-01T10:00:00" }]);
+  await page.goto("/#/match/999/replay");
+  await expect(page.getByText(/That match is not loaded/)).toBeVisible();
+  const bar = await page.getByRole("slider").boundingBox();
+  expect(bar!.y + bar!.height).toBeLessThanOrEqual(640);
+  await page.locator("input[type=file]").setInputFiles({
+    name: "x.replay",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from("x"),
+  });
+  const alert = page.getByRole("alert");
+  await expect(alert).toBeVisible();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(alert).toHaveCount(0);
+});
+test("whoever could not sign out is told", async ({ page }) => {
+  await serve(page, [{ hash: "a", played: "2026-12-01T10:00:00" }]);
+  await page.route(/\/sign-out$/, (r) => r.fulfill({ status: 503 }));
+  await page.goto("/#/settings");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByText(/still signed in/)).toBeVisible();
+  await expect(page).toHaveURL(/#\/settings/);
+});
+test("the report takes one column where two do not fit", async ({ page }) => {
+  await serve(page, [{ hash: "a", played: "2026-12-01T10:00:00" }]);
+  for (const [width, below] of [
+    [1000, false],
+    [820, true],
+  ] as const) {
+    await page.setViewportSize({ width, height: 640 });
+    await page.goto("/");
+    const words = await page.getByText("Taken", { exact: true }).boundingBox();
+    const map = await page.getByText("Action replay").boundingBox();
+    expect(map!.y > words!.y).toBe(below);
+    if (!below) expect(map!.x).toBeGreaterThan(words!.x + words!.width);
+  }
+});
+test("each graph is one stop for the keyboard", async ({ page }) => {
+  await serve(
+    page,
+    Array.from({ length: 9 }, (_, i) => ({
+      hash: "m" + i,
+      played: `2026-12-0${i + 1}T10:00:00`,
+    })),
+  );
+  await page.goto("/#/patterns");
+  const marks = page.getByRole("toolbar", { name: "Trade" }).getByRole("link");
+  await expect(marks).toHaveCount(9);
+  await marks.first().focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(marks.nth(1)).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(marks.nth(2)).not.toBeFocused();
+  expect(
+    await page.evaluate(
+      () => !!document.activeElement?.closest("[role=toolbar]"),
+    ),
+  ).toBe(false);
 });

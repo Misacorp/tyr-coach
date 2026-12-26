@@ -59,3 +59,11 @@ mise.local.toml
 
 # Output of CDK
 cdk.out/
+
+# Keys of the hosted part, which belong in the folder of recordings
+.owner-key
+.reader-key
+.uploader-key
+.hosted.json
+Refill.sql
+Insights.md

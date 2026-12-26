@@ -70,7 +70,7 @@ export function Preview({ m, scenes, chosen, choose }: Props) {
               <g
                 key={scene.kind ?? "match"}
                 data-scene={i}
-                className={i === chosen ? s.chosen : s.other}
+                className={i === chosen ? undefined : s.other}
                 onClick={() => {
                   choose(i);
                   seek(scene.start);

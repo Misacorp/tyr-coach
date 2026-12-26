@@ -1,13 +1,13 @@
 // Bring reports from the hosted part here, and make the private page.
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { recordings, stop } from "./ask.ts";
 import { collector } from "./collector.ts";
 import { converter, Library } from "./library.ts";
+import { ownerOf } from "./owner.ts";
 import { publish, show } from "./page.ts";
-import { KeyRefused, serverAddress } from "./uploader.ts";
+import { KeyRefused } from "./uploader.ts";
 
 const minute = 60_000;
 const usage =
@@ -20,14 +20,8 @@ const { positionals, values } = parseArgs({
   },
 });
 const folder = recordings(positionals[0], usage);
-const server = serverAddress(positionals[1] ?? "") ?? stop(usage);
+const { server, key } = ownerOf(folder, positionals[1], usage);
 const person = positionals[2] ?? stop(usage);
-let key: string;
-try {
-  key = readFileSync(join(folder, ".owner-key"), "utf8").trim();
-} catch {
-  stop("No owner key here. Run: npm run people -- <folder> add owner");
-}
 const home = join(folder, "Feedback");
 const library = new Library(join(home, "matches"), converter());
 const look = collector({ server, key, person }, library, console.log);

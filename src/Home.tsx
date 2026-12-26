@@ -45,49 +45,51 @@ export function Home({ matches, b, m, tip, note, tell }: Props) {
   const fix = b.tips.find((f) => !f.good);
   const streak = fix ? habit(before, b, fix.kind) : [];
   return (
-    <section className={s.home} aria-label={msg.report}>
-      <div className={s.lesson}>
-        <div>
-          {/* Holds still, for whoever presses it again and again. */}
-          <MatchSteps matches={matches} number={b.number} />
+    <div className={s.fit}>
+      <section className={s.home} aria-label={msg.report}>
+        <div className={s.lesson}>
+          <div>
+            {/* Holds still, for whoever presses it again and again. */}
+            <MatchSteps matches={matches} number={b.number} />
+            <div className={h.group}>
+              <Result b={b} note={note} />
+            </div>
+          </div>
+          <div className={[h.group, s.tips].join(" ")}>
+            {!b.tips.length && <p className={s.advice}>{msg.nothing}</p>}
+            {b.tips.map((f) => (
+              <Tip
+                key={f.kind}
+                finding={f}
+                choose={f.t === null ? undefined : () => choose(f.kind)}
+                chosen={scene?.kind === f.kind}
+                tell={tell && (() => tell(f.kind))}
+              >
+                {!f.good && b.tank && streak.length >= 5 && (
+                  <Habit streak={streak} tank={b.tank} />
+                )}
+              </Tip>
+            ))}
+          </div>
           <div className={h.group}>
-            <Result b={b} note={note} />
+            <Duel b={b} usual={usual(before)} />
+          </div>
+          <div className={[h.group, h.wide].join(" ")}>
+            <ReplayLink number={b.number} scene={scene} />
+            {tell && <Question b={b} tell={tell} />}
           </div>
         </div>
-        <div className={[h.group, s.tips].join(" ")}>
-          {!b.tips.length && <p className={s.advice}>{msg.nothing}</p>}
-          {b.tips.map((f) => (
-            <Tip
-              key={f.kind}
-              finding={f}
-              choose={f.t === null ? undefined : () => choose(f.kind)}
-              chosen={scene?.kind === f.kind}
-              tell={tell && (() => tell(f.kind))}
-            >
-              {!f.good && b.tank && streak.length >= 5 && (
-                <Habit streak={streak} tank={b.tank} />
-              )}
-            </Tip>
-          ))}
-        </div>
-        <div className={h.group}>
-          <Duel b={b} usual={usual(before)} />
-        </div>
-        <div className={[h.group, h.wide].join(" ")}>
-          <ReplayLink number={b.number} scene={scene} />
-          {tell && <Question b={b} tell={tell} />}
-        </div>
-      </div>
-      {m && scene ? (
-        <Preview
-          m={m}
-          scenes={scenes}
-          chosen={scenes.indexOf(scene)}
-          choose={(i) => choose(scenes[i].kind ?? undefined)}
-        />
-      ) : (
-        <div className={s.waiting} aria-busy="true" />
-      )}
-    </section>
+        {m && scene ? (
+          <Preview
+            m={m}
+            scenes={scenes}
+            chosen={scenes.indexOf(scene)}
+            choose={(i) => choose(scenes[i].kind ?? undefined)}
+          />
+        ) : (
+          <div className={s.waiting} aria-busy="true" />
+        )}
+      </section>
+    </div>
   );
 }

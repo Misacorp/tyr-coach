@@ -30,7 +30,6 @@ hair | 1px | borders | other roles
 ring | 2px | focus | other roles
 target | 40px | controls | other roles
 touch | 48px | primary action | other roles
-compact | 32px | secondary action | other roles
 content | 1360px | page limit | other roles
 sidebar | 328px | review column | other roles
 roster | 208px | team lists beside the map | other roles
@@ -40,7 +39,6 @@ log | 248px | exchange list height | other roles
 narrow | 256px | minimum board | other roles
 plot | 720px | maximum board | other roles
 menu | 380px | menu width | other roles
-track | 6px | slider | other roles
 chart | 40px | health plot | other roles
 inset | 12px | inner gutter | other roles
 body | 16px | body | other roles
@@ -53,7 +51,6 @@ bold | 650 | emphasis | other roles
 readable | 1.5 | paragraphs | other roles
 dense | 1.15 | headings | other roles
 quick | 140ms | hover | other roles
-still | 0ms | reduced motion | other roles
 float | 0 8px 32px #0006 | menus | other roles
 sans | system-ui,sans-serif | interface | other roles
 mono | ui-monospace,menlo,consolas,monospace | measurements and short capital labels | other roles

@@ -18,9 +18,7 @@ type Props = {
     | "dense"
     | "small"
     | "cover"
-    | "nav"
-    | "column"
-    | "brand";
+    | "nav";
   pressed?: boolean;
   disabled?: boolean;
 };

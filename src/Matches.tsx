@@ -4,10 +4,11 @@ import type { Matches as Source } from "./hooks/useMatches";
 import { useNearEnd } from "./hooks/useNearEnd";
 import { MatchRow } from "./MatchRow";
 import { day, msg, stamp } from "./messages";
-import { pageSize } from "./online";
 import { QuickLook } from "./QuickLook";
 import h from "./home.module.css";
 import s from "./matches.module.css";
+// Rows on the page at first, and more of them each time.
+const step = 20;
 type Props = {
   matches: Source;
   // When own replays arrived that nobody could read.
@@ -22,15 +23,15 @@ type Props = {
 export function Matches({ matches, unread, last, kept, clear }: Props) {
   const { list, more, older } = matches;
   const from = list.findIndex((b) => b.number === last);
-  const [size, resize] = useState(Math.max(0, from) + pageSize);
+  const [size, resize] = useState(Math.max(0, from) + step);
   const [look, turn] = useState((list[from] ?? list[0]).number);
   const seen = list.find((b) => b.number === look) ?? list[0];
   const rest = more || size < list.length;
   const end = useNearEnd<HTMLParagraphElement>(
     Math.min(size, list.length),
     async () => {
-      if (size + pageSize > list.length) await older();
-      resize((n) => n + pageSize);
+      if (size + step > list.length) await older();
+      resize((n) => n + step);
     },
   );
   // Whoever returns finds the match they came from, also from the menu.

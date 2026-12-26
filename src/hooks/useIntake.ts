@@ -138,5 +138,6 @@ export function useIntake(
     open,
     answer,
     clear,
+    dismiss: () => fail(""),
   };
 }

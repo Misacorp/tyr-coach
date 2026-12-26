@@ -270,9 +270,10 @@
 }
 .fall {
   display: grid;
-  flex: 1;
+  flex: none;
   grid-template-columns: repeat(8, minmax(0, 1fr));
-  min-height: var(--graph);
+  /* Definite, so that many marks stand side by side. */
+  height: var(--graph);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -285,6 +286,7 @@
 }
 .fall li div {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-flow: column-reverse wrap;
   align-content: center;

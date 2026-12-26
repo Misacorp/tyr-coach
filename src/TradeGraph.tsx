@@ -5,8 +5,9 @@ import { hrefOf } from "./routes";
 import { Story } from "./Story";
 import { tradeStory, trades } from "./stories";
 import type { Brief } from "./brief";
-import { endingOf } from "./ending";
+import { endingName } from "./ending";
 import { Link } from "./ui/Link";
+import { Steps } from "./ui/Steps";
 import s from "./patterns.module.css";
 type Props = { matches: Brief[] };
 const text = msg.stories.trade;
@@ -76,52 +77,58 @@ export function TradeGraph({ matches }: Props) {
             ))}
           </svg>
           <div className={s.columns}>
-            {rows.map(({ m, dealt, taken, total }) => (
-              <Link
-                key={m.number}
-                variant="column"
-                href={hrefOf({ page: "match", match: m.number })}
-                label={[
-                  m.tank,
-                  mapName(m.map),
-                  when(m),
-                  endingOf(m).guess ?? endingOf(m).word,
-                  msg.dealt + " " + count(total ?? dealt),
-                  msg.taken + " " + count(taken),
-                ]
-                  .filter(Boolean)
-                  .join(", ")}
-                tip={
-                  <MatchCard
-                    b={m}
-                    rows={[
-                      {
-                        label: msg.dealt,
-                        value: count(total ?? dealt),
-                        look: "dealt",
-                      },
-                      ...(total !== null && total > dealt
-                        ? [
-                            {
-                              label: msg.inReplay,
-                              value: count(dealt),
-                              look: "part" as const,
-                            },
-                          ]
-                        : []),
-                      { label: msg.taken, value: count(taken), look: "taken" },
-                    ]}
-                  />
-                }
-              >
-                <Mark b={m} />
-              </Link>
-            ))}
+            <Steps across label={text.name}>
+              {rows.map(({ m, dealt, taken, total }) => (
+                <Link
+                  key={m.number}
+                  variant="column"
+                  href={hrefOf({ page: "match", match: m.number })}
+                  label={[
+                    m.tank,
+                    mapName(m.map),
+                    when(m),
+                    endingName(m),
+                    msg.dealt + " " + count(total ?? dealt),
+                    msg.taken + " " + count(taken),
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
+                  tip={
+                    <MatchCard
+                      b={m}
+                      rows={[
+                        {
+                          label: msg.dealt,
+                          value: count(total ?? dealt),
+                          look: "dealt",
+                        },
+                        ...(total !== null && total > dealt
+                          ? [
+                              {
+                                label: msg.inReplay,
+                                value: count(dealt),
+                                look: "part" as const,
+                              },
+                            ]
+                          : []),
+                        {
+                          label: msg.taken,
+                          value: count(taken),
+                          look: "taken",
+                        },
+                      ]}
+                    />
+                  }
+                >
+                  <Mark b={m} />
+                </Link>
+              ))}
+            </Steps>
           </div>
         </div>
       </div>
       <p className={s.ends} aria-hidden="true">
-        <span>{text.first}</span>
+        <span>{text.first(all.length > longest ? longest : undefined)}</span>
         <span>{text.last}</span>
       </p>
     </Story>

@@ -1,8 +1,7 @@
 // Take replays from the uploader into a folder on this computer.
-import { realpath } from "node:fs/promises";
 import { networkInterfaces } from "node:os";
-import { relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { recordings } from "./ask.ts";
 import { folderKey, folderStore, receiver } from "./receiver.ts";
 
 const { positionals, values } = parseArgs({
@@ -12,15 +11,10 @@ const { positionals, values } = parseArgs({
     port: { type: "string", default: "8787" },
   },
 });
-if (positionals.length !== 1) {
-  console.error("Usage: npm run receive -- <folder> [--network] [--port 8787]");
-  process.exit(1);
-}
-const folder = await realpath(positionals[0]);
-if (!relative(resolve(import.meta.dirname, "../.."), folder).startsWith("..")) {
-  console.error("Keep recordings outside this checkout");
-  process.exit(1);
-}
+const folder = recordings(
+  positionals.length === 1 ? positionals[0] : undefined,
+  "Usage: npm run receive -- <folder> [--network] [--port 8787]",
+);
 const key = await folderKey(folder);
 const server = receiver(key, await folderStore(folder), console.log);
 server.listen(

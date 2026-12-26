@@ -4,7 +4,7 @@ import { ourSide, projection } from "./data";
 import { position } from "./analysis";
 import { briefOf } from "./brief";
 import { magnify } from "./camera";
-import { endingOf } from "./ending";
+import { endingName } from "./ending";
 import { useCamera } from "./hooks/useCamera";
 import type { Matches } from "./hooks/useMatches";
 import { useGround } from "./hooks/useGround";
@@ -47,7 +47,6 @@ export function Board({ matches, m, start, keep, tell }: Props) {
   const [focus, select] = useState(m.squadSuggestion.host);
   const side = ourSide(m);
   const brief = briefOf(m);
-  const ending = endingOf(brief);
   const heat = useGround(matches, m);
   const full = useMemo(() => projection(m), [m]);
   function place(t: number, id = focus || m.squadSuggestion.host) {
@@ -138,7 +137,7 @@ export function Board({ matches, m, start, keep, tell }: Props) {
       </div>
       <div className={s.rivals}>
         <p className={s.title}>
-          {[mapName(m.map), ending.guess ?? ending.word, when(m)]
+          {[mapName(m.map), endingName(brief), when(m)]
             .filter(Boolean)
             .join(msg.separator)}
         </p>

@@ -15,7 +15,7 @@ export function QuickLook({ m, matches }: Props) {
   const before = useAlike(matches, m);
   return (
     <div className={[b.lesson, s.quick].join(" ")}>
-      <Result b={m} />
+      <Result b={m} undated />
       {!m.tips.length && <p className={b.advice}>{msg.nothing}</p>}
       {m.tips.map((f) => (
         <Tip

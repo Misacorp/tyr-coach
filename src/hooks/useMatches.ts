@@ -21,14 +21,15 @@ export function useMatches(
       .filter((m) => !m.played || !known.has(m.played))
       .map(briefOf);
     const all = newest([...online.matches, ...here]);
-    return all.length ? all : [briefOf(example)];
-  }, [opened, online.matches]);
+    // With a server, a made-up match would look like one's own.
+    return all.length || pool ? all : [briefOf(example)];
+  }, [opened, online.matches, pool]);
   const latest = useRef(list);
   latest.current = list;
   return useMemo(() => {
     /** Without waiting, if this browser has it. */
     const here = (number: number) =>
-      [...opened, example].find((m) => m.number === number);
+      [...opened, ...(pool ? [] : [example])].find((m) => m.number === number);
     const report = async (number: number) =>
       (await pool?.report(number)) ?? here(number);
     return {

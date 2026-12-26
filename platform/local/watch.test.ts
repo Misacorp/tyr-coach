@@ -242,7 +242,7 @@ test("an export has names only when asked, and replaces nothing", () => {
   assert.equal(existsSync(join(folder, "Review.tyr.json")), false);
 });
 test("recordings inside the checkout are refused", () => {
-  for (const tool of ["watch", "convert"])
+  for (const tool of ["watch", "convert", "receive"])
     assert.throws(
       () =>
         execFileSync(

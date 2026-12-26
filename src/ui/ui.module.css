@@ -363,3 +363,6 @@
 .brand:hover {
   background: var(--raised);
 }
+.across {
+  display: contents;
+}

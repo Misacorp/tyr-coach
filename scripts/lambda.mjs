@@ -8,6 +8,8 @@ rmSync(folder, { recursive: true, force: true });
 await build({
   configFile: false,
   logLevel: "error",
+  // The pictures of the game are for browsers.
+  publicDir: false,
   build: {
     ssr: "platform/aws/reader/lambda.ts",
     outDir: folder,

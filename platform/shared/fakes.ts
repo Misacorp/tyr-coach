@@ -11,13 +11,25 @@ export function fakeDatabase() {
   base.exec(
     readFileSync(join(import.meta.dirname, "../cloudflare/schema.sql"), "utf8"),
   );
+  /** What reads a table to its end. The free plan counts every row. */
+  const scans = new Set<string>();
   const prepare = (
     sql: string,
     values: (string | number | null)[] = [],
   ): ReturnType<Env["DB"]["prepare"]> => ({
     bind: (...next) => prepare(sql, next),
-    first: async <T>() => (base.prepare(sql).get(...values) ?? null) as T,
-    all: async <T>() => ({ results: base.prepare(sql).all(...values) as T[] }),
+    first: async <T>() =>
+      ((await prepare(sql, values).all<T>()).results[0] ?? null) as T,
+    all: async <T>() => {
+      const plan = base.prepare("EXPLAIN QUERY PLAN " + sql).all(...values);
+      const whole = /SCAN (replays|seats|briefs|days|players|insights)\b/;
+      if (
+        !/LIMIT \d/.test(sql) &&
+        plan.some((row) => whole.test(`${row.detail}`))
+      )
+        scans.add(sql);
+      return { results: base.prepare(sql).all(...values) as T[] };
+    },
   });
   // One after the other, and all of them or none.
   const batch: Env["DB"]["batch"] = async (statements) => {
@@ -30,7 +42,7 @@ export function fakeDatabase() {
       throw error;
     }
   };
-  return { base, DB: { prepare, batch } as Env["DB"] };
+  return { base, scans, DB: { prepare, batch } as Env["DB"] };
 }
 
 /** Answers like S3 with the rules in aws/stack.ts. It signs each request again,

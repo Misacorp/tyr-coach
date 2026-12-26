@@ -9,6 +9,11 @@ export type Ending = {
   // Only when nobody saw the end.
   guess?: string;
 };
+/** One short name for it, such as "Win" or "Likely loss". */
+export function endingName(b: Parameters<typeof endingOf>[0]) {
+  const { guess, word } = endingOf(b);
+  return guess ?? word;
+}
 /** How a match ended, in the words that every screen uses. */
 export function endingOf(b: Pick<Brief, "outcome" | "standing">): Ending {
   if (b.outcome === "win")

@@ -5,9 +5,14 @@ import { endingOf } from "./ending";
 import { mapName, msg, when } from "./messages";
 import { TankIcon } from "./TankIcon";
 import s from "./home.module.css";
-type Props = { b: Brief; note?: string };
+type Props = {
+  b: Brief;
+  note?: string;
+  // Next to a list that has the date already.
+  undated?: boolean;
+};
 /** Use when a match should show at a glance how it ended. */
-export function Result({ b, note }: Props) {
+export function Result({ b, note, undated }: Props) {
   const banner = bannerOf(b.map);
   const { title, look, guess } = endingOf(b);
   const Icon = guess
@@ -44,7 +49,7 @@ export function Result({ b, note }: Props) {
         </p>
         <h2>{msg.drove(b.tank ?? msg.unknownTank, mapName(b.map))}</h2>
         <small>
-          {[note, when(b), !look && !guess && msg.noWinner]
+          {[note, !undated && when(b), !look && !guess && msg.noWinner]
             .filter(Boolean)
             .join(msg.separator)}
           {guess && (

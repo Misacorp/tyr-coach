@@ -1,5 +1,6 @@
 // What a browser may do here: sign in with Discord, say once which player it
 // is, and read the matches of that player.
+import { everything, pageSize } from "../../src/rows.ts";
 import type { Env, Person } from "./hosted.ts";
 import { insightsOf, tell } from "./insights.ts";
 import {
@@ -17,9 +18,6 @@ import { base64, seal, unseal } from "./session.ts";
 const discord = "https://discord.com";
 const api = discord + "/api/v10";
 const month = 30 * 24 * 3600;
-// Matches in one answer, and the most that a browser may ask for.
-const pageSize = 20,
-  most = 2000;
 // Only over https, only for this server, and out of reach for scripts.
 const session = "__Host-session";
 const attempt = "__Host-attempt";
@@ -198,7 +196,10 @@ export async function viewer(
             before: ask("before") || "9",
             from: ask("from"),
             tank: ask("tank"),
-            most: Math.min(most, Math.max(1, Number(ask("most")) || pageSize)),
+            most: Math.min(
+              everything,
+              Math.max(1, Number(ask("most")) || pageSize),
+            ),
           }),
       unreadOf(env.DB, sendersNamed(env.PEOPLE, player.name), now),
     ]);

@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { example } from "./example";
 import { mapName, msg, stamp } from "./messages";
+import { AskPlayer } from "./AskPlayer";
 import { Board } from "./Board";
 import { type Brief, briefOf } from "./brief";
+import { firstSeen } from "./data";
+import { doors } from "./online";
 import { Home } from "./Home";
 import { useFileDrop } from "./hooks/useFileDrop";
 import { useIntake, type Saved } from "./hooks/useIntake";
@@ -12,15 +15,18 @@ import { useMenu } from "./hooks/useMenu";
 import { useOnline, type Online } from "./hooks/useOnline";
 import { useReport } from "./hooks/useReport";
 import { useRoute } from "./hooks/useRoute";
+import { useSought } from "./hooks/useSought";
 import type { Route } from "./routes";
 import { Matches } from "./Matches";
 import { InsightDrawer, type Topic } from "./InsightDrawer";
 import { Menu } from "./Menu";
+import { NoMatches } from "./NoMatches";
+import { Notices } from "./Notices";
 import { Patterns } from "./Patterns";
 import { Scenery } from "./Scenery";
 import { Settings } from "./Settings";
 import { Button } from "./ui/Button";
-import { Drawer } from "./ui/Drawer";
+import { Link } from "./ui/Link";
 import s from "./board.module.css";
 type Props = {
   saved: Saved;
@@ -47,28 +53,26 @@ export function App({ saved, online }: Props) {
   );
   const { opened, reading, error, asking, open, answer } = intake;
   const matches = useMatches(opened, hosted, online?.pool);
-  const { list, more, older } = matches;
+  const { list } = matches;
   const insights = useInsights(online?.pool);
   // What somebody is about to write about.
   const [topic, write] = useState<Topic>();
   const dropping = useFileDrop(open);
-  const latest = list[0];
+  // None yet, or the server is away.
+  const latest: Brief | undefined = list[0];
   const wanted =
     route.page === "match" || route.page === "replay" ? route.match : undefined;
-  const found = list.find((b) => b.number === wanted);
-  // An address may lead further back than the matches that are here.
-  const [sought, seek] = useState<number>();
-  const missing = wanted !== undefined && !found;
-  const seeking = missing && more && sought !== wanted;
-  useEffect(() => {
-    if (seeking) older(wanted).then(() => seek(wanted));
-  }, [seeking, wanted]);
+  const { found, seeking, missing } = useSought(matches, wanted);
   const b = found ?? latest;
   const over = route.page === "replay";
   const single = over || route.page === "match";
-  const { m, gone } = useReport(matches, single ? b : undefined, trouble);
+  const { m, gone, failed } = useReport(
+    matches,
+    single ? b : undefined,
+    trouble,
+  );
   const shown = useRef<number>(undefined);
-  if (single) shown.current = b.number;
+  if (single && b) shown.current = b.number;
   const tell = (b: Brief) =>
     hosted.matches.includes(b)
       ? (about?: string, t?: number) => write({ b, about, t })
@@ -82,7 +86,7 @@ export function App({ saved, online }: Props) {
       : route.page === "patterns" || route.page === "settings"
         ? msg[route.page]
         : (over ? msg.replayOf : "") +
-          msg.drove(b.tank ?? msg.unknownTank, mapName(b.map));
+          (b ? msg.drove(b.tank ?? msg.unknownTank, mapName(b.map)) : msg.home);
   useEffect(() => write(undefined), [step]);
   useEffect(() => {
     document.title = title + msg.separator + msg.title;
@@ -93,7 +97,11 @@ export function App({ saved, online }: Props) {
       onPointerDownCapture={(e) => {
         if (!bar.current?.contains(e.target as Element)) menu.close();
       }}
-      onKeyDown={(e) => e.key === "Escape" && menu.close()}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape") return;
+        menu.close();
+        intake.dismiss();
+      }}
     >
       <div className={s.skip}>
         <Button action={() => top.current?.focus()}>{msg.skip}</Button>
@@ -122,28 +130,36 @@ export function App({ saved, online }: Props) {
         <h1 ref={top} tabIndex={-1} className={s.name}>
           {title}
         </h1>
-        {(error || trouble) && (
-          <p role="alert" className={s.alert}>
-            {error || trouble}
-          </p>
-        )}
-        {route.page === "match" && hosted.missed && (
-          <p role="status" className={s.alert}>
-            {msg.missed(stamp(new Date(hosted.missed)))}
-          </p>
-        )}
-        {missing && !seeking && (
-          <p role="status" className={s.alert}>
-            {msg.notLoaded}
-          </p>
-        )}
-        {gone && (
-          <p role="alert" className={s.alert}>
-            {msg.gone}
-          </p>
-        )}
+        <Notices
+          over={over}
+          list={[
+            error && { text: error, alert: true, close: intake.dismiss },
+            trouble && {
+              text: trouble,
+              alert: true,
+              help: hosted.out && (
+                <Link variant="small" href={doors.in}>
+                  {msg.signInAgain}
+                </Link>
+              ),
+            },
+            route.page === "match" &&
+              !!hosted.missed && {
+                text: msg.missed(stamp(new Date(hosted.missed))),
+              },
+            missing && !!latest && { text: msg.notLoaded },
+            gone && { text: msg.gone, alert: true },
+            failed && !trouble && { text: msg.retrying, alert: true },
+            (seeking || (over && b && !m && !gone && !failed)) && {
+              text: msg.loading,
+            },
+          ]}
+        />
         {route.page === "settings" ? (
           <Settings name={hosted.name} insights={insights} />
+        ) : !b ? (
+          // Nothing is known while the server is away.
+          hosted.name && !seeking && <NoMatches name={hosted.name} />
         ) : route.page === "matches" ? (
           <Matches
             unread={hosted.unread}
@@ -160,11 +176,7 @@ export function App({ saved, online }: Props) {
             // A filter is a change of this page, not another page.
             filter={(tank, map) => go({ page: "patterns", tank, map }, true)}
           />
-        ) : seeking ? (
-          <p role="status" className={s.alert}>
-            {msg.loading}
-          </p>
-        ) : !over ? (
+        ) : seeking ? null : !over ? (
           <Home
             // Coming back to a tip plays it again.
             key={[step, b.number].join(" ")}
@@ -175,35 +187,20 @@ export function App({ saved, online }: Props) {
             tell={tell(b)}
             note={m === example ? msg.demo : undefined}
           />
-        ) : m ? (
-          <Board
-            key={[step, m.number].join(" ")}
-            matches={matches}
-            m={m}
-            start={kept?.time ?? route.at ?? 0}
-            keep={(time) => keep({ time })}
-            tell={tell(b)}
-          />
         ) : (
-          !gone && (
-            <p role="status" className={s.alert}>
-              {msg.loading}
-            </p>
+          m && (
+            <Board
+              key={[step, m.number].join(" ")}
+              matches={matches}
+              m={m}
+              start={kept?.time ?? route.at ?? firstSeen(m)}
+              keep={(time) => keep({ time })}
+              tell={tell(b)}
+            />
           )
         )}
       </main>
-      <Drawer
-        title={msg.whoAreYou}
-        shut={msg.close}
-        open={!!asking}
-        close={() => answer()}
-      >
-        {asking?.map((name) => (
-          <Button key={name} variant="row" action={() => answer(name)}>
-            {name}
-          </Button>
-        ))}
-      </Drawer>
+      <AskPlayer names={asking} answer={answer} />
       <InsightDrawer
         topic={topic}
         insights={insights}

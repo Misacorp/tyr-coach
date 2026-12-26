@@ -107,6 +107,11 @@
 .quick header small {
   white-space: nowrap;
 }
+.quick header small {
+  display: block;
+  /* Also with nothing to say, as for a victory. */
+  min-height: 1lh;
+}
 .quick header h2 {
   font-size: var(--body);
 }

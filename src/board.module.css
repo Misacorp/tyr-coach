@@ -42,17 +42,10 @@ body {
   outline: var(--ring) solid var(--text);
   outline-offset: calc(-1 * var(--hair));
 }
-.row {
-  display: flex;
-  align-items: center;
-  gap: var(--control);
-  justify-content: space-between;
-}
 .you {
   color: var(--primary);
 }
-small,
-.small {
+small {
   color: var(--muted);
   font-size: var(--caption);
 }
@@ -314,10 +307,6 @@ small,
   color: var(--muted);
   fill: currentColor;
 }
-.foot {
-  padding: var(--control) var(--group);
-  font-size: var(--micro);
-}
 .window {
   color: var(--highlight);
   font-family: var(--mono);
@@ -397,9 +386,32 @@ h2 {
   transform: none;
 }
 .alert {
-  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--control);
   padding: var(--group) var(--section);
   color: var(--harm);
+}
+.alert p {
+  margin: 0;
+}
+/* The replay fills the window, so a message lies above its playback bar. */
+.floating {
+  position: absolute;
+  /* frontend-ignore token -- it stands on the playback bar */
+  bottom: var(--dock);
+  left: 50%;
+  margin-bottom: var(--control);
+  z-index: 2;
+  width: max-content;
+  max-width: 80%;
+  translate: -50%;
+  border: var(--hair) solid var(--line);
+  background: var(--panel);
+}
+.floating .alert {
+  padding: var(--control) var(--group);
 }
 .name {
   position: absolute;
@@ -704,6 +716,15 @@ h2 {
   min-height: var(--plot);
   background: var(--panel);
 }
+/* The menu beside it takes room too, so the window says too little. */
+.fit {
+  container-type: inline-size;
+}
+@container (max-width: 800px) {
+  .home.home {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .home {
   display: grid;
   grid-template-columns: minmax(0, 1fr) min(
@@ -1006,9 +1027,6 @@ h2 {
     margin: 0 0 0 auto;
     padding: 0;
     border: 0;
-  }
-  .home {
-    grid-template-columns: minmax(0, 1fr);
   }
   .team .icon {
     display: none;

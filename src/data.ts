@@ -1,13 +1,11 @@
 import type { Report } from "./report.ts";
-import { msg, mapName, when } from "./messages.ts";
 import { mapFrame } from "./maps.ts";
 import type { Sample } from "./analysis.ts";
 export const ourSide = (m: Report) =>
   m.players.find((p) => p.id === m.squadSuggestion.host)!.team;
-export const matchLabel = (m: Report) =>
-  [mapName(m.map), when(m) ?? "#" + m.number, m.outcome && msg[m.outcome]]
-    .filter(Boolean)
-    .join(msg.separator);
+/** When the player's own tank is on the map for the first time. */
+export const firstSeen = (m: Report) =>
+  m.players.find((p) => p.id === m.squadSuggestion.host)?.positions[0]?.t ?? 0;
 export function projection(m: Report) {
   const frame = mapFrame(m.map);
   if (frame) {

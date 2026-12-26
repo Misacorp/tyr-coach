@@ -26,19 +26,16 @@ type Props = {
     | "mark";
   // The page on screen.
   current?: boolean;
-  // Something to tidy up besides going there.
-  also?: () => void;
 };
 /** Use when a press leads to another page, so that back and new tabs work. */
 export function Link(props: Props) {
-  const { children, href, label, tip = label, variant, current, also } = props;
+  const { children, href, label, tip = label, variant, current } = props;
   const link = (
     <Primitive
       className={styles[variant]}
       href={href}
       aria-label={label}
       aria-current={current ? "page" : undefined}
-      onPress={also}
     >
       {children}
     </Primitive>

@@ -13,11 +13,20 @@ CREATE TABLE IF NOT EXISTS replays (
   size INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (person, hash)
 );
-CREATE INDEX IF NOT EXISTS replays_by_size ON replays (person, size);
+DROP INDEX IF EXISTS replays_by_size;
 CREATE INDEX IF NOT EXISTS replays_by_time ON replays (at);
 -- Few, so that each look can ask for them.
 CREATE INDEX IF NOT EXISTS replays_unread ON replays (person, at)
   WHERE state NOT IN ('asked', 'read');
+
+-- Bytes of everybody's reports, so that nobody has to add up all replays. This
+-- counts them again each time.
+CREATE TABLE IF NOT EXISTS rooms (
+  person TEXT PRIMARY KEY,
+  used INTEGER NOT NULL
+) WITHOUT ROWID;
+INSERT OR REPLACE INTO rooms (person, used)
+  SELECT person, sum(size) FROM replays GROUP BY person;
 
 -- Addresses given out per day. '*' is everybody together. Also what one Discord
 -- account wrote, as 'insights <account>', and 'insights' for everybody.
@@ -60,8 +69,13 @@ CREATE TABLE IF NOT EXISTS seats (
   seat TEXT NOT NULL,
   -- 1 on the team of whoever recorded.
   own INTEGER NOT NULL,
+  -- The name in that recording. A database from before 26 December 2026 needs
+  -- once: ALTER TABLE seats ADD COLUMN name TEXT;
+  name TEXT,
   PRIMARY KEY (player, at, person, hash)
 ) WITHOUT ROWID;
+-- For the owner, who looks at one recording and not at one player.
+CREATE INDEX IF NOT EXISTS seats_by_hash ON seats (hash);
 
 -- What lists and graphs show of one match, for each player in each recording. A
 -- few hundred bytes, so that a browser need not load reports for that.

@@ -1,11 +1,10 @@
 import { Logo } from "./Logo";
 import { PlayerChoice } from "./PlayerChoice";
 import { Scenery } from "./Scenery";
-import { Button } from "./ui/Button";
 import { Link } from "./ui/Link";
 import { msg } from "./messages";
 import { doors } from "./online";
-import { signOut } from "./signOut";
+import { SignOut } from "./SignOut";
 import s from "./board.module.css";
 type Props = {
   // Signed in, but has not said yet which player this is.
@@ -28,9 +27,7 @@ export function SignIn({ fresh, failed }: Props) {
             <h2>{msg.whoAreYou}</h2>
             <p>{msg.welcome}</p>
             <PlayerChoice />
-            <Button variant="quiet" action={signOut}>
-              {msg.otherAccount}
-            </Button>
+            <SignOut other />
           </>
         ) : (
           <Link variant="primary" href={doors.in}>

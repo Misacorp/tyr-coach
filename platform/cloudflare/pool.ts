@@ -1,6 +1,7 @@
 // Everybody's matches together: who played in which one, and which player
 // belongs to a Discord account. Players know each other from the game, so none
 // of this is a secret. See docs/hosting.md.
+import type { Row } from "../../src/rows.ts";
 import type { Env } from "./hosted.ts";
 import { indexOf, type Seats } from "../shared/seats.ts";
 
@@ -29,21 +30,29 @@ export function remember(
     })),
   );
   return db.batch([
-    // Most players are known already. Only a change costs a write.
+    // Most players are known already. Only a change costs a write, and a name
+    // costs two more, for its index.
     db
       .prepare(
         `INSERT INTO players (account, name, fold, seen)
          SELECT value ->> 'account', value ->> 'name', value ->> 'fold',
            value ->> 'own' FROM json_each(?1) WHERE true
-         ON CONFLICT (account) DO UPDATE SET name = excluded.name,
-           fold = excluded.fold, seen = seen + excluded.seen
-         WHERE excluded.seen > 0 OR name <> excluded.name`,
+         ON CONFLICT (account) DO UPDATE SET seen = seen + excluded.seen
+         WHERE excluded.seen > 0`,
       )
       .bind(rows),
     db
       .prepare(
-        `INSERT INTO seats (player, at, person, hash, game, seat, own)
-         SELECT players.id, ?2, ?3, ?4, ?5, value ->> 'id', value ->> 'own'
+        `UPDATE players SET name = value ->> 'name', fold = value ->> 'fold'
+         FROM json_each(?1)
+         WHERE account = value ->> 'account' AND name <> value ->> 'name'`,
+      )
+      .bind(rows),
+    db
+      .prepare(
+        `INSERT INTO seats (player, at, person, hash, game, seat, own, name)
+         SELECT players.id, ?2, ?3, ?4, ?5, value ->> 'id', value ->> 'own',
+           value ->> 'name'
          FROM json_each(?1) JOIN players ON account = value ->> 'account'`,
       )
       .bind(rows, at, person, hash, game ?? hash),
@@ -56,6 +65,14 @@ export function remember(
          FROM json_each(?1) JOIN players ON account = value ->> 'account'`,
       )
       .bind(rows, at, person, hash, game ?? hash),
+    // Before the next one, which changes what this subtracts.
+    db
+      .prepare(
+        `INSERT INTO rooms (person, used) SELECT person, ?1 - size FROM replays
+         WHERE person = ?2 AND hash = ?3
+         ON CONFLICT DO UPDATE SET used = used + excluded.used`,
+      )
+      .bind(size, person, hash),
     db
       .prepare(
         `UPDATE replays SET state = 'read', at = ?, size = ?
@@ -65,16 +82,50 @@ export function remember(
   ]);
 }
 
+/** Takes one recording out again, and what it said about its players. A made-up
+ * replay may have given them other names. */
+export async function forget(db: DB, person: string, hash: string) {
+  const one = "person = ?1 AND hash = ?2";
+  const { results } = await db
+    .prepare(
+      `SELECT player, sum(own) AS own, (
+         SELECT name FROM seats WHERE player = gone.player AND name IS NOT NULL
+         AND NOT (${one}) ORDER BY at DESC LIMIT 1) AS name
+       FROM seats AS gone WHERE ${one} GROUP BY player`,
+    )
+    .bind(person, hash)
+    .all<{ player: number; own: number; name: string | null }>();
+  const rows = JSON.stringify(
+    results.map((row) => ({ ...row, fold: row.name && fold(row.name) })),
+  );
+  await db.batch([
+    // The row of a player stays, because an account may be linked to it.
+    db
+      .prepare(
+        `UPDATE players SET seen = max(0, seen - (value ->> 'own')),
+           name = coalesce(value ->> 'name', name),
+           fold = coalesce(value ->> 'fold', fold)
+         FROM json_each(?1) WHERE players.id = value ->> 'player'`,
+      )
+      .bind(rows),
+    db
+      .prepare(
+        `DELETE FROM briefs WHERE ${one} AND player IN (
+           SELECT value ->> 'player' FROM json_each(?3))`,
+      )
+      .bind(person, hash, rows),
+    db.prepare(`DELETE FROM seats WHERE ${one}`).bind(person, hash),
+    db
+      .prepare(
+        `UPDATE rooms SET used = used - (SELECT size FROM replays WHERE ${one})
+         WHERE person = ?1 AND EXISTS (SELECT 1 FROM replays WHERE ${one})`,
+      )
+      .bind(person, hash),
+    db.prepare(`DELETE FROM replays WHERE ${one}`).bind(person, hash),
+  ]);
+}
+
 const columns = "game, hash, seat, at, own, played, brief";
-export type Row = {
-  game: string;
-  hash: string;
-  seat: string;
-  at: number;
-  own: number;
-  played: string;
-  brief: string;
-};
 /** Every recording of the matches that became ready after a moment. */
 export async function matchesAfter(db: DB, player: number, after: number) {
   const { results } = await db

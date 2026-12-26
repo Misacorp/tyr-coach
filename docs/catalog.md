@@ -119,6 +119,15 @@ import { useRoute } from "./src/hooks/useRoute"
 type Signature = () => ReturnType<typeof useRoute>
 ```
 
+## useSought
+
+Use when an address names a match that may be further back than the list.
+
+```ts
+import { useSought } from "./src/hooks/useSought"
+type Signature = ({ list, more, older }: Matches, wanted?: number) => ReturnType<typeof useSought>
+```
+
 ## useSpaceKey
 
 Use when the space key must play and pause, whatever has the focus.
@@ -156,9 +165,7 @@ type Props = {
     | "dense"
     | "small"
     | "cover"
-    | "nav"
-    | "column"
-    | "brand";
+    | "nav";
   pressed?: boolean;
   disabled?: boolean;
 };
@@ -229,8 +236,6 @@ type Props = {
     | "mark";
   // The page on screen.
   current?: boolean;
-  // Something to tidy up besides going there.
-  also?: () => void;
 };
 ```
 
@@ -258,16 +263,22 @@ type Props = {
   label: string;
   value: string;
   change: (value: string) => void;
+  focused?: boolean;
 };
 ```
 
 ## Steps
 
-Use when a long list of buttons should be one tab stop, with arrow keys inside.
+Use when a long list of buttons or links should be one tab stop, with arrow keys inside.
 
 ```ts
 import { Steps } from "./src/ui/Steps"
-type Props = { label: string; children: ReactNode };
+type Props = {
+  label: string;
+  // Side by side, such as the marks of a graph. The layout is the parent's.
+  across?: boolean;
+  children: ReactNode;
+};
 ```
 
 ## TextBox

@@ -60,7 +60,7 @@ The app is the content of `dist`. Cloudflare serves these files [without the Wor
 2. `/signed-in` accepts only the browser that began. It asks Discord for the account number and forgets the token.
 3. The browser keeps the number, a date in 30 days and our signature, in a cookie that scripts cannot read. Nothing is stored on the server. **Sign out** deletes it, and the reports in the browser's cache.
 4. The first time, the app asks which player this is. `/players?name=` finds players by the beginning of their name, and `PUT /player/<number>` keeps the choice in D1. **Settings** changes it.
-5. `/mine` lists the newest 20 of that player's matches, each with its summary. `?before=<date>` gives the 20 before, `&tank=` only those in one tank, `&from=<date>` and `&most=` more at once (at most 2,000), and `?after=<time>` what came in since. The app asks for that every minute while it is in view.
+5. `/mine` lists the newest 60 of that player's matches, each with its summary. `?before=<date>` gives the 60 before, `&tank=` only those in one tank, `&from=<date>` and `&most=` more at once (at most 2,000), and `?after=<time>` what came in since. The app asks for that every minute while it is in view.
 6. `/mine/<sha256>?at=<time>` is one whole report. The app loads it when somebody opens the match, and keeps the last six.
 
 7. `/insights` lists what this account wrote, and `PUT /insights/about/<subject>` keeps one text about one match. Each has at most 1,000 characters. One account may write 50 times a day and everybody together 500 times, removing included. At that limit it takes about a year to fill the free 500 MB of the database, which the summaries share.
@@ -73,7 +73,7 @@ A report is a quarter of a megabyte, and its summary 600 bytes (`src/brief.ts`).
 
 | | Before | Now |
 | --- | --- | --- |
-| Open the app with 42 matches | every report, 10 MB | 20 summaries, 18 kB, and one report |
+| Open the app with 42 matches | every report, 10 MB | 42 summaries, 38 kB, and one report |
 | Open Patterns with 126 matches | every report, 30 MB | 126 summaries, 98 kB |
 
 **After a change of a tip, a graph's rule or `Brief`, raise `briefVersion` and refill the table.** An app does not read summaries of another version, so matches are missing until then:
@@ -92,6 +92,18 @@ The owner decided on 25 December 2026 that matches are no secret: every player i
 - **Browsers never see account numbers.** The Lambda hands them to the Worker in a header beside the report, and the app gets a number of ours.
 
 Each replay holds the game's own id of the match and the clock of the server ([how](replays.md#the-same-match-from-several-players)). Recordings with the same id become one match in the browser (`src/merge.ts`). The Worker has only 10 ms, so it does not do this. `seats` also keeps the players of the other team, because the replay is gone after it was read, and a later use would otherwise need it again.
+
+**D1 counts each row that a query reads, not each query.** The free plan has 5 million a day. So no request may read a whole table, and a test checks that (`fakeDatabase` in `platform/shared/fakes.ts`). An audit on 26 December 2026 with 5,000 made-up recordings found these:
+
+| Action | Rows read before | Now |
+| --- | --- | --- |
+| Look for new matches each minute | 2 | 2 |
+| Open the app as a player with 316 matches | 1,270 | 1,270 |
+| Send one replay | 9,100 | 100 |
+| Remove one recording | 160,000 | 1,300 |
+| Refill the summaries, for each match | 80,000 | 16 |
+
+By that count the plan is enough for about 300 players with 316 matches each, or 700 with fewer. The minute between two looks uses most of the 100,000 requests.
 
 Strangers can use up the free 100,000 reads a day of KV, or the 5 million rows of D1. Then the app shows no matches until midnight UTC. That costs nothing.
 
@@ -158,7 +170,7 @@ Build the app with `npm run build` before each deployment of the Worker, because
 2. `npx wrangler@4.177.0 login`, by the owner. Then `npx wrangler@4.177.0 deploy --config platform/cloudflare/wrangler.jsonc --secrets-file "$FOLDER/.hosted.json"`. It makes the database and the KV space by itself, and shows the address. For some minutes a new address answers 404 now and then.
 3. `npx wrangler@4.177.0 d1 execute tyr-coach --remote --file platform/cloudflare/schema.sql --config platform/cloudflare/wrangler.jsonc`
 4. `npm run aws -- bootstrap aws://<account>/eu-north-1`, once. CDK then has a bucket for code and [roles of its own](https://docs.aws.amazon.com/cdk/v2/guide/bootstrapping.html) in the account.
-5. `npm run aws -- diff TyrCoach`, and read it. Then `npm run aws -- deploy TyrCoach --parameters Server=<address> --parameters Email=<owner> --parameters ReaderKey="$(cat "$FOLDER/.reader-key")"`. Later deployments remember the parameters. The owner confirms the email from AWS. Without that, the switch works but tells nobody.
+5. `npm run -s aws -- diff TyrCoach`, and read it. Then `npm run -s aws -- deploy TyrCoach --parameters Server=<address> --parameters Email=<owner> --parameters ReaderKey="$(cat "$FOLDER/.reader-key")"`. Without `-s`, npm prints the whole command with the key in it. Later deployments remember the parameters. The owner confirms the email from AWS. Without that, the switch works but tells nobody.
 6. `npm run aws -- deploy TyrCoachBudget`. It did not set off the switch.
 7. The owner makes the key for uploads, so that nobody sees it: `mise exec -- aws iam create-access-key --user-name <SignerName> | npm run -s people -- "$FOLDER" storage <Storage> eu-north-1`. Then step 2 again.
 8. `npm run people -- "$FOLDER" add <name> <address>` asks for the name in the game and prints the invite once. Repeat step 2, so the key starts to work.
@@ -198,7 +210,7 @@ A new client secret from Discord needs step 2 again. To sign everybody out, dele
 ## Before other people get a key
 
 - [Terms of the game](uploader.md#before-other-people-upload). The owner sees the content of a replay as public among its players.
-- A way to delete one's own reports. Today only the owner can.
+- A way to delete one's own reports. Today only the owner can, with `DELETE /reports/<name>/<sha256>`. That also takes back the names that a made-up replay gave to players.
 - The time of a match is that of the computer that recorded it. A friend in another time zone sees that time.
 - The [question about the pictures from above](../public/stoke/README.md) to Stoke Games.
 - The list of people is one secret of at most 5 KB, which is room for about 40.

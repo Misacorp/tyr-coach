@@ -6,15 +6,11 @@ import {
   readdirSync,
 } from "node:fs";
 import { dirname, join, parse } from "node:path";
+import { recordings } from "../platform/local/ask.ts";
 import { parseReports, reportByteLimit } from "../src/report.ts";
 const input = realpathSync(process.argv[2]);
-const dir = dirname(input);
-if (
-  dir === process.cwd() ||
-  dir.startsWith(process.cwd() + "/") ||
-  statSync(input).size > reportByteLimit
-)
-  throw Error("Use an external report folder and respect the size limit.");
+const dir = recordings(dirname(input), "");
+if (statSync(input).size > reportByteLimit) throw Error("Over the size limit.");
 const matches = parseReports(readFileSync(input, "utf8"));
 const bundle = JSON.stringify({
   version: matches[0].roster ? 2 : 1,

@@ -16,7 +16,7 @@ import { sha256 } from "../shared/replay.ts";
 import { type Env, hosted } from "./hosted.ts";
 import type { Report } from "../../src/report.ts";
 import { account } from "../../tests/recording.ts";
-import { find, remember } from "./pool.ts";
+import { find, forget, remember } from "./pool.ts";
 import { refill } from "./refill.ts";
 import { base64, seal, unseal } from "./session.ts";
 
@@ -31,7 +31,7 @@ const day = (n: number) =>
   "2026-12-" + String(n).padStart(2, "0") + "T10:00:00";
 
 async function setup() {
-  const { base, DB } = fakeDatabase();
+  const { base, DB, scans } = fakeDatabase();
   const reports = new Map<string, Uint8Array<ArrayBuffer>>();
   const env: Env = {
     DB,
@@ -190,6 +190,7 @@ async function setup() {
     enter,
     calls,
     DB,
+    scans,
     find: (name: string) => find(DB, name),
   };
 }
@@ -317,6 +318,42 @@ test("a new name replaces the old one, for the same account", async () => {
   // Letters in a fancy style are found with plain ones.
   await at(3, "𝑽𝒆𝒓𝒖𝒎");
   assert.equal((await find("verum")).length, 1);
+  // The owner removes a recording that was made up. Its name goes too.
+  await forget(DB, "ann", "3");
+  assert.deepEqual(await find("verum"), []);
+  assert.deepEqual({ ...((await find("new"))[0] as object) }, { ...found! });
+  for (const hash of ["1", "2", "2"]) await forget(DB, "ann", hash);
+  // The row stays, because an account may be linked to it.
+  assert.deepEqual(
+    { ...((await find("new"))[0] as object) },
+    { id: 1, name: "New", seen: 0 },
+  );
+});
+
+test("no request reads a whole table", async () => {
+  const { add, browser, enter, scans, base } = await setup();
+  const hash = await add("ann", "a", 1);
+  const page = browser();
+  await enter(page, ann, "Ann");
+  const told = {
+    method: "PUT",
+    headers: { origin: server, "content-length": "99" },
+    body: JSON.stringify({ text: "x", fits: null, t: null, played: day(1) }),
+  };
+  for (const [path, init] of [
+    ["/mine"],
+    ["/mine?after=1"],
+    ["/mine?tank=Maul"],
+    ["/mine/" + hash + "?at=1"],
+    ["/insights"],
+    ["/insights/about/map", told],
+  ] as [string, RequestInit?][])
+    assert.ok((await page.open(path, init)).ok, path);
+  assert.deepEqual([...scans], []);
+  const plan = base
+    .prepare("EXPLAIN QUERY PLAN " + refill(example, "ann", hash))
+    .all();
+  assert.ok(!plan.some((row) => /SCAN (seats|briefs)/.test(`${row.detail}`)));
 });
 
 test("nobody can finish a sign-in that somebody else began", async () => {
@@ -433,7 +470,7 @@ const days = (pool: Pool) =>
 test("matches come in pages, and a new one by itself", async () => {
   const { browser, add, env, enter, base } = await setup();
   const page = browser();
-  const pool = online(sender(page));
+  const pool = online(sender(page), 20);
   assert.deepEqual(await pool.look(), { is: "out" });
   await page.signIn(ann);
   assert.deepEqual(await pool.look(), { is: "new" });
@@ -488,12 +525,23 @@ test("an address of an old match brings all that came after it", async () => {
     await add("ann", key(i), i, {
       change: { played: day(i) },
     });
-  const pool = online(await enter(page, ann, "ann"));
+  let asked = 0;
+  const send = await enter(page, ann, "ann");
+  const pool = online(
+    ((path: string, init: RequestInit) => (
+      asked++,
+      send(path, init)
+    )) as typeof fetch,
+    20,
+  );
   await pool.look();
   await pool.older(minuteOf(day(3)));
   assert.deepEqual([days(pool).length, days(pool).at(-1)], [23, 3]);
   assert.equal(pool.more(), true);
-  await pool.older("all");
+  // Two parts of a page may want the same at the same moment.
+  asked = 0;
+  await Promise.all([pool.older(), pool.older(), pool.older("all")]);
+  assert.equal(asked, 1);
   assert.equal(days(pool).length, 25);
   assert.equal(pool.more(), false);
 });

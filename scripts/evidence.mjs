@@ -3,6 +3,7 @@
 import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { recordings } from "../platform/local/ask.ts";
 import { findings } from "../src/advice.ts";
 import { spacing } from "../src/analysis.ts";
 import { ourSide } from "../src/data.ts";
@@ -231,8 +232,7 @@ if (
   const input = realpathSync(process.argv[2]);
   const text = page(evidence(parseReports(readFileSync(input, "utf8"))));
   if (process.argv[3] === "--save") {
-    if ((dirname(input) + "/").startsWith(process.cwd() + "/"))
-      throw Error("Keep match evidence outside the project");
-    writeFileSync(join(dirname(input), "Evidence.md"), text, { mode: 0o600 });
+    const folder = recordings(dirname(input), "");
+    writeFileSync(join(folder, "Evidence.md"), text, { mode: 0o600 });
   } else console.log(text);
 }

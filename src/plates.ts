@@ -13,7 +13,7 @@ export type Plate = {
 };
 export const line = 28;
 const size = 800;
-const [name, notes] = [36, 200];
+const [name, notes] = [44, 200];
 /** Text near a border grows away from it. */
 export const edgeOf = ({ x }: Point): Edge =>
   x < 110 ? "left" : x > size - 110 ? "right" : undefined;

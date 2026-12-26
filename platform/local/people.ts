@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { ask, askName, recordings, stop } from "./ask.ts";
 import { owner, type Person, reader } from "../cloudflare/hosted.ts";
 import { save } from "./library.ts";
+import { ownerOf } from "./owner.ts";
 import { sha256 } from "../shared/replay.ts";
 import { serverAddress } from "./uploader.ts";
 
@@ -56,14 +57,8 @@ else if (action === "storage") {
   });
   console.log("Saved. Deploy again to use it.");
 } else if (action === "stop" || action === "start") {
-  const server = serverAddress(name ?? "") ?? stop(usage);
-  const key = readFileSync(join(folder, ".owner-key"), "utf8").trim();
-  const { status } = await fetch(server + "/stopped", {
-    method: action === "stop" ? "PUT" : "DELETE",
-    headers: { authorization: "Bearer " + key },
-    redirect: "error",
-  });
-  if (status !== 204) stop("The server answered " + status);
+  const { ask } = ownerOf(folder, name, usage);
+  await ask("/stopped", action === "stop" ? "PUT" : "DELETE");
   console.log(action === "stop" ? "Uploads are off." : "Uploads are on.");
 } else if (!/^[a-z0-9-]{1,32}$/.test(name ?? ""))
   stop(usage + "\nA name has small letters, digits and dashes.");

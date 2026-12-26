@@ -32,7 +32,7 @@ const recording = () => {
 type Grant = { url: string; headers: Record<string, string> };
 
 async function setup() {
-  const { base, DB } = fakeDatabase();
+  const { base, DB, scans } = fakeDatabase();
   const s3 = fakeStorage([signer, lambda]);
   const reports = new Map<string, Uint8Array<ArrayBuffer>>();
   const env: Env = {
@@ -102,6 +102,7 @@ async function setup() {
     return said;
   };
   return {
+    scans,
     base,
     env,
     reports,
@@ -147,7 +148,7 @@ test("a good key does not help without encryption", async () => {
 });
 
 test("a replay becomes a report and is deleted", async () => {
-  const { upload, read, files, reports, status, base } = await setup();
+  const { upload, read, files, reports, status, base, scans } = await setup();
   const bytes = recording();
   const hash = await sha256(bytes);
   assert.equal(await upload("ann-key-1", bytes), 200);
@@ -162,8 +163,8 @@ test("a replay becomes a report and is deleted", async () => {
   assert.deepEqual(
     base
       .prepare(
-        `SELECT name, account, seat, own, game = hash AS lone FROM seats
-         JOIN players ON id = player ORDER BY name`,
+        `SELECT players.name, account, seat, own, game = hash AS lone FROM seats
+         JOIN players ON id = player ORDER BY players.name`,
       )
       .all()
       .map((row) => ({ ...row })),
@@ -187,8 +188,10 @@ test("a replay becomes a report and is deleted", async () => {
   );
   assert.equal(reports.size, 0);
   assert.equal(base.prepare("SELECT * FROM seats").all().length, 0);
+  assert.equal(base.prepare("SELECT used FROM rooms").get()!.used, 0);
   assert.equal(await upload("ann-key-1", bytes), 200);
   assert.equal(base.prepare("SELECT * FROM replays").all().length, 2);
+  assert.deepEqual([...scans], [], "Reads a whole table");
 });
 
 test("only known keys get in, each with its own rights", async () => {
@@ -320,16 +323,14 @@ test("limits hold for one person, for everybody and for storage", async () => {
 
   const fill = (person: string, size: number) =>
     base
-      .prepare(
-        "INSERT OR REPLACE INTO replays (person, hash, at, size) VALUES (?, 'x', 0, ?)",
-      )
+      .prepare("INSERT OR REPLACE INTO rooms (person, used) VALUES (?, ?)")
       .run(person, size);
   fill("ann", limits.mine);
   assert.equal(await ask(), 507);
   assert.equal(await ask("bob-key-1"), 200);
   fill("cat", limits.ours - limits.mine);
   assert.equal(await ask("bob-key-1"), 507);
-  base.exec("DELETE FROM replays");
+  base.exec("DELETE FROM rooms");
 
   // The switch of the owner.
   assert.equal(await status("owner-key", "PUT", "/stopped"), 204);

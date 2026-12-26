@@ -1,6 +1,5 @@
 import {
   ChartNoAxesCombined,
-  FolderOpen,
   House,
   List,
   type LucideIcon,

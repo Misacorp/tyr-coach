@@ -16,7 +16,7 @@ export async function count(
       `INSERT INTO days (who, day, used)
        SELECT value, ?2, 1 FROM json_each(json_array(?1, ?5))
        WHERE NOT EXISTS (SELECT 1 FROM stopped) AND NOT EXISTS (
-         SELECT 1 FROM days WHERE day = ?2
+         SELECT 1 FROM days WHERE who IN (?1, ?5) AND day = ?2
          AND used >= CASE who WHEN ?1 THEN ?3 WHEN ?5 THEN ?4 END)
        ON CONFLICT DO UPDATE SET used = used + 1
        RETURNING who`,

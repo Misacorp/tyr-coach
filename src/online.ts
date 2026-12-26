@@ -3,20 +3,11 @@ import { newest } from "./history.ts";
 import { type Insight, isEmpty, type Words } from "./insight.ts";
 import { join, type Part } from "./merge.ts";
 import { parseReports, reportByteLimit, type Report } from "./report.ts";
+import { everything, pageSize, type Row } from "./rows.ts";
 
 // The matches that the server has for whoever is signed in. This module knows
 // its addresses, and nothing else in the app does.
 export const doors = { in: "/sign-in", out: "/sign-out" };
-// One recording of a match, and which player in it is the one who looks.
-type Row = {
-  game: string;
-  hash: string;
-  seat: string;
-  at: number;
-  own: number;
-  played: string;
-  brief: string;
-};
 export type Player = { id: number; name: string; seen: number };
 export type Answer =
   // Nothing of ours answers behind this page, for example while developing.
@@ -56,13 +47,11 @@ export async function bePlayer(id: number, send: typeof fetch = fetch) {
 
 // Clocks and answers may overtake each other by this much.
 const overlap = 60_000;
-export const pageSize = 20;
-const everything = 2000;
 const few = 6;
 
 export type Pool = ReturnType<typeof online>;
 /** The player's matches. Only their briefs, and a report when one is opened. */
-export function online(send: typeof fetch = fetch) {
+export function online(send: typeof fetch = fetch, size = pageSize) {
   // By match and then by recording.
   type Known = Row & { b: Brief };
   const games = new Map<string, Map<string, Known>>();
@@ -107,7 +96,7 @@ export function online(send: typeof fetch = fetch) {
   /** The first look brings the newest page, and later ones what is new. */
   async function look(): Promise<Answer> {
     const answer = await ask(
-      last ? "?after=" + (last - overlap) : "",
+      "?" + (last ? "after=" + (last - overlap) : "most=" + size),
       "no-store",
     );
     if (answer.status === 401) return { is: "out" };
@@ -123,17 +112,35 @@ export function online(send: typeof fetch = fetch) {
     };
     if (!last) {
       down = oldest(matches);
-      ended = gamesIn(matches) < pageSize;
+      ended = gamesIn(matches) < size;
     }
     last = now;
     return { is: "in", name, fresh: learn(matches), unread: unread ?? [] };
   }
-  /** Another page of older matches, or as many as it takes. */
-  async function older(want: "page" | "all" | number = "page") {
+  type Want = "page" | "all" | number;
+  let running: { want: Want; done: Promise<void> } | undefined;
+  /** Another page of older matches, or as many as it takes. One after the
+   * other, because each begins where the last one ended. */
+  function older(want: Want = "page") {
+    if (running?.want === want) return running.done;
+    const next = {
+      want,
+      done: Promise.resolve(running?.done.catch(() => {})).then(() =>
+        olderThan(want),
+      ),
+    };
+    running = next;
+    const over = () => {
+      if (running === next) running = undefined;
+    };
+    next.done.then(over, over);
+    return next.done;
+  }
+  async function olderThan(want: Want) {
     if (ended) return;
     const from = typeof want === "number" ? beganIn(want) : "";
     if (from && from >= down) return;
-    const most = want === "page" ? pageSize : everything;
+    const most = want === "page" ? size : everything;
     const rows = await page({ before: down, from, most: String(most) });
     learn(rows);
     down = oldest(rows);

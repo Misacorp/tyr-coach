@@ -438,11 +438,11 @@ export const msg = {
     ],
     followed: (x: Counted) => [
       x.amount,
-      "squad damage a match to tanks " + (x.you ? "you" : "they") + " track",
+      "damage set up by breaking tracks, in " + x.of + " matches",
     ],
-    eyes: (x: Counted) => [x.amount, "spotting assist a match"],
-    wall: (x: Counted) => [x.amount, "damage blocked a match"],
-    damage: (x: Counted) => [x.amount, "damage a match"],
+    eyes: (x: Counted) => [x.amount, "spotting assist in " + x.of + " matches"],
+    wall: (x: Counted) => [x.amount, "damage blocked in " + x.of + " matches"],
+    damage: (x: Counted) => [x.amount, "damage dealt in " + x.of + " matches"],
     back: (x: Counted) => [
       x.amount + "/" + x.of,
       "hits on " + x.whom + " answered within 10 s",
@@ -497,19 +497,24 @@ export const msg = {
     }),
     followed: (x: Told) => ({
       title: "Tanks " + (x.you ? "you track" : x.who + " tracks") + " get hit",
-      detail: "Squadmates deal them " + x.amount + " damage a match.",
+      detail:
+        "Squadmates dealt them " +
+        x.amount +
+        " damage in " +
+        x.of +
+        " matches.",
     }),
     eyes: (x: Told) => ({
       title: x.who + (x.you ? " are" : " is") + " the eyes of the squad",
-      detail: x.amount + " spotting assist a match.",
+      detail: x.amount + " spotting assist in " + x.of + " matches.",
     }),
     wall: (x: Told) => ({
       title: x.who + (x.you ? " are" : " is") + " the wall",
-      detail: x.amount + " damage blocked a match.",
+      detail: x.amount + " damage blocked in " + x.of + " matches.",
     }),
     damage: (x: Told) => ({
       title: x.who + (x.you ? " deal" : " deals") + " the most damage",
-      detail: x.amount + " damage a match.",
+      detail: x.amount + " damage in " + x.of + " matches.",
     }),
     back: (x: Told) => ({
       title:

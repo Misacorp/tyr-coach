@@ -31,7 +31,9 @@ export function Poster({ highlight: h, proof }: Props) {
         )}
         <div className={s.words}>
           <b className={told.you ? s.you : undefined}>{told.who}</b>
-          <strong>{figure}</strong>
+          <strong className={figure.length > 5 ? s.long : undefined}>
+            {figure}
+          </strong>
           <p>{unit}</p>
         </div>
       </div>

@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import type { Brief } from "./brief";
 import type { Matches } from "./hooks/useMatches";
-import { bestOf, isOver, scoresOf, sessionOf } from "./session";
+import { awardsOf, bestOf, isOver, scoresOf, sessionOf } from "./session";
 import { burstS } from "./squad";
 import { SquadMark } from "./SquadMark";
 import { SquadMoment } from "./SquadMoment";
@@ -23,11 +23,12 @@ export function SquadTip({ matches, b }: Props) {
     const found = scoresOf(session);
     // Each match shows another one, so the session does not repeat itself.
     const turn = together.findIndex((x) => x.number === b.number);
-    const { highlights } = found;
+    const { given, others } = awardsOf(found.highlights);
+    const lines = [...given, ...others];
     return {
       together,
       found,
-      highlight: highlights[Math.max(0, turn) % (highlights.length || 1)],
+      highlight: lines[Math.max(0, turn) % (lines.length || 1)],
       best: bestOf(session),
       // The last match is the place to look back.
       over: session[0].number === b.number && isOver(session, Date.now()),

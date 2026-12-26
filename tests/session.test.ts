@@ -257,10 +257,10 @@ test("something stands out only when it is no chance", () => {
     mate("Bob", { assist: 300, blocked: 100, finished: ["Ann"] }),
   ];
   assert.deepEqual(session(4, strong).sort(), [
-    ["eyes", "Ann", 900, 4],
+    ["eyes", "Ann", 3600, 4],
     ["finish", "Bob", 4, 4],
     ["focus", undefined, 40, 4],
-    ["followed", "Ann", 150, 4],
+    ["followed", "Ann", 600, 4],
   ]);
 });
 test("a friend has somebody's back more often than by chance", () => {
@@ -304,61 +304,85 @@ test("a session has one best moment, and an end", () => {
   assert.equal(isOver([last], start + 26 * 60_000), true);
   assert.equal(isOver([{ ...last, played: undefined }], start), false);
 });
-test("each friend is known for one thing, and falling first comes last", () => {
+test("each friend gets one card, and falling first is no reason for one", () => {
   const one = (kind: Highlight["kind"], name?: string): Highlight => ({
     kind,
     who: name ? { name, you: false } : null,
     amount: 3,
     of: 4,
   });
-  const { given, others } = awardsOf([
-    one("first", "Ann"),
-    one("eyes", "Bob"),
-    one("wall", "Ann"),
-    one("focus"),
-    one("first", "Cy"),
-  ]);
+  const cards = (...list: Highlight[]) => {
+    const { given, others } = awardsOf(list);
+    return [
+      given.map((h) => h.who!.name + " " + h.kind),
+      others.map((h) => (h.who ? h.who.name + " " : "") + h.kind),
+    ];
+  };
   assert.deepEqual(
-    given.map((h) => [h.who!.name, h.kind]),
+    cards(
+      one("first", "Ann"),
+      one("eyes", "Bob"),
+      one("wall", "Ann"),
+      one("focus"),
+      one("first", "Cy"),
+    ),
     [
-      ["Bob", "eyes"],
-      ["Ann", "wall"],
-      ["Cy", "first"],
+      ["Bob eyes", "Ann wall"],
+      ["Ann first", "focus"],
     ],
   );
+  // Ann has another reason, so the only one of Bob is left for Bob.
   assert.deepEqual(
-    others.map((h) => h.kind),
-    ["first", "focus"],
+    cards(one("wall", "Ann"), one("wall", "Bob"), one("eyes", "Ann")),
+    [["Bob wall", "Ann eyes"], []],
   );
+  // Two lines never say that two friends are the wall.
+  assert.deepEqual(
+    cards(one("eyes", "Ann"), one("wall", "Ann"), one("wall", "Ann")),
+    [["Ann eyes"], ["Ann wall"]],
+  );
+  // The table shows the most damage already.
+  assert.deepEqual(cards(one("eyes", "Ann"), one("damage", "Ann")), [
+    ["Ann eyes"],
+    [],
+  ]);
 });
-test("the most damage is worth a card, but not a line below the scores", () => {
-  const deal = (ann: number, bob: number, n = 3) =>
+test("cards count the whole session, and a late friend can still get one", () => {
+  const play = (list: Record<string, number | null>[]) =>
     scoresOf(
-      Array.from({ length: n }, (_, i) =>
-        at(10 * i, [
-          mate("Ann", { damage: ann, fell: 60 }),
-          mate("Bob", { damage: bob, fell: 90 }),
-        ]),
+      list.map((row, i) =>
+        at(
+          10 * i,
+          Object.entries(row).map(([name, blocked]) => mate(name, { blocked })),
+        ),
       ),
-    ).highlights;
-  const kinds = (list: Highlight[]) => list.map((h) => [h.kind, h.who?.name]);
-  // Ann also falls first each time, and is not known for that.
-  const { given, others } = awardsOf(deal(2000, 1000));
-  assert.deepEqual(kinds(given).sort(), [
-    ["damage", "Ann"],
-    ["last", "Bob"],
-  ]);
-  assert.deepEqual(kinds(others), [["first", "Ann"]]);
-  assert.equal(given.find((h) => h.kind === "damage")!.amount, 2000);
-  // Whoever has another card needs no line about it.
-  const both = awardsOf([
-    { kind: "eyes", who: { name: "Ann", you: false }, amount: 1, of: 3 },
-    { kind: "damage", who: { name: "Ann", you: false }, amount: 1, of: 3 },
-  ]);
-  assert.deepEqual([kinds(both.given), both.others], [[["eyes", "Ann"]], []]);
-  // Nearly the same, too little, and too few matches.
-  for (const list of [deal(1200, 1000), deal(900, 100), deal(2000, 1000, 2)])
-    assert.ok(!list.some((h) => h.kind === "damage"));
+    )
+      .highlights.filter((h) => h.kind === "wall")
+      .map((h) => [h.who?.name, h.amount, h.of]);
+  const times = <T>(n: number, x: T) => Array.from({ length: n }, () => x);
+  // Matches without a scoreboard do not count, not even as zero.
+  assert.deepEqual(
+    play([...times(4, { Ann: 500, Bob: 100 }), { Ann: null, Bob: null }]),
+    [["Ann", 2000, 4]],
+  );
+  // Ann has the highest sum. Bob came late and has the highest average.
+  assert.deepEqual(
+    play([
+      ...times(9, { Ann: 400, Cy: 0 }),
+      ...times(3, { Ann: 400, Bob: 700, Cy: 0 }),
+    ]),
+    [
+      ["Ann", 4800, 12],
+      ["Bob", 2100, 3],
+    ],
+  );
+  // Too little, nearly the same, too few matches, and nobody to compare with.
+  assert.deepEqual(play(times(3, { Ann: 150, Bob: 0 })), []);
+  assert.deepEqual(play(times(4, { Ann: 500, Bob: 450 })), []);
+  assert.deepEqual(play(times(2, { Ann: 900, Bob: 0 })), []);
+  assert.deepEqual(play(times(4, { Ann: 900 })), []);
+  // Zero of the others is no endless lead.
+  assert.deepEqual(play(times(4, { Ann: 900, Bob: 0 })), [["Ann", 3600, 4]]);
 });
 test("a card shows the match where a friend did the most of it", () => {
   const on = (minute: number, map: string, ann: Partial<Mate>, bob = {}) => ({

@@ -91,7 +91,7 @@ The summary shows the scoreboard's blocked total when the recording has one. Oth
 
 ## Squad sessions
 
-Squad v2 (`src/squad.ts`) holds what each squadmate did in one match, and session v2 (`src/session.ts`) adds a series of matches up. A break of more than 20 minutes, from the end of one recording to the start of the next, begins a new session. In 49 matches the breaks within a session were 1 to 8 minutes, and one of 27 minutes came with other squadmates.
+Squad v2 (`src/squad.ts`) holds what each squadmate did in one match, and session v3 (`src/session.ts`) adds a series of matches up. A break of more than 20 minutes, from the end of one recording to the start of the next, begins a new session. In 49 matches the breaks within a session were 1 to 8 minutes, and one of 27 minutes came with other squadmates.
 
 The squad is the party, or the clan while the party is unknown. Everything describes, and nothing is advice. A line appears from three matches on, and only when it is at least 1.25 times what an even split would give.
 
@@ -101,17 +101,21 @@ The squad is the party, or the clan while the party is unknown. Everything descr
 | Last one standing | The only one left, or the last to fall. Only when everybody's end is known. Damage after the others fell is the average of the matches that have some. | too few, 10 of 10, 3 of 4 |
 | Lands the first hit | The first damage of the squad that has a known shooter | 8 of 10, 9 of 18, 5 of 8 |
 | Finishes what another starts | Destroyed a tank to which that squadmate did the most damage. At least three. | 0, 4 of 16, 5 of 7 |
-| Tanks you track get hit | Damage of squadmates to a tank while its track is broken by this player. At least 50 a match. | 0, 32, 155 a match |
-| Most damage | The highest average damage, at least 1,000 (owner request of 26 December 2026). The list below the cards leaves it out, because the table shows it. | |
+| Tanks you track get hit | Damage of squadmates to a tank while its track is broken by this player. At least 300 in the session. | |
+| Most damage | Damage dealt, at least 3,000. The list below the cards leaves it out, because the table shows it. | |
 | Has somebody's back | Hits an opponent within 10 seconds after it hit that squadmate. At least five, and 15% of the hits on that squadmate. Teammates outside the squad did so after 2 to 5% of the hits without meaning to. | 11 of 69, none, 5 of 19 |
-| Eyes, wall | The highest average of spotting assist (at least 500) and blocked damage (at least 200) | |
+| Eyes, wall | Spotting assist (at least 1,000) and blocked damage (at least 500) | |
 | The same tanks | Damage within 10 seconds of a squadmate's hit on the same tank, at least 25% of all | 18%, 30%, 28% |
 
 A player who survived is counted only when the recording has a scoreboard or everybody fell. Otherwise the ones who fell would count and the ones who lived would not. Average damage uses scoreboards only.
 
 The best moment is the 20 seconds in which the squad did the most damage, counted from one of its hits. At least two of them must have dealt some, so a match without that has none. It was there in 31 of 36 matches, with 1,213 to 1,584 damage in the best one of a session. The map follows whoever did the most in it.
 
-Each friend is known for the first line in which they stand out, in the order of the rules. Falling first comes last. The card shows the map and the tank of the match where they did the most of it. Of several that are the same, it takes a map that no other card shows, then the newest.
+The last four count the whole session (owner request of 26 December 2026: "88 damage a match" said nothing, 530 in the session does). The highest sum gets the line. So does the highest average, if that is somebody else, because a sum is unfair to whoever joined late. Both need three matches where the value is known, and the text says how many those were.
+
+Each friend gets one card, the one with the largest lead. Whoever has the fewest reasons chooses first, so that more friends get one. In four real sessions that was 3 of 3, 3 of 3, 2 of 3 and 2 of 4. **Falling first is no reason for a card** (owner: a strange thing to celebrate). It stays a line. A friend without anything to celebrate gets no card. The card shows the map and the tank of the match where they did the most of it. Of several that are the same, it takes a map that no other card shows, then the newest.
+
+**Healing can be measured, and is not built yet.** The game has no total for it. In 24 recordings the health of tanks rose 574 times after the start. A shell of a Valor on the same team explains 62 of them, 14,842 health, mostly 220 to 305 each. Of 96 rises of 100 or more with such a Valor in the team, 56 match a shell, and 1 when the times are moved by 6 seconds. Zones explain 27 (9,568). A Valor heals itself by 30 to 57 at a time (123 times, 7,455). For 50 large and 312 small ones the source is unknown. Health at the start of a match also rises, and is no healing.
 
 **Tested and left out.** Revenge on whoever destroyed a squadmate: at most 4 in 18 matches. The distance between squadmates: 213 to 800 m on average, mostly because of the tanks. The damage of the squad against the rest of the team: 1.25 to 1.34 times its share in all three sessions, so it says the same each time.
 

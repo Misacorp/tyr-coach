@@ -1,0 +1,115 @@
+// Made-up matches of made-up players, so that every screen of somebody who is
+// signed in can be tried. The same each time for the same moment.
+import { example } from "../../src/example.ts";
+import { wall } from "../../src/filter.ts";
+import { mapFrame } from "../../src/maps.ts";
+import type { Report } from "../../src/report.ts";
+import type { Tank } from "../../src/tanks.ts";
+
+// Dunes has no picture, which a screen must survive.
+const maps = [
+  "Ravine",
+  "Expanse",
+  "WindValley",
+  "Fields",
+  "Divide",
+  "Dunes",
+  "Scorch",
+];
+const garage: Tank[] = ["Maul", "Helio", "Kestrel", "Tempest", "Fuse"];
+const others: Tank[] = ["Ark", "Atlas", "Seeker", "Rook", "Pyre", "Ikarus"];
+
+/** Numbers from 0 to 1 that only look random. */
+function dice(seed: number) {
+  return () => {
+    seed = (seed * 48271) % 2147483647;
+    return seed / 2147483647;
+  };
+}
+/** The example around the middle of a real map. */
+function moved(m: Report, map: string): Report {
+  const { x, y } = mapFrame(map) ?? { x: 0, y: 0 };
+  const shift = <T extends { x: number | null; y: number | null }>(p: T): T =>
+    p.x === null || p.y === null ? p : { ...p, x: p.x + x, y: p.y + y };
+  return {
+    ...m,
+    map,
+    players: m.players.map((p) => ({
+      ...p,
+      positions: p.positions.map(shift),
+    })),
+    hits: m.hits?.map(shift),
+    blocked: m.blocked?.map(shift),
+    modules: m.modules?.map(shift),
+  };
+}
+/** What a recording holds when its player left after some seconds. */
+function cut(m: Report, end: number): Report {
+  const early = <T extends { t: number }>(list?: T[]) =>
+    list?.filter((row) => row.t <= end);
+  return {
+    ...m,
+    durationS: end,
+    scoreboard: "missing",
+    outcome: null,
+    players: m.players.map((p) => ({
+      ...p,
+      damage: null,
+      positions: early(p.positions)!,
+      headings: early(p.headings),
+    })),
+    deaths: early(m.deaths)!,
+    teamHealth: early(m.teamHealth)!,
+    health: early(m.health),
+    hits: early(m.hits),
+    blocked: early(m.blocked),
+    modules: early(m.modules),
+    spotted: early(m.spotted),
+  };
+}
+
+/** Matches of one player up to this moment, newest first: some evenings with
+ * several, and days without any. */
+export function madeUp(name: string, now: Date, most: number): Report[] {
+  const next = dice(most * 7919);
+  const pick = <T>(list: T[]) =>
+    // The first ones more often, as somebody has favorites.
+    list[Math.floor(next() ** 2 * list.length)];
+  const start = new Date(now);
+  start.setMinutes(start.getMinutes() - 20);
+  return Array.from({ length: most }, (_, i) => {
+    if (i)
+      start.setMinutes(
+        start.getMinutes() - (i % 5 ? 9 + Math.floor(next() * 5) : 60 * 21),
+      );
+    // The first team of the example loses and the second one wins.
+    const host = "p" + (1 + Math.floor(next() * 16));
+    const map = pick(maps);
+    const roster = Object.fromEntries(
+      Object.entries(example.roster!).map(([id, player]) => [
+        id,
+        id === host
+          ? { name, tank: pick(garage) }
+          : { ...player, tank: pick([...others, ...garage]) },
+      ]),
+    );
+    const m: Report = {
+      ...moved(example, map),
+      roster,
+      number: i + 1,
+      played: wall(start),
+      game: {
+        id: `00000000-0000-4000-8000-${String(most * 1e6 + i).padStart(12, "0")}`,
+        ahead: 10,
+      },
+      outcome: Number(host.slice(1)) > 8 ? "win" : "loss",
+      squadSuggestion: {
+        host,
+        members: [host],
+        source: "party",
+        needsReview: false,
+      },
+    };
+    return next() < 0.15 ? cut(m, 120 + Math.floor(next() * 80)) : m;
+  });
+}

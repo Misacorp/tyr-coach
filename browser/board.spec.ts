@@ -205,11 +205,12 @@ test("patterns answers five questions and filters by tank and map", async ({
   await expect(why.getByRole("definition").last()).toHaveText(/\d/);
   await page.mouse.move(0, 0);
   await expect(bars).toHaveCount(4);
-  await view.getByLabel("Map").selectOption("Oldham");
+  await view.getByRole("button", { name: "Filter", exact: true }).click();
+  await view.getByRole("button", { name: "Oldham" }).click();
   await expect(bars).toHaveCount(2);
-  await view.getByLabel("Tank").selectOption("Maul");
-  await expect(view.getByText(/No matches with this tank/)).toBeVisible();
-  await view.getByLabel("Tank").selectOption("");
+  await view.getByRole("button", { name: "Maul" }).click();
+  await expect(view.getByText(/No matches fit/)).toBeVisible();
+  await view.getByRole("button", { name: "Remove filter: Maul" }).click();
   // One bar is one match, and leads to it.
   await bars.first().click();
   await expect(
@@ -236,7 +237,8 @@ test("back returns to what was left, with its filter, place and time", async ({
       .getByRole("navigation", { name: "Menu" })
       .getByRole("link", { name: "Patterns" }),
   ).toHaveAttribute("aria-current", "page");
-  await page.getByLabel("Map").selectOption("Oldham");
+  await page.getByRole("button", { name: "Filter", exact: true }).click();
+  await page.getByRole("button", { name: "Oldham" }).click();
   await expect(page).toHaveURL(/#\/patterns\?map=Oldham$/);
   await page.evaluate(() => scrollTo(0, 300));
   await page.getByRole("link", { name: /Dealt/ }).last().click();
@@ -253,18 +255,24 @@ test("back returns to what was left, with its filter, place and time", async ({
   await page.goBack();
   await page.goBack();
   // The filter was one page, so one step back leaves it.
-  await expect(page.getByLabel("Map")).toHaveValue("Oldham");
+  await expect(
+    page.getByRole("button", { name: "Remove filter: Oldham" }),
+  ).toBeVisible();
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(300);
   await page.goBack();
   await expect(title).toHaveText("Maul on Newport");
   await page.goForward();
-  await expect(page.getByLabel("Map")).toHaveValue("Oldham");
+  await expect(
+    page.getByRole("button", { name: "Remove filter: Oldham" }),
+  ).toBeVisible();
 });
 test("an address opens its page, and says when a match is missing", async ({
   page,
 }) => {
   await page.goto("/#/patterns?map=Northbank");
-  await expect(page.getByLabel("Map")).toHaveValue("Northbank");
+  await expect(
+    page.getByRole("button", { name: "Remove filter: Northbank" }),
+  ).toBeVisible();
   await page.goto("/#/match/" + example.number + "/replay?t=100");
   await expect(page.getByRole("slider")).toHaveValue("100");
   await page.goto("/#/match/987");

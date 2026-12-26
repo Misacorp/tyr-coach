@@ -1,0 +1,123 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+import { mockNow, mockPort } from "../playwright.config";
+// Somebody signed in, with the real server behind the page. See docs/mock.md.
+test.use({ baseURL: "http://127.0.0.1:" + mockPort });
+async function enter(page: Page, as: string) {
+  await page.clock.setFixedTime(mockNow);
+  await page.goto("/sign-in?as=" + as);
+}
+const clean = async (page: Page) =>
+  expect(
+    (await new AxeBuilder({ page }).analyze()).violations.map((x) => x.id),
+  ).toEqual([]);
+
+test("the whole way in, and out again", async ({ page }) => {
+  await page.clock.setFixedTime(mockNow);
+  await page.goto("/");
+  await page.getByRole("link", { name: "Sign in with Discord" }).click();
+  await page.getByRole("link", { name: /^Somebody new/ }).click();
+  await page.getByRole("searchbox").fill("bea");
+  await page.getByRole("button", { name: /^Bea/ }).click();
+  await page.getByRole("link", { name: "Recent matches" }).first().click();
+  const view = page.getByRole("region", { name: "Recent matches" });
+  await expect(view.getByRole("listitem")).toHaveCount(2);
+  await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(
+    page.getByRole("link", { name: "Sign in with Discord" }),
+  ).toBeVisible();
+  // The server has forgotten this browser too.
+  expect((await page.request.get("/mine")).status()).toBe(401);
+});
+test("older matches, reports and insights come from the server", async ({
+  page,
+}) => {
+  await enter(page, "ada");
+  await expect(
+    page.getByRole("region", { name: "Report", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("Action replay")).toBeVisible();
+  await page
+    .getByRole("button", { name: /^(What works in|Where do you go on)/ })
+    .click();
+  await page.getByRole("textbox").fill("Hold the ridge.");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status")).toHaveText(/Saved/);
+  await page.keyboard.press("Escape");
+  await page.reload();
+  await page.getByRole("link", { name: "Settings" }).click();
+  await expect(page.getByText("Hold the ridge.")).toBeVisible();
+  await page.goto("/#/patterns");
+  await expect(page.getByRole("toolbar", { name: "Trade" })).toBeVisible();
+  await clean(page);
+});
+
+/** Counts how often the page asks the server for matches. */
+function asking(page: Page) {
+  const asked: URLSearchParams[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname === "/mine") asked.push(url.searchParams);
+  });
+  return asked;
+}
+test("filters wait behind a button, show pictures and ask the server once", async ({
+  page,
+}) => {
+  await enter(page, "ada");
+  const asked = asking(page);
+  await page.getByRole("link", { name: "Recent matches" }).first().click();
+  const view = page.getByRole("region", { name: "Recent matches" });
+  const rows = view.getByRole("listitem");
+  await expect(rows).toHaveCount(20);
+  const filter = view.getByRole("button", { name: "Filter", exact: true });
+  const panel = view.getByRole("region", { name: "Filter" });
+  await expect(panel).toHaveCount(0);
+  await filter.click();
+  await expect(filter).toHaveAttribute("aria-expanded", "true");
+  // Every tank has a picture, and every map except Dunes.
+  const pictures = panel.getByRole("button").locator("img");
+  await expect(pictures).toHaveCount(5 + 6);
+  for (const picture of await pictures.all())
+    expect(
+      await picture.evaluate((img: HTMLImageElement) => img.naturalWidth),
+    ).toBeGreaterThan(0);
+  await panel.getByRole("button", { name: "Tempest" }).click();
+  await expect(page).toHaveURL(/#\/matches\?tank=Tempest$/);
+  await expect(rows.filter({ hasNotText: "Tempest on" })).toHaveCount(0);
+  const many = await rows.count();
+  await panel.getByRole("button", { name: "This week" }).click();
+  await expect(rows.filter({ hasNotText: "Tempest on" })).toHaveCount(0);
+  // The address changes first, and then the list.
+  await expect.poll(() => rows.count()).toBeLessThan(many);
+  await expect(rows.first()).toBeVisible();
+  await clean(page);
+  // Each kind is one stop for the keyboard, with arrow keys inside.
+  await panel.getByRole("button", { name: "Maul" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/tank=Helio/);
+  // Shut, only what was chosen stays, and can be taken off.
+  await filter.click();
+  await expect(panel).toHaveCount(0);
+  await view.getByRole("button", { name: "Remove filter: Helio" }).click();
+  await view.getByRole("button", { name: "Remove filter: This week" }).click();
+  await expect(page).toHaveURL(/#\/matches$/);
+  // All of that together was one question.
+  expect(asked.filter((query) => query.has("most"))).toHaveLength(1);
+});
+test("a time asks only for the matches since then", async ({ page }) => {
+  await enter(page, "ada");
+  const asked = asking(page);
+  // The first page reaches back further than this week, so it costs nothing.
+  await page.goto("/#/matches?since=week");
+  const view = page.getByRole("region", { name: "Recent matches" });
+  await expect(view.getByRole("listitem").first()).toBeVisible();
+  await expect(view.getByText(/Loading/)).toHaveCount(0);
+  expect(asked).toHaveLength(0);
+  // Nothing fits, and that is no reason to look further.
+  await page.goto("/#/matches?since=today&map=Nowhere");
+  await expect(view.getByText(/No matches fit/)).toBeVisible();
+  expect(asked).toHaveLength(0);
+});

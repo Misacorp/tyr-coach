@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "vite",
+    "mock": "node platform/mock/server.ts",
     "build": "vite build",
     "check": "node scripts/tokens.mjs && node scripts/frontend.mjs check && prettier --check src tests platform index.html && tsc --noEmit && knip --include files,dependencies,unlisted,unresolved && node --test tests/*.test.ts \"platform/**/*.test.ts\" && npm run build",
     "verify": "npm run check && node --test scripts/*.test.mjs",

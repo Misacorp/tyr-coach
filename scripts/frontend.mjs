@@ -170,7 +170,7 @@ export function inspect(files, tokens) {
           report(
             line,
             "control",
-            "Use Button, Picker, Import or TimelineSlider in docs/catalog.md",
+            "Use Button, Search, Import or TimelineSlider in docs/catalog.md",
           );
         if (n.type === "JSXText" && /\p{L}/u.test(n.value)) copy(line);
         if (n.type === "JSXElement" || n.type === "JSXFragment") {

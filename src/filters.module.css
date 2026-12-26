@@ -1,0 +1,63 @@
+/* Filters wait behind one button. Only what is chosen stays in view. */
+.filters {
+  display: grid;
+  gap: var(--control);
+}
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--control);
+}
+.top > :first-child {
+  flex: 1;
+}
+.panel {
+  display: grid;
+  gap: var(--group);
+  padding: var(--group);
+  border: var(--hair) solid var(--line);
+  background: var(--panel);
+}
+.row {
+  display: grid;
+  gap: var(--control);
+}
+.row h3 {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--micro);
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+}
+.since {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--control);
+}
+/* Small enough that every choice fits in a window 600 high. */
+.tank,
+.map {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--hull), 1fr));
+  gap: var(--control);
+}
+.tank img {
+  width: 100%;
+  height: auto;
+}
+.map img {
+  width: 100%;
+  aspect-ratio: 5 / 2;
+  object-fit: cover;
+}
+/* A map without a picture keeps the shape of the others. */
+.map button > svg {
+  width: 100%;
+  aspect-ratio: 5 / 2;
+  height: auto;
+  padding: var(--control);
+  background: var(--surface);
+  color: var(--muted);
+}

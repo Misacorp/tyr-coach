@@ -8,12 +8,18 @@ test("every page survives its own address", () => {
     { page: "match", match: 0, tip: undefined },
     { page: "match", match: 12, tip: undefined },
     { page: "match", match: 12, tip: "crossfire" },
-    { page: "matches" },
+    { page: "matches", tank: undefined, map: undefined, since: undefined },
     { page: "replay", match: 12, at: 141 },
     { page: "replay", match: 12, at: undefined },
     { page: "replay", match: undefined, at: 5 },
-    { page: "patterns", tank: undefined, map: undefined },
-    { page: "patterns", tank: "Helio", map: "Wind Valley & more" },
+    { page: "patterns", tank: undefined, map: undefined, since: undefined },
+    {
+      page: "patterns",
+      tank: "Helio",
+      map: "Wind Valley & more",
+      since: undefined,
+    },
+    { page: "matches", tank: undefined, map: "Dunes", since: "week" },
     { page: "settings" },
   ];
   for (const page of pages) assert.deepEqual(routeOf(hrefOf(page)), page);

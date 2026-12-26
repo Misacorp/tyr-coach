@@ -1,20 +1,21 @@
+import { type Filter, isSpan } from "./filter.ts";
 export type Route =
   // With a tip, its moment plays.
   | { page: "match"; match?: number; tip?: string }
   | { page: "replay"; match?: number; at?: number }
-  | { page: "patterns"; tank?: string; map?: string }
-  | { page: "matches" }
+  | ({ page: "patterns" } & Filter)
+  | ({ page: "matches" } & Filter)
   | { page: "settings" };
 
 /** The address of a page. It lives behind the #, so it also works offline. */
 export function hrefOf(route: Route) {
   if (route.page === "settings") return "#/settings";
-  if (route.page === "matches") return "#/matches";
-  if (route.page === "patterns") {
+  if (route.page === "matches" || route.page === "patterns") {
     const query = new URLSearchParams();
     if (route.tank) query.set("tank", route.tank);
     if (route.map) query.set("map", route.map);
-    return "#/patterns" + (query.size ? "?" + query : "");
+    if (route.since) query.set("since", route.since);
+    return "#/" + route.page + (query.size ? "?" + query : "");
   }
   const match = route.match === undefined ? "" : "match/" + route.match;
   if (route.page === "match")
@@ -28,13 +29,15 @@ export function routeOf(hash: string): Route {
   const [path, search] = hash.replace(/^#\/?/, "").split("?");
   const query = new URLSearchParams(search);
   if (path === "settings") return { page: "settings" };
-  if (path === "matches") return { page: "matches" };
-  if (path === "patterns")
+  if (path === "matches" || path === "patterns") {
+    const since = query.get("since");
     return {
-      page: "patterns",
+      page: path,
       tank: query.get("tank") ?? undefined,
       map: query.get("map") ?? undefined,
+      since: isSpan(since) ? since : undefined,
     };
+  }
   const found = /^(?:match\/(\d{1,9})(?:\/|$))?(replay)?$/.exec(path);
   if (!found) return { page: "match" };
   const match = found[1] === undefined ? undefined : Number(found[1]);

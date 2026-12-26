@@ -18,8 +18,12 @@ type Props = {
     | "dense"
     | "small"
     | "cover"
+    // A picture with its name.
+    | "tile"
     | "nav";
   pressed?: boolean;
+  // For a button that shows or hides what follows it.
+  open?: boolean;
   disabled?: boolean;
 };
 /** Use when an action or toggle needs keyboard and pointer support. */
@@ -30,6 +34,7 @@ export function Button({
   action,
   variant = "regular",
   pressed,
+  open,
   disabled,
 }: Props) {
   const button = (
@@ -37,6 +42,7 @@ export function Button({
       className={styles[variant]}
       aria-label={label}
       aria-pressed={pressed}
+      aria-expanded={open}
       isDisabled={disabled}
       onPress={action}
     >

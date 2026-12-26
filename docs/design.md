@@ -86,7 +86,7 @@ Everything in the menu reaches from edge to edge, the logo too, so that the whol
 | Recent matches | Which match was that?        | Every match, a page of 20 at a time, with a quick look at the one under the pointer           |
 | Report         | How did this match go?       | Result, one tip to try and one to repeat, dealt against taken, an action replay of the moment |
 | Replay         | What exactly happened there? | The map as large as possible, both teams, exchanges in step with the timeline                 |
-| Patterns       | What keeps happening?        | Five graphs, for any tank and map                                                             |
+| Patterns       | What keeps happening?        | Five graphs, for any tank, map and time                                                       |
 | Settings       | Who am I here?               | The player, own insights, and signing out                                                     |
 
 ### Names and icons
@@ -126,6 +126,14 @@ Every match has one of these, and `src/ending.ts` picks the words for every scre
 A page and not a drawer any more (owner's choice of a prototype, 25 December 2026). A row leads to the replay, and its badge to the report. Pointing at a row shows a quick look: result, tips and damage. Every line there keeps its height, so nothing jumps from match to match. A tip in it leads to the report with its moment playing (`#/match/<number>?tip=<kind>`).
 
 The list loads 20 matches at a time, before the reader reaches the end. Whoever returns finds the match they came from.
+
+### Filters
+
+Recent matches and Patterns share one **Filter** button (`src/Filters.tsx`, owner's request of 26 December 2026). All filters wait behind it, so the page starts with matches and not with controls. While it is shut, only what was chosen shows, and a press on it takes it off.
+
+- **Time:** today, this week (from Monday) and this month. Two dates of one's own are a later step.
+- **Tank and map:** tiles with the game's own picture, so that a player recognises them before reading. Only what the player has matches for, the most played first. A map without a picture shows a map symbol in the same shape.
+- One choice of each kind. Pressing it again takes it off, so there is no "any".
 
 ## The replay page
 

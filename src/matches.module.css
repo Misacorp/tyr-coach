@@ -8,9 +8,6 @@
   margin: 0 auto;
   padding: var(--section);
 }
-.title {
-  margin-bottom: var(--control);
-}
 .list {
   display: grid;
   gap: var(--tight);

@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import type { Filter } from "./filter";
+import { Filters } from "./Filters";
 import { Forget } from "./Forget";
 import type { Matches as Source } from "./hooks/useMatches";
+import { useFiltered } from "./hooks/useFiltered";
 import { useNearEnd } from "./hooks/useNearEnd";
 import { MatchRow } from "./MatchRow";
 import { day, msg, stamp } from "./messages";
@@ -11,6 +14,8 @@ import s from "./matches.module.css";
 const step = 20;
 type Props = {
   matches: Source;
+  filter: Filter;
+  choose: (filter: Filter) => void;
   // When own replays arrived that nobody could read.
   unread: number[];
   // The match that was on screen before.
@@ -20,17 +25,18 @@ type Props = {
   clear: () => void;
 };
 /** Use when a player looks for one of their matches. */
-export function Matches({ matches, unread, last, kept, clear }: Props) {
-  const { list, more, older } = matches;
+export function Matches(props: Props) {
+  const { matches, filter, choose, unread, last, kept, clear } = props;
+  const { shown: list, loading, older } = useFiltered(matches, filter);
   const from = list.findIndex((b) => b.number === last);
   const [size, resize] = useState(Math.max(0, from) + step);
-  const [look, turn] = useState((list[from] ?? list[0]).number);
+  const [look, turn] = useState((list[from] ?? list[0])?.number);
   const seen = list.find((b) => b.number === look) ?? list[0];
-  const rest = more || size < list.length;
+  const rest = loading || !!older || size < list.length;
   const end = useNearEnd<HTMLParagraphElement>(
     Math.min(size, list.length),
     async () => {
-      if (size + step > list.length) await older();
+      if (size + step > list.length) await older?.();
       resize((n) => n + step);
     },
   );
@@ -47,12 +53,15 @@ export function Matches({ matches, unread, last, kept, clear }: Props) {
   return (
     <section className={s.page} aria-label={msg.recent}>
       <div className={h.group}>
-        <h2 className={s.title}>{msg.recent}</h2>
+        <Filters matches={matches} filter={filter} choose={choose}>
+          <h2>{msg.recent}</h2>
+        </Filters>
         {unread.length > 0 && (
           <p className={s.unread}>
             {msg.missedAll(unread.map((at) => stamp(new Date(at))))}
           </p>
         )}
+        {!list.length && !loading && <p>{msg.noneLike}</p>}
         <ul ref={place} className={s.list}>
           {list.slice(0, size).map((b, i) => {
             const date = day(b);
@@ -86,9 +95,14 @@ export function Matches({ matches, unread, last, kept, clear }: Props) {
         )}
         {kept > 0 && !rest && <Forget kept={kept} clear={clear} />}
       </div>
-      <aside className={[h.group, s.look].join(" ")} aria-label={msg.quickLook}>
-        <QuickLook key={seen.number} m={seen} matches={matches} />
-      </aside>
+      {seen && (
+        <aside
+          className={[h.group, s.look].join(" ")}
+          aria-label={msg.quickLook}
+        >
+          <QuickLook key={seen.number} m={seen} matches={matches} />
+        </aside>
+      )}
     </section>
   );
 }

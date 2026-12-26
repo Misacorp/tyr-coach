@@ -165,16 +165,17 @@ export function App({ saved, online }: Props) {
             unread={hosted.unread}
             last={shown.current}
             matches={matches}
+            filter={route}
+            choose={(filter) => go({ ...filter, page: "matches" }, true)}
             kept={intake.kept}
             clear={intake.clear}
           />
         ) : route.page === "patterns" ? (
           <Patterns
             matches={matches}
-            tank={route.tank}
-            map={route.map}
+            filter={route}
             // A filter is a change of this page, not another page.
-            filter={(tank, map) => go({ page: "patterns", tank, map }, true)}
+            choose={(filter) => go({ ...filter, page: "patterns" }, true)}
           />
         ) : seeking ? null : !over ? (
           <Home

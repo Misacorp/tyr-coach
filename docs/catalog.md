@@ -38,6 +38,15 @@ import { useFileDrop } from "./src/hooks/useFileDrop"
 type Signature = (open: (files: File[]) => void) => ReturnType<typeof useFileDrop>
 ```
 
+## useFiltered
+
+Use when a page shows only some of the matches, and older ones may be missing.
+
+```ts
+import { useFiltered } from "./src/hooks/useFiltered"
+type Signature = (matches: Matches, filter: Filter) => ReturnType<typeof useFiltered>
+```
+
 ## useGround
 
 Use when a replay map needs good and bad ground from every match on it.
@@ -165,8 +174,12 @@ type Props = {
     | "dense"
     | "small"
     | "cover"
+    // A picture with its name.
+    | "tile"
     | "nav";
   pressed?: boolean;
+  // For a button that shows or hides what follows it.
+  open?: boolean;
   disabled?: boolean;
 };
 ```
@@ -236,20 +249,6 @@ type Props = {
     | "mark";
   // The page on screen.
   current?: boolean;
-};
-```
-
-## Picker
-
-Use when choosing one value from a short list.
-
-```ts
-import { Picker } from "./src/ui/Picker"
-type Props = {
-  label: string;
-  value: string;
-  options: { value: string; label: string }[];
-  choose: (value: string) => void;
 };
 ```
 

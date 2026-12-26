@@ -3,8 +3,7 @@
 .quiet,
 .row,
 .dense,
-.small,
-.select {
+.small {
   font: inherit;
   font-size: var(--caption);
   font-weight: var(--bold);
@@ -20,10 +19,6 @@
   min-width: var(--target);
   cursor: pointer;
   transition: background-color var(--quick);
-}
-.select {
-  max-width: 100%;
-  text-overflow: ellipsis;
 }
 .small {
   min-height: var(--page);
@@ -85,6 +80,29 @@
   color: var(--primary);
   border-color: var(--primary);
 }
+/* The picture reaches the edges, and the name stands below it. */
+.tile {
+  font: inherit;
+  font-size: var(--micro);
+  font-weight: var(--bold);
+  display: grid;
+  align-content: space-between;
+  justify-items: center;
+  gap: var(--tight);
+  padding: 0 0 var(--tight);
+  border: var(--hair) solid var(--line);
+  background: var(--raised);
+  color: var(--text);
+  cursor: pointer;
+  transition: background-color var(--quick);
+}
+.tile:hover {
+  background: var(--line);
+}
+.tile[aria-pressed="true"] {
+  color: var(--primary);
+  border-color: var(--primary);
+}
 .row,
 .dense {
   width: 100%;
@@ -122,8 +140,7 @@
 }
 /* Three states, three signs. A pointer changes the background, a choice has a
    border, and the keyboard focus is a ring in place of that border. */
-.regular:hover,
-.select:hover {
+.regular:hover {
   background: var(--line);
 }
 .small:hover,

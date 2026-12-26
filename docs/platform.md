@@ -38,9 +38,11 @@ By the owner, in the [Developer Portal](https://discord.com/developers/applicati
 4. In Discord: Settings, Advanced, Developer Mode. Then start it in a voice channel of a small server.
 5. Friends: add them as App Testers, at most 50. Until Discord verifies the application, it only starts in servers with fewer than 25 members.
 
+Seen on the live address on 26 December 2026, without a Discord client: the proxy hands over the page and its pictures, keeps the `Origin` header, and the server refuses made-up codes and other sites.
+
 Try these on the real thing, because a test here cannot:
 
-- Discord's proxy keeps the `Origin` header and the cookie. If not, signing in fails and shows nothing private.
+- Discord's proxy keeps the cookie. If not, signing in fails and shows nothing private.
 - Discord sends requests for many people from few internet addresses. The limit of 60 sign-ins a minute for one address may then be shared.
 - Reloading the frame may hang while it waits for Discord.
 - The page has no microphone there, so [speaking](voice.md) stays on the web page.

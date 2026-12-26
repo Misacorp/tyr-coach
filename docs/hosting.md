@@ -14,7 +14,7 @@ Browser --6. sign in with Discord, then my reports--> Worker
 
 | Folder in `platform` | Holds |
 | --- | --- |
-| `cloudflare` | `hosted.ts` is the Worker: it knows people, gives out addresses and keeps reports. `worker.ts` is where Cloudflare starts, because its runtime refuses a file that exports plain values. `viewer.ts` is everything a browser may do, `activity.ts` the same inside Discord ([switched off](platform.md)), `session.ts` signs who it is, `pool.ts` knows who played in which match, `insights.ts` keeps what players write, and `count.ts` counts for the daily limits. `schema.sql` is the bookkeeping in D1 |
+| `cloudflare` | `hosted.ts` is the Worker: it knows people, gives out addresses and keeps reports. `worker.ts` is where Cloudflare starts, because its runtime refuses a file that exports plain values. `viewer.ts` is everything a browser may do, `activity.ts` the same [inside Discord](platform.md), `session.ts` signs who it is, `pool.ts` knows who played in which match, `insights.ts` keeps what players write, and `count.ts` counts for the daily limits. `schema.sql` is the bookkeeping in D1 |
 | `aws` | `stack.ts` lists everything at AWS, in CDK. `reader` is the code of the Lambda. [`kill-switch`](../platform/aws/kill-switch/README.md) is a separate tool for any project |
 | `shared` | What several places use: the limits, the signatures for S3 and stand-ins for tests |
 | `local` | The owner's computer: `people.ts` makes and withdraws keys and turns uploads off and on. It also links a Discord account to a player. `collect.ts` brings the reports of one person here. Also the watcher and the receiver |

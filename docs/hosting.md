@@ -78,6 +78,8 @@ A report is a quarter of a megabyte, and its summary 600 bytes, or about 1,100 w
 
 **After a change of a tip, a graph's rule or `Brief`, raise `briefVersion` and refill the table.** An app does not read summaries of another version, so matches are missing until then:
 
+A new field that may be missing (`driven?`) keeps the version, so nothing disappears in between. The refill only fills it in for older matches.
+
 1. Deploy the Worker, then the Lambda.
 2. `npm run refill -- "$FOLDER" <address>` reads every report again and writes `$FOLDER/Refill.sql`. It holds the names of squadmates, so it stays private.
 3. `npx wrangler@4.177.0 d1 execute tyr-coach --remote --file "$FOLDER/Refill.sql" --config platform/cloudflare/wrangler.jsonc`

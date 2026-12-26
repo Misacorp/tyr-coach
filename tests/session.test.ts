@@ -163,6 +163,24 @@ test("healing counts what was given to others, and what came back", () => {
   // An old report does not know who healed.
   assert.equal(mates(match({ health })).Rowan.healed, null);
 });
+test("the way of a tank counts, but not its trembling or an error", () => {
+  const way = (...places: [number, number][]) => {
+    const players = example.players.map((p) =>
+      p.id === "p1"
+        ? { ...p, positions: places.map(([x, y], t) => ({ t, x, y, z: 0 })) }
+        : p,
+    );
+    return mates(match({ players })).Finch.driven;
+  };
+  assert.equal(way(), 0);
+  // Forth and back is a way too.
+  assert.equal(way([0, 0], [30, 40], [30, 0], [0, 0]), 120);
+  assert.equal(way([5, 5], [5.4, 5], [5, 5.4], [5.3, 5.2]), 0);
+  // Slow steps add up.
+  assert.equal(way([0, 0], [0.6, 0], [1.2, 0], [1.8, 0], [2.4, 0]), 2);
+  // An Alecto dashes 24 meters at once. Nothing jumps 300.
+  assert.equal(way([0, 0], [24, 0], [324, 0], [334, 0]), 34);
+});
 test("hitting back counts soon after, and only at whoever hit", () => {
   const { Finch, Rowan } = mates(
     match({
@@ -393,7 +411,9 @@ test("the highest average gets the card, however many matches it was", () => {
         ),
       ),
     )
-      .highlights.filter((h) => ["wall", "medic", "regained"].includes(h.kind))
+      .highlights.filter((h) =>
+        ["wall", "medic", "regained", "driven"].includes(h.kind),
+      )
       .map((h) => [h.kind, h.who?.name, h.amount, h.of, h.best]);
   const times = <T>(n: number, x: T) => Array.from({ length: n }, () => x);
   // Matches without a scoreboard do not count, not even as zero.
@@ -423,6 +443,9 @@ test("the highest average gets the card, however many matches it was", () => {
   const heals = times(3, { Ann: 540, Bob: 0 });
   assert.deepEqual(play(heals, "healed"), [["medic", "Ann", 540, 3, 540]]);
   assert.deepEqual(play(heals, "regained")[0][0], "regained");
+  assert.deepEqual(play(times(3, { Ann: 2000, Bob: 1500 }), "driven"), [
+    ["driven", "Ann", 2000, 3, 2000],
+  ]);
   // Old matches do not say who healed.
   assert.deepEqual(play(times(3, { Ann: null, Bob: null }), "healed"), []);
 });
@@ -441,7 +464,13 @@ test("a card shows the match where a friend did the most of it", () => {
       { damage: 2000, tank: "Pyre" },
       { struck: 12, backed: { Ann: 9 } },
     ),
-    on(30, "Core", { damage: 100, tank: null, alone: 5, blocked: 70 }),
+    on(30, "Core", {
+      damage: 100,
+      tank: null,
+      alone: 5,
+      blocked: 70,
+      driven: 1500,
+    }),
     on(40, "Ruins", { damage: null, finished: ["Cy"] }, { backed: { Ann: 2 } }),
   ];
   const award = (kind: Award["kind"], whom?: Highlight["whom"]) =>
@@ -456,6 +485,7 @@ test("a card shows the match where a friend did the most of it", () => {
   assert.deepEqual(proof("damage"), ["Scorch", "Pyre", 2000]);
   assert.deepEqual(proof("last"), ["Core", null, 5]);
   assert.deepEqual(proof("wall"), ["Core", null, 70]);
+  assert.deepEqual(proof("driven"), ["Core", null, 1500]);
   assert.deepEqual(proof("finish", whom), ["Fields", "Maul", 1]);
   assert.deepEqual(proof("back", whom), ["Scorch", "Pyre", 9]);
   // Nothing that shows it, a match alone, and nobody in particular.
@@ -515,6 +545,13 @@ test("a match deals its own cards, for what one did and the others did not", () 
   ]);
   assert.deepEqual(deal([mate("Ann"), mate("Bob")], "Bob"), ["Bob opened 49"]);
   assert.deepEqual(deal(list, "Ann")[1], "Ann eyes 900");
+  // Friends in one place drove as far. Older briefs do not know it.
+  const drive = (ann: number, bob?: number) =>
+    deal([mate("Ann", { driven: ann }), mate("Bob", { driven: bob })]);
+  assert.deepEqual(drive(3404, 1200), ["Ann driven 3404"]);
+  assert.deepEqual(drive(2100, 1900), []);
+  assert.deepEqual(drive(900, 100), []);
+  assert.deepEqual(deal([mate("Ann"), mate("Bob")]), []);
   // One tank is no pattern, two are.
   const finish = (...finished: string[]) =>
     deal([mate("Ann", { finished }), mate("Bob")]);

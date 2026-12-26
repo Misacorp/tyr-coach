@@ -3,7 +3,7 @@ import type { Report } from "./report.ts";
 import { scored, shotSummary } from "./shots.ts";
 import { model, type Tank } from "./tanks.ts";
 
-// Squad v3. What friends who play together did in one match, for the averages
+// Squad v4. What friends who play together did in one match, for the averages
 // of a session. See docs/replays.md#squad-sessions.
 export type Mate = {
   name: string;
@@ -28,6 +28,8 @@ export type Mate = {
   healed: number | null;
   // Health this player got back, from anywhere.
   regained: number;
+  // Meters on the ground. Missing in briefs from before this was counted.
+  driven?: number;
   // Tanks this player destroyed after a squadmate did most of the damage.
   finished: string[];
   // How often an opponent hit this player, and how often each squadmate hit
@@ -59,6 +61,21 @@ export type Squad = {
 
 const together = 10;
 const burstS = 20;
+
+/** The way of a tank in meters. A tank that stands still trembles a little, so
+ * only a step of a meter counts. A longer one than any tank can make at once is
+ * an error in the recording. */
+function driven(positions: Report["players"][number]["positions"]) {
+  let [last] = positions;
+  let sum = 0;
+  for (const p of positions) {
+    const step = Math.hypot(p.x - last.x, p.y - last.y);
+    if (step < 1) continue;
+    if (step <= 50) sum += step;
+    last = p;
+  }
+  return Math.round(sum);
+}
 
 /** Nothing for a player without a squad. */
 export function squadOf(m: Report): Squad | null {
@@ -168,6 +185,7 @@ export function squadOf(m: Report): Squad | null {
       ),
       healed: m.heals ? sum(m.heals.filter((h) => h.healer === id)) : null,
       regained: sum(back.filter((h) => h.player === id)),
+      driven: driven(player.positions),
       finished: m.deaths.flatMap((d) => {
         if (d.killer !== id || !foes.has(d.victim)) return [];
         const helper = most(d.victim, d.t);

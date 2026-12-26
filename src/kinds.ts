@@ -8,6 +8,7 @@ import {
   HeartHandshake,
   HeartPulse,
   Link2Off,
+  Route,
   Shield,
   Skull,
   Target,
@@ -26,6 +27,7 @@ export const kindIcons: Record<Kind, typeof Eye> = {
   damage: Flame,
   back: HeartHandshake,
   medic: BriefcaseMedical,
+  driven: Route,
   regained: HeartPulse,
   focus: Target,
 };

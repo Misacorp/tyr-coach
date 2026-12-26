@@ -2,7 +2,7 @@ import type { Brief } from "./brief.ts";
 import { newest } from "./history.ts";
 import type { Burst, Mate, Squad } from "./squad.ts";
 
-// Session v4. Matches that follow each other without a long break. Friends come
+// Session v5. Matches that follow each other without a long break. Friends come
 // and go, so everything is an average over the matches that each one played.
 const longestBreak = 20 * 60;
 const enough = 3;
@@ -59,6 +59,7 @@ export type Kind =
   | "damage"
   | "back"
   | "medic"
+  | "driven"
   | "regained"
   | "focus";
 /** What a friend can be celebrated for with a card. */
@@ -162,11 +163,18 @@ export function scoresOf(session: Brief[]) {
   const highest = (
     kind: Kind,
     least: number,
-    key: "damage" | "assist" | "blocked" | "followed" | "healed" | "regained",
+    key:
+      | "damage"
+      | "assist"
+      | "blocked"
+      | "followed"
+      | "healed"
+      | "regained"
+      | "driven",
   ): Highlight[] => {
     const [first, ...others] = regulars
       .map(({ who, own }) => {
-        const values = known(own.map((x) => x[key]));
+        const values = known(own.map((x) => x[key] ?? null));
         const amount = mean(values) ?? 0;
         return { who, amount, of: values.length, best: Math.max(...values) };
       })
@@ -193,6 +201,7 @@ export function scoresOf(session: Brief[]) {
     ...highest("followed", 50, "followed"),
     ...highest("medic", 100, "healed"),
     ...highest("regained", 100, "regained"),
+    ...highest("driven", 1000, "driven"),
     ...top(
       regulars.flatMap(({ who, own }) =>
         regulars.flatMap(({ who: whom, played }) => {
@@ -271,7 +280,7 @@ export type Proof = {
 function peaks(matches: Brief[], { kind, who, whom }: Award): Proof[] {
   type Best = Pick<Proof, "amount" | "of"> & { rank?: number; at?: number };
   const inMatch = (q: Squad, x: Mate): Best | undefined => {
-    const some = (amount: number | null) => (amount ? { amount } : undefined);
+    const some = (amount?: number | null) => (amount ? { amount } : undefined);
     switch (kind) {
       case "last":
         return ends(q).last === x.name ? { amount: x.alone } : undefined;
@@ -292,6 +301,8 @@ function peaks(matches: Brief[], { kind, who, whom }: Award): Proof[] {
         return some(x.damage);
       case "medic":
         return some(x.healed);
+      case "driven":
+        return some(x.driven);
       case "back": {
         const other = q.mates.find((y) => y.name === whom?.name);
         const amount = other?.backed[x.name];
@@ -326,7 +337,7 @@ export function proofsOf(matches: Brief[], given: Award[]) {
   return proofs;
 }
 
-/** Cards v1. What each friend did in one match that the others did much less of.
+/** Cards v2. What each friend did in one match that the others did much less of.
  * Whoever did nothing like that has no card. */
 export function cardsOf(b: Brief): { award: Award; proof: Proof }[] {
   const { squad, map, number } = b;
@@ -349,7 +360,16 @@ export function cardsOf(b: Brief): { award: Award; proof: Proof }[] {
     return { who: x, ...times.sort((a, b) => b.amount - a.amount)[0] };
   };
   const plain =
-    (key: "damage" | "assist" | "blocked" | "followed" | "healed" | "alone") =>
+    (
+      key:
+        | "damage"
+        | "assist"
+        | "blocked"
+        | "followed"
+        | "healed"
+        | "driven"
+        | "alone",
+    ) =>
     (who: Mate): Found => ({ who, amount: who[key] ?? 0 });
   // Below these numbers nothing is worth a card.
   const kinds: [CardKind, number, (x: Mate) => Found][] = [
@@ -359,6 +379,7 @@ export function cardsOf(b: Brief): { award: Award; proof: Proof }[] {
     ["medic", 100, plain("healed")],
     ["followed", 50, plain("followed")],
     ["last", 150, plain("alone")],
+    ["driven", 1000, plain("driven")],
     ["finish", 2, finished],
     ["back", 2, backed],
     [

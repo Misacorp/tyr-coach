@@ -91,7 +91,7 @@ The summary shows the scoreboard's blocked total when the recording has one. Oth
 
 ## Squad sessions
 
-Squad v3 (`src/squad.ts`) holds what each squadmate did in one match, and session v4 (`src/session.ts`) adds a series of matches up. A break of more than 20 minutes, from the end of one recording to the start of the next, begins a new session. In 49 matches the breaks within a session were 1 to 8 minutes, and one of 27 minutes came with other squadmates.
+Squad v4 (`src/squad.ts`) holds what each squadmate did in one match, and session v5 (`src/session.ts`) adds a series of matches up. A break of more than 20 minutes, from the end of one recording to the start of the next, begins a new session. In 49 matches the breaks within a session were 1 to 8 minutes, and one of 27 minutes came with other squadmates.
 
 The squad is the party, or the clan while the party is unknown. Everything describes, and nothing is advice. A line appears from three matches on, and only when it is at least 1.25 times what an even split would give.
 
@@ -107,6 +107,7 @@ The squad is the party, or the clan while the party is unknown. Everything descr
 | Eyes, wall | Spotting assist (at least 300) and blocked damage (at least 200) a match | |
 | Medic | Health that shells of this player gave to others. At least 100 a match. | |
 | Most health back | Health regained from anywhere, at least 100 a match. A line, never a card. | |
+| Drives the farthest | Meters on the ground, at least 1,000 a match. A position comes at most 0.9 seconds after the one before. Only steps of a meter count, because a tank that stands still trembles (1 to 2% of the sum). A step above 50 m is an error. The largest real one was the dash of an Alecto, 20 to 24 m. In 32 matches the squad drove up to 3.4 km each, and one drove at least 1.25 times the average of the others in 22. | |
 | The same tanks | Damage within 10 seconds of a squadmate's hit on the same tank, at least 25% of all | 18%, 30%, 28% |
 
 A player who survived is counted only when the recording has a scoreboard or everybody fell. Otherwise the ones who fell would count and the ones who lived would not. Average damage uses scoreboards only.
@@ -119,7 +120,7 @@ Each friend gets one card, the one with the largest lead. **Falling first is no 
 
 ### Cards of one match
 
-Cards v1 (`cardsOf` in `src/session.ts`) are for Home and use one match only. A card needs the smallest amount from the table above, here for that one match, and at least 1.25 times the average of the other friends. Damage after the others fell needs 150, hits answered need 2, and tanks finished for one friend need 2, because a single one was a weak card. Values that a recording without a scoreboard does not know count as nothing. Each friend gets the card with the largest lead. Somebody always lands the first hit, so that one comes last. In 45 matches, 32 had friends, and all of those had at least one card.
+Cards v2 (`cardsOf` in `src/session.ts`) are for Home and use one match only. A card needs the smallest amount from the table above, here for that one match, and at least 1.25 times the average of the other friends. Damage after the others fell needs 150, hits answered need 2, and tanks finished for one friend need 2, because a single one was a weak card. Values that a recording without a scoreboard does not know count as nothing. Each friend gets the card with the largest lead. Somebody always lands the first hit, so that one comes last. In 45 matches, 32 had friends, and all of those had at least one card.
 
 ### Healing
 

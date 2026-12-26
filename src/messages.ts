@@ -433,6 +433,7 @@ export const msg = {
     damage: "The heavy hitter",
     back: "The bodyguard",
     medic: "The medic",
+    driven: "The explorer",
   },
   // The number on the card of a friend is from their best match. Below it
   // stands what it counts, and nothing else.
@@ -457,6 +458,10 @@ export const msg = {
     wall: counted("damage blocked"),
     damage: counted("damage dealt"),
     medic: counted("health given to others"),
+    driven: (_: Counted, { amount }: Shown, here: boolean) => [
+      kilometers(amount),
+      "driven" + (here ? "" : " in one match"),
+    ],
     back: (x: Counted, { amount, of = 0 }: Shown) => [
       count(amount) + "/" + count(of),
       "hits on " + x.whom + " answered",
@@ -536,6 +541,10 @@ export const msg = {
     regained: (x: Told) => ({
       title: x.who + (x.you ? " get" : " gets") + " the most health back",
       detail: average("health regained", x),
+    }),
+    driven: (x: Told) => ({
+      title: x.who + (x.you ? " drive" : " drives") + " the farthest",
+      detail: average("meters", x),
     }),
     damage: (x: Told) => ({
       title: x.who + (x.you ? " deal" : " deals") + " the most damage",
@@ -666,6 +675,13 @@ export function day(m: { played?: string }, now = new Date()) {
 }
 export const count = (n: number) =>
   new Intl.NumberFormat("en").format(Math.round(n));
+const kilometers = (meters: number) =>
+  new Intl.NumberFormat("en", {
+    style: "unit",
+    unit: "kilometer",
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(meters / 1000);
 export const share = (n: number) =>
   new Intl.NumberFormat("en", { style: "percent" }).format(n);
 export const signed = (n: number) =>

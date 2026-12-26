@@ -274,7 +274,8 @@
   display: grid;
   flex: none;
   grid-template-columns: repeat(8, minmax(0, 1fr));
-  /* Definite, so that many marks stand side by side. */
+  /* Definite, also for the row, so that many marks stand side by side. */
+  grid-template-rows: minmax(0, 1fr);
   height: var(--graph);
   margin: 0;
   padding: 0;
@@ -298,9 +299,21 @@
 .early div {
   background: var(--raised);
 }
-.fall .outcome {
+.fall a {
   width: var(--section);
   height: var(--section);
+}
+.many a {
+  width: var(--group);
+  height: var(--group);
+}
+.most a {
+  width: var(--inset);
+  height: var(--inset);
+}
+.fall .outcome {
+  width: 100%;
+  height: 100%;
 }
 .fall li span {
   height: var(--page);

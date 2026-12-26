@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import type { Matches } from "./hooks/useMatches";
 import { msg } from "./messages";
 import { hrefOf } from "./routes";
-import { Shortcuts } from "./Shortcuts";
+import { Refresh } from "./Refresh";
 import { Link } from "./ui/Link";
 import s from "./match.module.css";
 type Props = {
@@ -40,16 +40,19 @@ export function MatchSteps({ matches, number, page = "match" }: Props) {
       <span>{before && step(at + 1, msg.previousMatch, true)}</span>
       {!small && (
         <span>
-          {at > 0 ? (
+          {at > 0 && (
             <Link variant="small" href={to(0)}>
               {msg.latestMatch}
             </Link>
-          ) : (
-            <Shortcuts />
           )}
         </span>
       )}
-      <span>{at > 0 && step(at - 1, msg.nextMatch, false)}</span>
+      <span>
+        {at > 0
+          ? step(at - 1, msg.nextMatch, false)
+          : // The next match goes here once it is there.
+            !small && matches.look && <Refresh look={matches.look} />}
+      </span>
     </nav>
   );
 }

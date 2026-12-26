@@ -24,6 +24,7 @@ test("the owner reads votes on tips first, then tanks and maps", () => {
       said({}),
       said({ about: "map" }),
       said({ about: "match" }),
+      said({ about: "team", map: "/Game/Map_Expanse", text: "Hold." }),
     ],
     "https://a.example",
   );
@@ -34,6 +35,8 @@ test("the owner reads votes on tips first, then tanks and maps", () => {
   );
   assert.match(page, /### Maul\n\n- Ann, Maul on Core/);
   assert.match(page, /### Core\n/);
+  assert.match(page, /## What teammates should do\n\n### Expanse\n/);
+  assert.doesNotMatch(page, /\| team \|/);
 });
 test("a text of a stranger stays a quote", () => {
   const page = digest(

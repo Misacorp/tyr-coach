@@ -41,6 +41,8 @@ export function Home({ matches, b, m, tip, note, tell }: Props) {
     return found.length ? found : [whole];
   }, [m]);
   const scene = scenes.find((x) => x.kind === chosen) ?? scenes[0];
+  // A single moment plays already, so there is nothing to choose.
+  const several = b.tips.filter((f) => f.t !== null).length > 1;
   const before = useAlike(matches, b);
   const fix = b.tips.find((f) => !f.good);
   const streak = fix ? habit(before, b, fix.kind) : [];
@@ -61,8 +63,10 @@ export function Home({ matches, b, m, tip, note, tell }: Props) {
               <Tip
                 key={f.kind}
                 finding={f}
-                choose={f.t === null ? undefined : () => choose(f.kind)}
-                chosen={scene?.kind === f.kind}
+                choose={
+                  several && f.t !== null ? () => choose(f.kind) : undefined
+                }
+                chosen={several && scene?.kind === f.kind}
                 tell={tell && (() => tell(f.kind))}
               >
                 {!f.good && b.tank && streak.length >= 5 && (

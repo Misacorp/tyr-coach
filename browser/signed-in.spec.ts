@@ -38,12 +38,10 @@ test("older matches, reports and insights come from the server", async ({
     page.getByRole("region", { name: "Report", exact: true }),
   ).toBeVisible();
   await expect(page.getByText("Action replay")).toBeVisible();
-  await page
-    .getByRole("button", { name: /^(What works in|Where do you go on)/ })
-    .click();
+  await page.getByRole("button", { name: /this match\?$/ }).click();
   await page.getByRole("textbox").fill("Hold the ridge.");
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("status")).toHaveText(/Saved/);
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText(/^Sent/)).toBeVisible();
   await page.keyboard.press("Escape");
   await page.reload();
   await page.getByRole("link", { name: "Settings" }).click();
@@ -51,6 +49,24 @@ test("older matches, reports and insights come from the server", async ({
   await page.goto("/#/patterns");
   await expect(page.getByRole("toolbar", { name: "Trade" })).toBeVisible();
   await clean(page);
+  // However many matches there are, each mark stays above its place.
+  const fall = page.getByRole("toolbar", { name: "Survival" });
+  for (const width of [1280, 1024, 390]) {
+    await page.setViewportSize({ width, height: 720 });
+    // Both at once, because the page is still moving after a new size.
+    const [marks, outside] = await fall.getByRole("list").evaluate((list) => {
+      const box = list.getBoundingClientRect();
+      const all = [...list.querySelectorAll("a")].map((a) =>
+        a.getBoundingClientRect(),
+      );
+      const out = all.filter(
+        (r) => r.top < box.top - 1 || r.bottom > box.bottom,
+      );
+      return [all.length, out.length];
+    });
+    expect(marks).toBeGreaterThan(40);
+    expect(outside).toBe(0);
+  }
 });
 
 /** Counts how often the page asks the server for matches. */

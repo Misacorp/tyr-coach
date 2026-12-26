@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Brief } from "../brief";
 import { msg } from "../messages";
 import type { Answer, Pool } from "../online";
@@ -21,17 +21,20 @@ export function useOnline(online?: Online) {
   const [out, leave] = useState(false);
   // When own replays arrived lately that nobody could read.
   const [unread, miss] = useState(online?.first?.unread ?? []);
+  const ask = useRef<() => Promise<boolean | undefined>>(undefined);
   useEffect(() => {
     if (!online) return;
     let timer = 0,
       failures = 0,
       looking = false,
       over = false;
+    /** Whether there was something new, or nothing if the server did not say. */
     async function look() {
       window.clearTimeout(timer);
       // Nobody waits for a match in a hidden tab.
       if (looking || over || document.hidden) return;
       looking = true;
+      let fresh: boolean | undefined;
       try {
         const answer = await online!.pool.look();
         if (over) return;
@@ -40,11 +43,12 @@ export function useOnline(online?: Online) {
           say("");
           call(answer.name);
           miss(answer.unread);
-          if (answer.fresh) update(online!.pool.matches());
+          fresh = answer.fresh;
+          if (fresh) update(online!.pool.matches());
         } else {
           over = true;
           leave(true);
-          return say(msg.signedOut);
+          return void say(msg.signedOut);
         }
       } catch {
         failures++;
@@ -56,7 +60,9 @@ export function useOnline(online?: Online) {
         look,
         failures ? Math.min(minute, soon * failures) : minute,
       );
+      return fresh;
     }
+    ask.current = look;
     if (online.first) timer = window.setTimeout(look, minute);
     else look();
     document.addEventListener("visibilitychange", look);
@@ -66,6 +72,8 @@ export function useOnline(online?: Online) {
       document.removeEventListener("visibilitychange", look);
     };
   }, [online]);
+  /** Looks at once, for somebody who does not want to wait for the next time. */
+  const look = useCallback(async () => ask.current?.(), []);
   const older = useMemo(
     () => async (want?: Parameters<Pool["older"]>[0]) => {
       try {
@@ -84,6 +92,7 @@ export function useOnline(online?: Online) {
     trouble,
     // Signed out, so nothing new will come.
     out,
+    look,
     older,
     more: pool?.more() ?? false,
     unread,

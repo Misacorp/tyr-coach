@@ -108,6 +108,11 @@ export const msg = {
   yesterday: "Yesterday",
   previousMatch: "Previous match",
   nextMatch: "Next match",
+  refresh: "Look for a new match",
+  // Measured on 30 matches: 42 to 55 seconds.
+  refreshTip:
+    "Look for a new match. They usually arrive about 50 seconds after the end.",
+  nothingNew: "Nothing new yet",
   latestMatch: "Latest match",
   viewReplay: "View full replay",
   actionReplay: "Action replay",
@@ -368,9 +373,14 @@ export const msg = {
     times.join(msg.separator),
   // The label of a button that asks what only a player knows.
   ask: {
-    tank: (tank: string) => "What works in " + tank + ", and what does not?",
-    map: (map: string) => "Where do you go on " + map + ", and why?",
-    match: "What decided this match?",
+    match: (end: "won" | "lost" | undefined) =>
+      end === "won"
+        ? "What won this match?"
+        : end === "lost"
+          ? "What would have turned this match?"
+          : "What mattered most in this match?",
+    team: (map: string) =>
+      "What do you want your teammates to do on " + map + "?",
     tip: "Does this tip fit what happened?",
   },
   yourInsight: "Your insight",
@@ -378,18 +388,19 @@ export const msg = {
   tellNow: "Write about this moment",
   subject: "Subject",
   thisMatch: "This match",
+  teammates: "Teammates",
+  teammatesOn: (map: string) => "Teammates on " + map,
   fits: "Fits",
   fitsNot: "Does not fit",
   moment: (at: string) => "At " + at,
-  save: "Save",
-  insightSaved: "Saved. Thank you!",
+  send: "Send",
+  changeInsight: "Update",
+  insightSaved: "Sent. Thank you! You can still change it.",
   insightRemoved: "Removed.",
   removeInsight: "Remove this insight",
-  noInsights:
-    "Nothing yet. A report asks you about your tank, the map and its tips.",
+  noInsights: "Nothing yet. A report asks you about the match and its tips.",
   loadingInsights: "Loading what you wrote…",
-  whoReads:
-    "English or Finnish. Only you and the maker of Tyr Coach can read it. It helps to improve the tips.",
+  whyTell: "Your feedback helps improve the tips in Tyr Coach.",
   settings: "Settings",
   player: "Player",
   aboutPlayer:

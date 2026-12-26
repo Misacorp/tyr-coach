@@ -16,7 +16,9 @@ const nameOf = ({ about, tank, map }: Insight) =>
       ? mapName(map)
       : about === "match"
         ? msg.thisMatch
-        : (msg.advice[about as FindingKind]?.("", "").title ?? about);
+        : about === "team"
+          ? msg.teammatesOn(mapName(map))
+          : (msg.advice[about as FindingKind]?.("", "").title ?? about);
 type Props = { insights: Insights };
 /** Use when a player looks through everything they wrote. */
 export function InsightList({ insights }: Props) {

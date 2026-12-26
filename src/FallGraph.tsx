@@ -13,10 +13,15 @@ type Props = { matches: Brief[] };
 const text = msg.stories.fall;
 // More would not fit above their place.
 const longest = 60;
+// What fits above one place in the narrowest graph, for each size of the marks.
+const room = { large: 14, small: 33 };
 /** Use when asking how early the player falls, next to their own team. */
 export function FallGraph({ matches }: Props) {
   const rows = places(matches);
   const seen = rows.slice(-longest);
+  const highest = Math.max(
+    ...rows.map(({ place }) => seen.filter((r) => r.place === place).length),
+  );
   const { early, of, chance } = firstThree(rows);
   return (
     <Story
@@ -33,7 +38,14 @@ export function FallGraph({ matches }: Props) {
       ]}
     >
       <Steps across label={text.name}>
-        <ol className={s.fall}>
+        <ol
+          className={[
+            s.fall,
+            highest > room.small ? s.most : highest > room.large && s.many,
+          ]
+            .filter(Boolean)
+            .join(" ")}
+        >
           {Array.from({ length: 8 }, (_, i) => i + 1).map((place) => (
             <li key={place} className={place <= 3 ? s.early : undefined}>
               <div>

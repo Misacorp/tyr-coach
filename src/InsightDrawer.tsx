@@ -4,6 +4,7 @@ import { InsightForm } from "./InsightForm";
 import type { Insights } from "./hooks/useInsights";
 import { msg } from "./messages";
 import { Drawer } from "./ui/Drawer";
+import s from "./insight.module.css";
 /** What somebody wants to write about, and the moment on screen. */
 export type Topic = { b: Brief; about?: string; t?: number };
 type Props = {
@@ -27,17 +28,20 @@ export function InsightDrawer({ topic, insights, close }: Props) {
       open={!!topic}
       close={close}
     >
-      {last && said ? (
-        <InsightForm
-          topic={last}
-          said={said}
-          tell={(about, words) => insights.tell(last.b.number, about, words)}
-        />
-      ) : (
-        <p role={insights.failed ? "alert" : "status"}>
-          {insights.failed ? msg.notNow : msg.loadingInsights}
-        </p>
-      )}
+      <div className={s.talk}>
+        <p className={s.why}>{msg.whyTell}</p>
+        {last && said ? (
+          <InsightForm
+            topic={last}
+            said={said}
+            tell={(about, words) => insights.tell(last.b.number, about, words)}
+          />
+        ) : (
+          <p role={insights.failed ? "alert" : "status"}>
+            {insights.failed ? msg.notNow : msg.loadingInsights}
+          </p>
+        )}
+      </div>
     </Drawer>
   );
 }

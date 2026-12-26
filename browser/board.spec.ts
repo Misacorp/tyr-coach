@@ -703,10 +703,9 @@ test("the quick look keeps its height, and a tip plays its moment", async ({
   await tip.click();
   await expect(page).toHaveURL(/#\/match\/1\?tip=\w+$/);
   const report = page.getByRole("region", { name: "Report", exact: true });
-  await expect(report.getByRole("button", { name: name! })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  // Its moment is the only one, so it plays and there is nothing to press.
+  await expect(report.getByRole("heading", { name: name! })).toBeVisible();
+  await expect(report.getByRole("button", { name: name! })).toHaveCount(0);
   await expect(report.getByText(/^2:0\d$/)).toBeVisible();
   // Back in the list, the match is where it was.
   await page.goBack();
@@ -873,10 +872,10 @@ test("the report shows its map, and tips lead to their moment", async ({
     all.map((x) => x.getAttribute("href")),
   );
   expect(below).toBe(above);
-  const tip = top.getByRole("button", { name: "Fired from hiding" });
   await expect(top.getByText("Fired from hiding")).toHaveCount(2);
-  const card = tip.locator("xpath=ancestor::div[1]");
-  await expect(card.locator("svg").last()).toBeVisible();
+  // The only moment plays already, so nothing promises to lead there.
+  const tip = top.getByRole("heading", { name: "Fired from hiding" });
+  await expect(tip.locator("xpath=ancestor::div[1]/svg")).toHaveCount(0);
 });
 test("tanks turn on the map, and numbers show who dealt and who took", async ({
   page,

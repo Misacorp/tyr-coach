@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Check, X } from "lucide-react";
 import { type Insight, isEmpty, longest, type Words } from "./insight";
 import type { Topic } from "./InsightDrawer";
+import { endingOf } from "./ending";
 import { clock, mapName, msg } from "./messages";
 import { Button } from "./ui/Button";
 import { TextBox } from "./ui/TextBox";
@@ -15,11 +16,10 @@ type Props = {
 const nothing: Words = { text: "", fits: null, t: null };
 const same = (a: Words, b: Words) =>
   a.text === b.text && a.fits === b.fits && a.t === b.t;
-/** Use when a player answers a question about their tank, map, match or tip. */
+/** Use when a player answers a question about a match, a tip or their team. An answer that was sent stays in view and can be changed. */
 export function InsightForm({ topic, said, tell }: Props) {
   const { b } = topic;
-  const map = mapName(b.map);
-  const [about, turn] = useState(topic.about ?? (b.tank ? "tank" : "map"));
+  const [about, turn] = useState(topic.about ?? "match");
   // Turning to another subject keeps what was begun.
   const [drafts, draft] = useState<Record<string, Words>>({});
   const [state, say] = useState<"" | "busy" | "saved" | "removed" | "failed">(
@@ -50,18 +50,15 @@ export function InsightForm({ topic, said, tell }: Props) {
     }
   }
   const subjects = [
-    ...(b.tank ? [["tank", b.tank]] : []),
-    ["map", map],
     ["match", msg.thisMatch],
     ...b.tips.map((f) => [f.kind, msg.advice[f.kind]("", "").title]),
+    ["team", msg.teammates],
   ];
   const question = tip
     ? msg.ask.tip
-    : about === "tank"
-      ? msg.ask.tank(b.tank!)
-      : about === "map"
-        ? msg.ask.map(map)
-        : msg.ask.match;
+    : about === "team"
+      ? msg.ask.team(mapName(b.map))
+      : msg.ask.match(endingOf(b).look);
   const seconds = t ?? moment;
   return (
     <div className={s.form}>
@@ -123,7 +120,11 @@ export function InsightForm({ topic, said, tell }: Props) {
           disabled={done && !state}
           action={save}
         >
-          {msg.save}
+          {!before
+            ? msg.send
+            : isEmpty(clean)
+              ? msg.removeInsight
+              : msg.changeInsight}
         </Button>
       </div>
       <p role="status">
@@ -134,7 +135,6 @@ export function InsightForm({ topic, said, tell }: Props) {
             : ""}
       </p>
       {state === "failed" && <p role="alert">{msg.notNow}</p>}
-      <p>{msg.whoReads}</p>
     </div>
   );
 }

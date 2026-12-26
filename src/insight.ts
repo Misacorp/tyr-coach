@@ -1,9 +1,9 @@
-// What players write about their own matches: whether a tip fits, and what they
-// know about a tank or a map. The app and the server share these rules.
+// What players write about their own matches: what decided one, whether a tip
+// fits, and what they want from their team on that map. The app and the server share these rules.
 
-/** Everything that is not one of these is the kind of a tip. */
-export const subjects = ["tank", "map", "match"] as const;
-export type Subject = (typeof subjects)[number];
+/** Everything that is not one of these is the kind of a tip. Until 26 December
+ * 2026, players were also asked about a tank and a map by themselves. */
+export const subjects = ["match", "team", "tank", "map"];
 /** Characters. About a hundred and fifty words. */
 export const longest = 1000;
 /** Bytes of such a text as JSON, also when each letter needs six of them. */

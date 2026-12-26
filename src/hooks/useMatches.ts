@@ -14,7 +14,7 @@ export function useMatches(
   online: ReturnType<typeof useOnline>,
   pool?: Pool,
 ) {
-  const { older, more } = online;
+  const { look, older, more } = online;
   const list = useMemo(() => {
     const known = new Set(online.matches.map((b) => b.played));
     const here = opened
@@ -34,6 +34,8 @@ export function useMatches(
       (await pool?.report(number)) ?? here(number);
     return {
       list,
+      // Without a server nothing arrives.
+      look: pool && look,
       more,
       older,
       here: (number: number) =>
@@ -64,5 +66,5 @@ export function useMatches(
         return [m, ...found.filter((r) => r?.build === m.build)] as Report[];
       },
     };
-  }, [list, more, older, opened, online.matches, pool]);
+  }, [list, look, more, older, opened, online.matches, pool]);
 }

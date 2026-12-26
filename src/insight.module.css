@@ -1,13 +1,16 @@
 /* What a player writes about a match, and the list of it in the settings. */
 .form,
+.talk,
 .list,
 .list li {
   display: grid;
   gap: var(--control);
 }
-.form {
+.form,
+.talk {
   gap: var(--group);
 }
+.why,
 .form p,
 .list p {
   margin: 0;

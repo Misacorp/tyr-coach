@@ -82,7 +82,7 @@ Everything in the menu reaches from edge to edge, the logo too, so that the whol
 
 | Page           | Question                     | Holds                                                                                         |
 | -------------- | ---------------------------- | --------------------------------------------------------------------------------------------- |
-| Home           | How did it go, and what now? | The report of the newest match, with links to Recent matches and Patterns                     |
+| Home           | How did it go, and what now? | The report of the newest match, and a quiet button that looks for a newer one                 |
 | Recent matches | Which match was that?        | Every match, a page of 20 at a time, with a quick look at the one under the pointer           |
 | Report         | How did this match go?       | Result, one tip to try and one to repeat, dealt against taken, an action replay of the moment |
 | Replay         | What exactly happened there? | The map as large as possible, both teams, exchanges in step with the timeline                 |
@@ -103,7 +103,7 @@ One name and one icon for each thing, everywhere: on buttons, in titles, in the 
 | Action replay  | The small map in a report that plays the moment of a tip      | none                   |
 | Tip            | One thing to try or to repeat                                 | Rising line / thumb up |
 | Patterns       | Graphs over many matches                                      | Bars with a line       |
-| Insight        | What a player writes about a match, tank, map or tip          | Speech bubble          |
+| Insight        | What a player writes about a match, a tip or their teammates  | Speech bubble          |
 | Settings       | The player, own insights, and signing out                     | Gear                   |
 
 "Last match" became "Home", because a new player looked for a way home and did not find it. "Match report", "feedback" and "last match" are no longer used. Every way to a report is `src/ReportLink.tsx`: green in the replay, and a dark badge on the picture of the map in a list, so that it does not stick out of the row.
@@ -163,11 +163,17 @@ The parts must add up, because the owner read 2,206 dealt, 1,364 recorded and 11
 
 ## The small map on the home page
 
-It plays the highlight behind the chosen tip. The upper left corner says so in words, "Action replay" and the name of the tip. "View full replay" is there twice, and the owner wants both: in the upper right corner of the map, next to what it opens, and at the end of the left column, where a reader arrives after the lesson. Do not remove one as a duplicate. The page must fit 1280×720 and 1024×600 without scrolling. A tip has a chevron on its right side, because it leads to its moment on that map.
+It plays the highlight behind the chosen tip. The upper left corner says so in words, "Action replay" and the name of the tip. "View full replay" is there twice, and the owner wants both: in the upper right corner of the map, next to what it opens, and at the end of the left column, where a reader arrives after the lesson. Do not remove one as a duplicate. The page must fit 1280×720 and 1024×600 without scrolling. A tip has a chevron on its right side, because it leads to its moment on that map. With only one moment there is no chevron and nothing to press, because it plays already.
 
 ## From match to match
 
-Previous, latest and next match stand above the result, small and gray, because the lesson is what the page is for (owner feedback of 25 December 2026). Their ends line up with the edges of what is below them. In the middle of the row on Home stand Recent matches and Patterns, because new players land there. Previous is the older one. An impossible step leaves its place empty, and the row does not fade in, so pressing the same spot again goes one match further. Next to the newest match leads to the address of the last match, which also follows new ones.
+Previous, latest and next match stand above the result, small and gray, because the lesson is what the page is for (owner feedback of 25 December 2026). Their ends line up with the edges of what is below them. The row is only for going between matches. Until 26 December 2026, Recent matches and Patterns stood in its middle, and the owner took them out. On the newest match, the place of "next" holds a small button that looks for a new match at once. Its tooltip says how long one usually takes: 42 to 55 seconds after the end in 30 matches. Previous is the older one. An impossible step leaves its place empty, and the row does not fade in, so pressing the same spot again goes one match further. Next to the newest match leads to the address of the last match, which also follows new ones.
+
+## What players write
+
+The owner decided this on 26 December 2026. Where to go on a map depends on the tank, so an answer without a match teaches little. Each question is about the match on screen, where the replay can confirm the answer: what won it, what would have turned it, and whether a tip fits. The one general question is what a player wants their teammates to do on that map. One line below the title says what it is good for, and nothing talks about languages or privacy.
+
+There is one answer for each question in each match. After sending it stays in the form, and the button says Update instead of Send, so nobody sends the same twice.
 
 ## Saved matches
 

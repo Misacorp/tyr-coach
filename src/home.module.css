@@ -105,6 +105,7 @@
 }
 .wide {
   display: grid;
+  gap: var(--control);
 }
 /* Each group arrives a little after the one before it. */
 .group {

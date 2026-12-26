@@ -273,37 +273,35 @@ test("a player answers a question and says whether a tip fits", async ({
       () => document.documentElement.scrollHeight - window.innerHeight,
     ),
   ).toBeLessThanOrEqual(0);
-  await page
-    .getByRole("button", { name: /^(What works in|Where do you go on)/ })
-    .click();
+  await page.getByRole("button", { name: /this match\?$/ }).click();
   const box = page.getByRole("dialog", { name: "Your insight" });
   const text = box.getByRole("textbox");
-  const save = box.getByRole("button", { name: "Save" });
+  const save = box.getByRole("button", { name: /^(Send|Update)$/ });
+  const about = box.getByRole("group", { name: "Subject" });
+  await expect(save).toHaveText("Send");
   await expect(save).toBeDisabled();
-  await text.fill("Good at corners.");
+  await text.fill("We held the corner.");
   await clean(page);
   await page.screenshot({ path: "test-results/insight.png" });
   // What was begun stays while looking at another subject.
-  await box.getByRole("button", { name: "This match" }).click();
-  await expect(text).toHaveValue("");
-  await box
-    .getByRole("group", { name: "Subject" })
-    .getByRole("button")
-    .filter({ hasNotText: "This match" })
-    .first()
-    .click();
-  // Either the tank or the map was asked about, and the other one is empty.
-  if (!(await text.inputValue()))
-    await box
-      .getByRole("group", { name: "Subject" })
-      .getByRole("button")
-      .nth(1)
-      .click();
-  await expect(text).toHaveValue("Good at corners.");
+  await about.getByRole("button", { name: "Teammates" }).click();
+  await expect(
+    box.getByLabel(/^What do you want your teammates to do on/),
+  ).toHaveValue("");
+  await about.getByRole("button", { name: "This match" }).click();
+  await expect(text).toHaveValue("We held the corner.");
   await save.click();
-  await expect(box.getByRole("status")).toHaveText(/Saved/);
+  await expect(box.getByRole("status")).toHaveText(/^Sent/);
   expect(said.size).toBe(1);
-  // The keyboard still closes it after saving.
+  // Sending again changes the same answer, and the button says so.
+  await expect(save).toHaveText("Update");
+  await text.fill("We held the corner to the end.");
+  await save.click();
+  await expect(box.getByRole("status")).toHaveText(/^Sent/);
+  expect([...said.values()].map((x) => x.text)).toEqual([
+    "We held the corner to the end.",
+  ]);
+  // The keyboard still closes it after sending.
   await page.keyboard.press("Escape");
   await expect(box).toHaveCount(0);
 
@@ -316,7 +314,7 @@ test("a player answers a question and says whether a tip fits", async ({
   await expect(box.getByRole("alert")).toHaveText(/Try again/);
   await page.unroute(/\/insights\/about/);
   await save.click();
-  await expect(box.getByRole("status")).toHaveText(/Saved/);
+  await expect(box.getByRole("status")).toHaveText(/^Sent/);
   expect([...said.values()].filter((x) => x.fits === false)).toHaveLength(1);
   await page.keyboard.press("Escape");
 
@@ -340,8 +338,8 @@ test("writing in the replay keeps the moment, and space is a letter", async ({
   const box = page.getByRole("dialog", { name: "Your insight" });
   await box.getByRole("textbox").pressSequentially("a b");
   await expect(box.getByRole("textbox")).toHaveValue("a b");
-  await box.getByRole("button", { name: "Save" }).click();
-  await expect(box.getByRole("status")).toHaveText(/Saved/);
+  await box.getByRole("button", { name: "Send" }).click();
+  await expect(box.getByRole("status")).toHaveText(/^Sent/);
   expect([...said.values()][0].t).toBe(20);
 });
 test("a replay that nobody could read is not missing without a word", async ({
@@ -476,4 +474,36 @@ test("each graph is one stop for the keyboard", async ({ page }) => {
       () => !!document.activeElement?.closest("[role=toolbar]"),
     ),
   ).toBe(false);
+});
+test("a player who waits can look for the match that just ended", async ({
+  page,
+}) => {
+  const matches = [{ hash: "a", played: "2026-12-01T10:00:00" }];
+  await serve(page, matches);
+  await page.goto("/");
+  const others = page.getByRole("navigation", { name: "Other matches" });
+  const look = others.getByRole("button", { name: "Look for a new match" });
+  await look.click();
+  await expect(others.getByRole("status")).toHaveText("Nothing new yet");
+  await clean(page);
+  await page.screenshot({ path: "test-results/refresh.png" });
+  // Pressing again and again does not ask the server each time.
+  let asked = 0;
+  page.on("request", (r) => (asked += /\/mine(\?|$)/.test(r.url()) ? 1 : 0));
+  await look.click();
+  await look.click();
+  expect(asked).toBe(0);
+  matches.unshift({ hash: "b", played: "2026-12-01T10:10:00" });
+  await expect(others.getByRole("status")).toHaveText("", { timeout: 8000 });
+  await look.click();
+  await expect(
+    others.getByRole("link", { name: "Previous match" }),
+  ).toBeVisible();
+  expect(asked).toBe(1);
+  // This row is for going from match to match only.
+  await expect(others.getByRole("link")).toHaveCount(1);
+  // An older match is not the place to wait for a new one.
+  await others.getByRole("link", { name: "Previous match" }).click();
+  await expect(others.getByRole("link", { name: "Next match" })).toBeVisible();
+  await expect(look).toHaveCount(0);
 });

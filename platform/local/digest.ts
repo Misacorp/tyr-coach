@@ -1,4 +1,4 @@
-import type { Insight } from "../../src/insight.ts";
+import { type Insight, subjects } from "../../src/insight.ts";
 import { clock, mapName, msg } from "../../src/messages.ts";
 import { minuteOf } from "../../src/online.ts";
 import { hrefOf } from "../../src/routes.ts";
@@ -25,7 +25,7 @@ const quote = (text: string) =>
     .join("\n");
 const plain = (text: string) => quote(text.replace(/\s+/g, " ")).slice(2);
 
-/** A page to read through: first the tips, then tanks, maps and matches. */
+/** A page to read through: first the tips, then teammates, tanks, maps and matches. */
 export function digest(all: Said[], server: string) {
   const one = (x: Said) => {
     const number = minuteOf(x.played);
@@ -44,9 +44,8 @@ export function digest(all: Said[], server: string) {
     ...rows.map(one),
     "",
   ];
-  const kinds = ["tank", "map", "match"];
   const tips = group(
-    all.filter((x) => !kinds.includes(x.about)),
+    all.filter((x) => !subjects.includes(x.about)),
     (x) => x.about,
   );
   const votes = (rows: Said[], fits: boolean) =>
@@ -68,6 +67,11 @@ export function digest(all: Said[], server: string) {
     ),
     "",
     ...tips.flatMap(([kind, rows]) => about(rows, nameOf(kind))),
+    "## What teammates should do",
+    "",
+    ...group(of("team"), (x) => mapName(x.map)).flatMap(([name, rows]) =>
+      about(rows, name),
+    ),
     "## Tanks",
     "",
     ...group(of("tank"), (x) => x.tank ?? "Unknown").flatMap(([name, rows]) =>

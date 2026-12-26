@@ -202,6 +202,29 @@ node scripts/evidence.mjs /absolute/path/to/Roster.tyr.json
 
 It prints every comparison with its number of cases, how many players get each tip, and in which of your matches. The watcher saves the same page as `Evidence.md` beside the feedback after every new match. Keep that file private. When a number moves, change the rule, its version and the table together.
 
+### Decisions a player could have made, tried on 95 matches
+
+Done on 26 December 2026, after the owner asked for feedback like a chess coach. None of it is built. Each case uses only what the team had seen by then, and is held against cases of the same kind of tank with similar health, distance and number of opponents. The ranges are 95% intervals from drawing whole matches again. The newest 32 matches are also counted alone, but they were visible during the search, so they are no clean test. About 300 comparisons were made, so some look clear by luck.
+
+| Idea | Fell, with / without | Cases | Newest 32 alone | Verdict |
+| --- | --- | --- | --- | --- |
+| Two known guns point at a tank from sides 60° or more apart, no hit for 8 s / from one side, next 20 s | 27% / 16% (+3 to +18) | 260 / 538 | 23% / 12%, not clear | Best new tip. Holds with other limits for age, aim and angle |
+| The same, 8 s later: out of it / still in it, both opponents alive | 19% / 31% (−30 to −2) | 138 / 54 | 20% / 43%, not clear | Supports "leave one of the two sides". Driving 25 m alone does not help: 31% / 17% fell |
+| Target hit by two tanks from sides 60° or more apart / from one side, next 15 s | 56% / 45% (+2 to +20) | 290 / 270 | 65% / 48%, not clear | Praise or squad tip |
+| The same, strong fronts only | 50% / 35% (+5 to +30) | 112 / 95 | 58% / 32%, clear | The clearest part of it |
+| Below 45% health and 20 m or more in front of a healthy teammate / behind one, next 20 s | 42% / 31% (+2 to +23) | 240 / 187 | 41% / 37%, not clear | Promising. The group as a whole lost about as many tanks |
+| Drove 25 m or more to where two or more known guns have open ground / drove elsewhere | 12% / 9%, lost 22% / 16% (+3 to +11) | 206 / 5,411 | 10% / 16% | With the end distance compared too, lost 22% / 18% (0 to +8). Not ready |
+| Closed in on a lone opponent with two teammates near, at most two opponents unknown / did not | Target fell 44% / 36% (−4 to +20) | 225 / 291 | 46% / 37%, not clear | Not proven. It looked like 60% / 39% until the time of the move itself was left out |
+| Every opponent known, outnumbered nearby: drove to the team / did not | 27% / 25% | 130 / 431 | | No effect |
+| Seen again within 20 m of the place of the last hit / 40 m away | 13% / 16% | 53 / 91 | | No effect, few cases |
+| Teammate fell nearby and nobody hit the killer in 10 s / somebody did | Another fell in 30 s: 66% / 63% | 106 / 67 | | No effect |
+| Left a target that one shell would finish for a healthy one | | 6 | | Too rare to judge |
+
+- **A turning point can be shown without a rule.** In 61 matches with a result, the side with 15% more health after two minutes won 26 of 29. The largest change of the lead within 20 seconds went to the later winner in 50 of 61, at 1:54 in the middle match.
+- **Line of sight from heights.** The places where tanks drove give the height of about 0.4 km² per map. Ground more than 3 m above the straight line lay between shooter and target for 8 to 49% of shells, depending on distance, and for 50 to 77% of pairs that did not spot each other inside the circle. Buildings and rocks are missing. So it can make a case less likely, but never prove that a tank could be hit.
+- **Which target was open** can only be proven when a teammate nearby, or the tank itself, hit it seconds before. That is so for 105 hits in 95 matches.
+- **Damage by distance is not fair yet.** 36% of the damage taken has no known place of the shooter, and those are often far away.
+
 What players said about the tips, so that a rule does not go back:
 
 | Tip | Verdict of the owner | What changed |

@@ -1,6 +1,7 @@
 // What a browser may do here: sign in with Discord, say once which player it
 // is, and read the matches of that player.
 import { everything, pageSize } from "../../src/rows.ts";
+import { insideOf, proofOf, seat, seated } from "./activity.ts";
 import type { Env, Person } from "./hosted.ts";
 import { insightsOf, tell } from "./insights.ts";
 import {
@@ -73,8 +74,9 @@ async function leave(env: Env, home: string) {
 async function account(
   env: Env,
   home: string,
-  code: string,
-  verifier: string,
+  { code, verifier }: { code: string; verifier: string },
+  // Where Discord sent the browser. A frame inside Discord went nowhere.
+  back: { redirect_uri?: string },
   send: typeof fetch,
 ) {
   const agent = { "user-agent": `DiscordBot (${home}, 1)` };
@@ -88,7 +90,7 @@ async function account(
     body: new URLSearchParams({
       grant_type: "authorization_code",
       code,
-      redirect_uri: home + "/signed-in",
+      ...back,
       code_verifier: verifier,
     }),
     signal,
@@ -120,13 +122,37 @@ async function arrive(
   if (ours && !code) return go("/", over);
   let id: string | undefined;
   try {
-    if (ours && code) id = await account(env, url.origin, code, verifier, send);
+    if (ours && code)
+      id = await account(
+        env,
+        url.origin,
+        { code, verifier },
+        { redirect_uri: url.origin + "/signed-in" },
+        send,
+      );
   } catch {
     // Discord is away or answered nonsense.
   }
   if (!id) return go("/?failed", over);
   const sealed = await seal(env.SESSION, id, Date.now() + month * 1000);
   return go("/", over, keep(session, sealed, month, "Strict"));
+}
+
+/** The same inside Discord, where the page itself brings the code. */
+async function sitDown(
+  request: Request,
+  env: Env,
+  url: URL,
+  send: typeof fetch,
+) {
+  const proof = await proofOf(request);
+  if (!proof) return reply(400);
+  const id = await account(env, url.origin, proof, {}, send).catch(() => {});
+  if (!id) return reply(401);
+  const answer = reply(204);
+  const sealed = await seal(env.SESSION, id, Date.now() + month * 1000);
+  answer.headers.append("set-cookie", seated(sealed, month));
+  return answer;
 }
 
 /** Those with a key who say that they are this player. */
@@ -144,34 +170,44 @@ export async function viewer(
   const url = new URL(request.url);
   const { method } = request;
   const path =
-    /^\/(sign-in|signed-in|sign-out|players|mine|mine\/([0-9a-f]{64})|player\/(\d{1,15})|insights|insights\/about\/([a-z]{2,20}))$/.exec(
+    /^\/(sign-in|signed-in|sign-out|activity|players|mine|mine\/([0-9a-f]{64})|player\/(\d{1,15})|insights|insights\/about\/([a-z]{2,20}))$/.exec(
       url.pathname,
     );
   if (!path) return;
   const [, page, hash, chosen, about] = path;
+  const inside = insideOf(env);
+  if (page === "activity" && !inside) return;
   // Another site must not be able to change anything.
-  const ours = request.headers.get("origin") === url.origin;
+  const from = request.headers.get("origin");
+  const ours = from === url.origin || (!!inside && from === inside);
   if (page === "sign-out") {
     if (method !== "POST" || !ours) return reply(405);
     const answer = reply(204);
     answer.headers.append("set-cookie", keep(session, "", 0, "Strict"));
+    if (inside) answer.headers.append("set-cookie", seated("", 0));
     // Reports stay in the browser's cache otherwise.
     answer.headers.set("clear-site-data", '"cache"');
     return answer;
   }
-  if (chosen || about ? method !== "PUT" || !ours : method !== "GET")
+  if (page === "activity") {
+    if (method !== "POST" || from !== inside) return reply(405);
+  } else if (chosen || about ? method !== "PUT" || !ours : method !== "GET")
     return reply(405);
-  if (page === "sign-in" || page === "signed-in") {
+  if (page === "sign-in" || page === "signed-in" || page === "activity") {
     // Strangers get here, and it makes us ask Discord something.
-    const from = request.headers.get("cf-connecting-ip") ?? "";
-    if (!(await env.PACE.limit({ key: "from " + from })).success)
+    const place = request.headers.get("cf-connecting-ip") ?? "";
+    if (!(await env.PACE.limit({ key: "from " + place })).success)
       return reply(429);
+    if (page === "activity") return sitDown(request, env, url, send);
     return page === "sign-in"
       ? leave(env, url.origin)
       : arrive(request, env, url, send);
   }
 
-  const id = await unseal(env.SESSION, kept(request, session));
+  const id = await unseal(
+    env.SESSION,
+    kept(request, session) ?? (inside && kept(request, seat)),
+  );
   if (!id) return reply(401);
   if (!(await env.BROWSE.limit({ key: id })).success) return reply(429);
   if (chosen) return reply((await link(env.DB, id, +chosen)) ? 204 : 404);

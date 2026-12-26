@@ -44,6 +44,8 @@ export type Env = {
   DISCORD_SECRET: string;
   // Signs what a browser keeps after that.
   SESSION: string;
+  /** "on" when the app may also run inside Discord. */
+  ACTIVITY?: string;
 };
 /** The SHA-256 of a key, and the name in the game of whoever has it. */
 export type Person = { key: string; player?: string };

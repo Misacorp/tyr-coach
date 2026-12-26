@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { gzipSync } from "node:zlib";
 import { example } from "../../src/example.ts";
+import {
+  enter as enterFrame,
+  inDiscord,
+  type Sdk,
+} from "../../src/activity.ts";
 import { briefOf } from "../../src/brief.ts";
 import { seenBy } from "../../src/merge.ts";
 import {
@@ -59,7 +64,10 @@ async function setup() {
     SESSION: "f".repeat(64),
   };
   /** Discord, which knows one code for each account and uses it up. */
-  const codes = new Map<string, { id: unknown; challenge: string }>();
+  const codes = new Map<
+    string,
+    { id: unknown; challenge: string; inside?: boolean }
+  >();
   const calls: string[] = [];
   const discord = (async (url: string, init: RequestInit = {}) => {
     calls.push(url);
@@ -75,7 +83,8 @@ async function setup() {
         headers.get("authorization") ===
           "Basic " + btoa(env.DISCORD_ID + ":app-secret") &&
         form.get("grant_type") === "authorization_code" &&
-        form.get("redirect_uri") === server + "/signed-in" &&
+        form.get("redirect_uri") ===
+          (found.inside ? null : server + "/signed-in") &&
         base64(
           await crypto.subtle.digest(
             "SHA-256",
@@ -106,7 +115,7 @@ async function setup() {
         // Without all of these, a cookie could leak or be planted.
         assert.match(
           line,
-          /^__Host-\w+=[^;]*; Path=\/; Max-Age=\d+; Secure; HttpOnly; SameSite=(Lax|Strict)$/,
+          /^__Host-\w+=[^;]*; Path=\/; Max-Age=\d+; Secure; HttpOnly; SameSite=(Lax|Strict|None; Partitioned)$/,
         );
         const [, name, value, age] = /^(.*?)=(.*?);.*Max-Age=(\d+)/.exec(line)!;
         if (age === "0") cookies.delete(name);
@@ -191,6 +200,7 @@ async function setup() {
     calls,
     DB,
     scans,
+    codes,
     find: (name: string) => find(DB, name),
   };
 }
@@ -702,4 +712,73 @@ test("a match has the same number on every device", () => {
   assert.equal(minuteOf("2020-01-01T00:01:59"), 1);
   // Room in an address until the year 3900.
   assert.ok(minuteOf("2100-01-01T00:00:00") < 1e9);
+});
+
+test("inside Discord there is nothing until it is switched on", async () => {
+  const { browser, env, codes } = await setup();
+  const frame = `https://${env.DISCORD_ID}.discordsays.com`;
+  const page = browser();
+  /** The part of Discord around the frame. */
+  const sdk: Sdk = {
+    ready: async () => {},
+    commands: {
+      authorize: async ({ client_id, scope, code_challenge }) => {
+        assert.deepEqual([client_id, scope], [env.DISCORD_ID, ["identify"]]);
+        codes.set("in", { id: ann, challenge: code_challenge, inside: true });
+        return { code: "in" };
+      },
+    },
+  };
+  const from =
+    (origin: string): typeof fetch =>
+    (path, init = {}) => {
+      const length = String(String(init.body ?? "").length);
+      const headers = { origin, "content-length": length };
+      return page.open(path as string, { ...init, headers });
+    };
+  const client = env.DISCORD_ID;
+  await assert.rejects(enterFrame(sdk, client, from(frame)), /401/);
+  env.ACTIVITY = "on";
+  // Only from the frame of this very application.
+  for (const other of [
+    server,
+    "https://1.discordsays.com",
+    "https://b.example",
+  ])
+    await assert.rejects(enterFrame(sdk, client, from(other)), /405/);
+  await enterFrame(sdk, client, from(frame));
+  assert.deepEqual([...page.cookies.keys()], ["__Host-activity"]);
+  // It works like the web page from here on, also for changes.
+  assert.equal((await page.open("/players")).status, 200);
+  const change = (origin: string) =>
+    page.open("/player/99", { method: "PUT", headers: { origin } });
+  assert.equal((await change(frame)).status, 404);
+  assert.equal((await change("https://b.example")).status, 405);
+  // A code works once, and nonsense never.
+  const again = (body: string) =>
+    from(frame)("/activity", { method: "POST", body });
+  const used = JSON.stringify({ code: "in", verifier: "v".repeat(43) });
+  for (const [body, status] of [
+    [used, 401],
+    ["{}", 400],
+    ["x", 400],
+    [JSON.stringify({ code: "in", verifier: "short" }), 400],
+    ["x".repeat(1001), 400],
+  ] as const)
+    assert.equal((await again(body)).status, status, body.slice(0, 40));
+  assert.equal(
+    (await from(frame)("/sign-out", { method: "POST" })).status,
+    204,
+  );
+  assert.equal(page.cookies.has("__Host-activity"), false);
+  // Off again, an old cookie opens nothing.
+  await enterFrame(sdk, client, from(frame));
+  page.cookies.delete("__Host-session");
+  assert.equal((await page.open("/players")).status, 200);
+  delete env.ACTIVITY;
+  assert.equal((await page.open("/players")).status, 401);
+});
+test("the app knows when it runs inside Discord", () => {
+  assert.equal(inDiscord("?frame_id=1&instance_id=2"), true);
+  assert.equal(inDiscord("?failed"), false);
 });

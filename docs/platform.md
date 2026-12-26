@@ -1,20 +1,58 @@
-# A private Discord Activity for match review
+# The app inside Discord
 
-## Local foundation
+The owner wants the same app inside Discord later. The web page came first. This page says what is ready, what is missing and who does it. State: 26 December 2026.
 
-[The server admission check](../platform/discord/launcher.ts) runs against injected dependencies. Run `node --test "platform/**/*.test.ts"` with Node 24.12+ to exercise synthetic sessions. No Discord app, external calls, room storage or deployment are active.
+## What is ready, and switched off
 
-- The only registered module is `tyr`, with a proposed internal route of `/tyr`. Add trusted modules in source. Supply a separate server-side allowlist for each module, server and channel combination. Keep actual account identifiers outside the checkout.
-- The client may supply exactly `module` and `instanceId`. For each request, the server resolves an authenticated Discord user for the configured application. It must fetch Discord’s [Activity Instance](https://docs.discord.com/developers/resources/application#activity-instance-object) over an authenticated server connection. Admission requires both explicit permission and current membership in that exact guild channel instance. Direct messages are excluded. A missing response or failed lookup denies access.
-- Success returns a server-only viewer context. Its room key includes the application, module, server, channel, instance and launch. Use this key in every lookup to isolate repeated launches. The sole permission, `room:read`, covers shared room content only. It grants no import, deletion, account linking or personal advice access. A context is valid for one request. Never accept one from a client.
-- The web page has [its own sign-in with Discord](hosting.md#in-the-browser) since 25 December 2026. An Activity can use the same app at Discord, the same link between account and player and the same reports. Its page runs inside a frame, so the cookie and the rule against frames must change.
-- **Before production**, implement the Worker adapters for sign-in and the Discord lookup, restrict request origins, enforce session expiry and request limits, add the launch route and select a module for each instance. Then implement separate host and player permissions, store filtered reports and test isolation with two real accounts. Keep the existing local board independent.
+| Part | Where | State |
+| --- | --- | --- |
+| Sign in from inside Discord | `platform/cloudflare/activity.ts` and `viewer.ts` | Built and tested with a stand-in for Discord. Answers nothing until `ACTIVITY` is `on` |
+| The page's half of that | `src/activity.ts` | Built and tested. No page calls it yet |
+| Matches, reports, insights | The same as on the web | Nothing to do |
+| A layout for a small window | [Design](design.md) | Done, made for a Discord panel |
 
-The remaining sections describe the intended service.
+It works like the web page: Discord says which account this is, and the same link between account and player decides which matches appear. Matches are [public among their players](hosting.md#everybodys-matches-together), so the page asks for no server, channel or list of friends. What differs:
+
+- **Another cookie.** The frame belongs to Discord's site, so a strict cookie does not work there. `__Host-activity` is `SameSite=None; Partitioned`, which means it exists only inside Discord. The web page keeps its strict one.
+- **Changes are accepted from two places**: our own address, and `https://<application id>.discordsays.com`. No other site can use the cookie to change something.
+- **The code from Discord is bound to the page that asked** (PKCE), works once, and the token is forgotten at once.
+
+## What is left
+
+The numbers and rules come from Discord's documents and were not tried here.
+
+By Claude, once the owner says yes:
+
+1. Add [`@discord/embedded-app-sdk`](https://www.npmjs.com/package/@discord/embedded-app-sdk), about 46 kB compressed. Load it only when `inDiscord(location.search)` is true. Ask that first, because the app changes its address.
+2. In `main.tsx`: when the first look says "out" inside Discord, call `enter()` and look again. **Sign in** there does the same.
+3. In `public/_headers`: replace `frame-ancestors 'none'` with `frame-ancestors https://discord.com https://*.discord.com https://*.discordsays.com`.
+4. Links to other sites need the SDK's `openExternalLink`. The app has none today.
+5. Set `"vars": { "ACTIVITY": "on" }` in `wrangler.jsonc` and deploy.
+
+By the owner, in the [Developer Portal](https://discord.com/developers/applications), in the application **Misacorp**:
+
+1. Installation: allow **User Install** and **Guild Install**.
+2. Activities, URL Mappings: `/` leads to `tyr-coach.misacorp.dev`.
+3. Activities, Settings: enable Activities. Discord then makes the Launch command.
+4. In Discord: Settings, Advanced, Developer Mode. Then start it in a voice channel of a small server.
+5. Friends: add them as App Testers, at most 50. Until Discord verifies the application, it only starts in servers with fewer than 25 members.
+
+Try these on the real thing, because a test here cannot:
+
+- Discord's proxy keeps the `Origin` header and the cookie. If not, signing in fails and shows nothing private.
+- Discord sends requests for many people from few internet addresses. The limit of 60 sign-ins a minute for one address may then be shared.
+- Reloading the frame may hang while it waits for Discord.
+- The page has no microphone there, so [speaking](voice.md) stays on the web page.
+
+**One name for several apps.** The mapping `/` belongs to one app. With a second hobby app, `/` becomes a small page that asks which one.
+
+## A shared room, later
+
+Watching one replay together needs more than reading matches: who is in the room, and who moves the playhead. [The check for that](../platform/discord/launcher.ts) exists and runs only in tests. It lets in only people who are in that Activity at that moment, by asking Discord with a bot token. The sections below are the plan from before the web page, for such a room. Where they say that matches are private, the owner has decided otherwise since.
 
 ## One launch for several hobbies
 
-Start with one Discord application under a neutral name such as **Misacorp Club**. Map its root path to a Cloudflare Worker serving the React and TypeScript client. Keep Discord's default Launch command. Open Tyr directly while it is the only module. Add an in-app picker when a second tool exists. Friends joining an existing session should land in its selected module. [Discord explains how Launch and the embedded browser work](https://docs.discord.com/developers/activities/how-activities-work).
+Start with one Discord application under a neutral name. It is called **Misacorp**. Map its root path to a Cloudflare Worker serving the React and TypeScript client. Keep Discord's default Launch command. Open Tyr directly while it is the only module. Add an in-app picker when a second tool exists. Friends joining an existing session should land in its selected module. [Discord explains how Launch and the embedded browser work](https://docs.discord.com/developers/activities/how-activities-work).
 
 | Decision | Consequence |
 | --- | --- |

@@ -10,11 +10,14 @@ import { example } from "../src/example";
 type Match = { hash: string; played: string };
 function pageOf(matches: Match[], query: URLSearchParams) {
   const before = query.get("before") || "9";
-  return matches
+  const all = matches
     .filter((m) => m.played < before && m.played >= (query.get("from") ?? ""))
-    .sort((a, b) => b.played.localeCompare(a.played))
-    .slice(0, Number(query.get("most")) || pageSize)
-    .map(({ hash, played }) => ({
+    .sort((a, b) => b.played.localeCompare(a.played));
+  const page = all.slice(0, Number(query.get("most")) || pageSize);
+  return {
+    down: page.at(-1)?.played ?? before,
+    more: page.length < all.length,
+    matches: page.map(({ hash, played }) => ({
       game: hash,
       hash,
       seat: "p1",
@@ -22,7 +25,8 @@ function pageOf(matches: Match[], query: URLSearchParams) {
       at: 1,
       played,
       brief: JSON.stringify(briefOf({ ...example, played })),
-    }));
+    })),
+  };
 }
 async function serve(page: Page, matches: Match[]) {
   await page.route(/\/mine(\?|$)/, (route) =>
@@ -30,7 +34,7 @@ async function serve(page: Page, matches: Match[]) {
       json: {
         name: "Ada",
         now: matches.length,
-        matches: pageOf(matches, new URL(route.request().url()).searchParams),
+        ...pageOf(matches, new URL(route.request().url()).searchParams),
       },
     }),
   );
@@ -345,13 +349,13 @@ test("a replay that nobody could read is not missing without a word", async ({
 }) => {
   await serve(page, [{ hash: "a", played: "2026-12-01T10:00:00" }]);
   await page.route(/\/mine(\?|$)/, async (route) => {
-    const matches = pageOf(
+    const found = pageOf(
       [{ hash: "a", played: "2026-12-01T10:00:00" }],
       new URLSearchParams(),
     );
     const at = Date.parse("2026-12-02T10:00:00");
     return route.fulfill({
-      json: { name: "Ada", now: 2, matches, unread: [at, at - 36e5] },
+      json: { name: "Ada", now: 2, ...found, unread: [at, at - 36e5] },
     });
   });
   await page.goto("/");

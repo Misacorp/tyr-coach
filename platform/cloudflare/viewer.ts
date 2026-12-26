@@ -225,9 +225,11 @@ export async function viewer(
     const ask = (name: string) => url.searchParams.get(name) ?? "";
     const after = Number(ask("after"));
     const now = Date.now();
-    const [matches, unread] = await Promise.all([
+    const [found, unread] = await Promise.all([
       after
-        ? matchesAfter(env.DB, player.id, after)
+        ? matchesAfter(env.DB, player.id, after).then((matches) => ({
+            matches,
+          }))
         : matchesOf(env.DB, player.id, {
             before: ask("before") || "9",
             from: ask("from"),
@@ -239,7 +241,7 @@ export async function viewer(
           }),
       unreadOf(env.DB, sendersNamed(env.PEOPLE, player.name), now),
     ]);
-    const body = { name: player.name, now, matches, unread };
+    const body = { name: player.name, now, ...found, unread };
     return Response.json(body, { headers: base });
   }
   const at = Number(url.searchParams.get("at")) || 0;

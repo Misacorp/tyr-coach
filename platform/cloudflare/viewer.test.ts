@@ -36,7 +36,7 @@ const day = (n: number) =>
   "2026-12-" + String(n).padStart(2, "0") + "T10:00:00";
 
 async function setup() {
-  const { base, DB, scans } = fakeDatabase();
+  const { base, DB, scans, histories } = fakeDatabase();
   const reports = new Map<string, Uint8Array<ArrayBuffer>>();
   const env: Env = {
     DB,
@@ -200,6 +200,7 @@ async function setup() {
     calls,
     DB,
     scans,
+    histories,
     codes,
     find: (name: string) => find(DB, name),
   };
@@ -341,7 +342,7 @@ test("a new name replaces the old one, for the same account", async () => {
 });
 
 test("no request reads a whole table", async () => {
-  const { add, browser, enter, scans, base } = await setup();
+  const { add, browser, enter, scans, histories, base } = await setup();
   const hash = await add("ann", "a", 1);
   const page = browser();
   await enter(page, ann, "Ann");
@@ -354,12 +355,15 @@ test("no request reads a whole table", async () => {
     ["/mine"],
     ["/mine?after=1"],
     ["/mine?tank=Maul"],
+    ["/mine?before=2026-12-09&from=2026-12-01&most=5"],
     ["/mine/" + hash + "?at=1"],
     ["/insights"],
     ["/insights/about/map", told],
   ] as [string, RequestInit?][])
     assert.ok((await page.open(path, init)).ok, path);
   assert.deepEqual([...scans], []);
+  // Nor everything about one player, which grows with each match.
+  assert.deepEqual([...histories], []);
   const plan = base
     .prepare("EXPLAIN QUERY PLAN " + refill(example, "ann", hash))
     .all();
@@ -527,6 +531,36 @@ test("matches come in pages, and a new one by itself", async () => {
   const again = online(sender(page));
   await again.look();
   assert.equal(days(again)[0], 27);
+});
+test("clocks in two parts of the world lose no match between pages", async () => {
+  const { browser, add, enter } = await setup();
+  const page = browser();
+  const at = (hour: number) => ({
+    change: { played: `2026-12-05T${key(hour)}:00:00` },
+  });
+  // Ann's own clock says 12 to 16. A friend recorded the last one at 9.
+  for (let i = 12; i <= 16; i++)
+    await add("ann", key(i), i, { game: "g" + i, ...at(i) });
+  await add("bob", "b", 20, { game: "g16", ...at(9) });
+  const pool = online(await enter(page, ann, "ann"), 2);
+  await pool.look();
+  const hours = () =>
+    pool.matches().map((b) => Number(b.played!.slice(11, 13)));
+  assert.equal(hours().length, 2);
+  while (pool.more()) await pool.older();
+  assert.equal(hours().length, 5);
+});
+test("a replay sent long after its match still appears by itself", async () => {
+  const { browser, add, enter } = await setup();
+  const page = browser();
+  await add("ann", "a", Date.now() - 1e6, { change: { played: day(9) } });
+  const pool = online(await enter(page, ann, "ann"));
+  await pool.look();
+  await add("ann", "b", Date.now(), {
+    change: { played: "2025-01-05T10:00:00" },
+  });
+  await pool.look();
+  assert.equal(pool.matches().at(-1)!.played, "2025-01-05T10:00:00");
 });
 test("an address of an old match brings all that came after it", async () => {
   const { browser, add, enter } = await setup();

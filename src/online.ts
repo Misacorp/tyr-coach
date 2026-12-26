@@ -3,7 +3,7 @@ import { newest } from "./history.ts";
 import { type Insight, isEmpty, type Words } from "./insight.ts";
 import { join, type Part } from "./merge.ts";
 import { parseReports, reportByteLimit, type Report } from "./report.ts";
-import { everything, pageSize, type Row } from "./rows.ts";
+import { everything, type Page, pageSize, type Row } from "./rows.ts";
 
 // The matches that the server has for whoever is signed in. This module knows
 // its addresses, and nothing else in the app does.
@@ -84,14 +84,8 @@ export function online(send: typeof fetch = fetch, size = pageSize) {
   async function page(query: Record<string, string>) {
     const answer = await ask("?" + new URLSearchParams(query), "no-store");
     if (!answer.ok) throw Error("Server " + answer.status);
-    return ((await answer.json()) as { matches: Row[] }).matches;
+    return (await answer.json()) as Page;
   }
-  const oldest = (rows: Row[]) =>
-    rows
-      .filter((row) => row.own)
-      .reduce((least, r) => (r.played < least ? r.played : least), down);
-  const gamesIn = (rows: Row[]) =>
-    new Set(rows.filter((row) => row.own).map((row) => row.game)).size;
 
   /** The first look brings the newest page, and later ones what is new. */
   async function look(): Promise<Answer> {
@@ -104,15 +98,15 @@ export function online(send: typeof fetch = fetch, size = pageSize) {
     if (answer.status === 403 && json) return { is: "new" };
     if (answer.status === 404 || (answer.ok && !json)) return { is: "alone" };
     if (!answer.ok) throw Error("Server " + answer.status);
-    const { name, now, matches, unread } = (await answer.json()) as {
-      name: string;
-      now: number;
-      matches: Row[];
-      unread?: number[];
-    };
+    const { name, now, matches, unread, ...rest } =
+      (await answer.json()) as Page & {
+        name: string;
+        now: number;
+        unread?: number[];
+      };
     if (!last) {
-      down = oldest(matches);
-      ended = gamesIn(matches) < size;
+      down = rest.down;
+      ended = !rest.more;
     }
     last = now;
     return { is: "in", name, fresh: learn(matches), unread: unread ?? [] };
@@ -141,12 +135,12 @@ export function online(send: typeof fetch = fetch, size = pageSize) {
     const from = typeof want === "number" ? beganIn(want) : "";
     if (from && from >= down) return;
     const most = want === "page" ? size : everything;
-    const rows = await page({ before: down, from, most: String(most) });
-    learn(rows);
-    down = oldest(rows);
+    const found = await page({ before: down, from, most: String(most) });
+    learn(found.matches);
+    down = found.down;
     // With a limit in time, nobody knows what is behind it.
-    if (from) down = from < down ? from : down;
-    else ended = gamesIn(rows) < most;
+    if (!from) ended = !found.more;
+    else if (!found.more) down = from;
   }
   const seen = new Map<string, Promise<Brief[]>>();
   /** Matches before this one in the same tank, newest first. They do not join
@@ -157,9 +151,9 @@ export function online(send: typeof fetch = fetch, size = pageSize) {
     if (!seen.has(key)) {
       const { tank, played } = b;
       const found = page({ before: played, tank, most: String(most) }).then(
-        (rows) => {
+        ({ matches }) => {
           const out = new Map<string, Brief>();
-          learn(rows, new Map(), out);
+          learn(matches, new Map(), out);
           return newest([...out.values()]).filter((x) => x.played! < played);
         },
       );

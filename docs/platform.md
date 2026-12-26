@@ -29,10 +29,10 @@ By Claude, once the owner says yes:
 4. Links to other sites need the SDK's `openExternalLink`. The app has none today.
 5. Set `"vars": { "ACTIVITY": "on" }` in `wrangler.jsonc` and deploy.
 
-By the owner, in the [Developer Portal](https://discord.com/developers/applications), in the application **Misacorp**:
+By the owner, in the [Developer Portal](https://discord.com/developers/applications), in the application **Misacorp Inc.**:
 
 1. Installation: allow **User Install** and **Guild Install**.
-2. Activities, URL Mappings: `/` leads to `tyr-coach.misacorp.dev`.
+2. Activities, URL Mappings: `/` leads to `tyr-coach.misacorp.dev`. This does not tie the bot to Tyr, see [below](#one-name-for-several-apps).
 3. Activities, Settings: enable Activities. Discord then makes the Launch command.
 4. In Discord: Settings, Advanced, Developer Mode. Then start it in a voice channel of a small server.
 5. Friends: add them as App Testers, at most 50. Until Discord verifies the application, it only starts in servers with fewer than 25 members.
@@ -44,7 +44,16 @@ Try these on the real thing, because a test here cannot:
 - Reloading the frame may hang while it waits for Discord.
 - The page has no microphone there, so [speaking](voice.md) stays on the web page.
 
-**One name for several apps.** The mapping `/` belongs to one app. With a second hobby app, `/` becomes a small page that asks which one.
+### One name for several apps
+
+**Misacorp Inc.** is a bot for general use, and Tyr Coach is only its first app with a page. Discord gives each application one Activity, and `/` is the page that opens first. So:
+
+| When | `/` leads to |
+| --- | --- |
+| Now, with one app | `tyr-coach.misacorp.dev` |
+| With a second app | A small page that asks which one. Each app then gets its own path in URL Mappings, such as `/tyr` |
+
+Changing that is one line in the portal. Commands, sign-in and everything else of the bot have nothing to do with this mapping. The app then also has to work below a path, which it does not yet: its addresses begin with `/`.
 
 ## A shared room, later
 
@@ -52,7 +61,7 @@ Watching one replay together needs more than reading matches: who is in the room
 
 ## One launch for several hobbies
 
-Start with one Discord application under a neutral name. It is called **Misacorp**. Map its root path to a Cloudflare Worker serving the React and TypeScript client. Keep Discord's default Launch command. Open Tyr directly while it is the only module. Add an in-app picker when a second tool exists. Friends joining an existing session should land in its selected module. [Discord explains how Launch and the embedded browser work](https://docs.discord.com/developers/activities/how-activities-work).
+Start with one Discord application under a neutral name. It is called **Misacorp Inc.** Map its root path to a Cloudflare Worker serving the React and TypeScript client. Keep Discord's default Launch command. Open Tyr directly while it is the only module. Add an in-app picker when a second tool exists. Friends joining an existing session should land in its selected module. [Discord explains how Launch and the embedded browser work](https://docs.discord.com/developers/activities/how-activities-work).
 
 | Decision | Consequence |
 | --- | --- |

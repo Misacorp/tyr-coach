@@ -6,6 +6,7 @@ import type { Env } from "./hosted.ts";
 import { indexOf, type Seats } from "../shared/seats.ts";
 
 type DB = Env["DB"];
+const day = 24 * 3600 * 1000;
 
 /** One spelling for capitals, wide letters and letters in fancy styles. */
 export const fold = (name: string) =>
@@ -128,17 +129,28 @@ export async function forget(db: DB, person: string, hash: string) {
 const columns = "game, hash, seat, at, own, played, brief";
 /** Every recording of the matches that became ready after a moment. */
 export async function matchesAfter(db: DB, player: number, after: number) {
-  const { results } = await db
-    // Browsers ask each minute. Mostly this reads one row and finds nothing.
-    .prepare(
-      `SELECT ${columns} FROM briefs WHERE player = ?1 AND game IN (
-         SELECT game FROM seats WHERE player = ?1 AND at > ?2)
-       AND EXISTS (SELECT 1 FROM seats WHERE player = ?1 AND at > ?2)
-       ORDER BY played DESC`,
-    )
+  // Browsers ask each minute. Mostly this reads one row and finds nothing.
+  const { results: fresh } = await db
+    .prepare("SELECT hash, game FROM seats WHERE player = ? AND at > ?")
     .bind(player, after)
-    .all<Row>();
-  return results;
+    .all<{ hash: string; game: string }>();
+  if (!fresh.length) return [];
+  const games = JSON.stringify(fresh.map((row) => row.game));
+  const since = async (from: string) => {
+    const { results } = await db
+      .prepare(
+        `SELECT ${columns} FROM briefs WHERE player = ?1 AND played >= ?2
+           AND game IN (SELECT value FROM json_each(?3)) ORDER BY played DESC`,
+      )
+      .bind(player, from, games)
+      .all<Row>();
+    return results;
+  };
+  // Nearly always it was played just now. Only a replay that was sent much
+  // later needs a look at the whole history.
+  const late = await since(new Date(after - 2 * day).toISOString());
+  const found = new Set(late.map((row) => row.hash));
+  return fresh.every((row) => found.has(row.hash)) ? late : since("");
 }
 
 export type Page = {
@@ -149,8 +161,9 @@ export type Page = {
   tank: string;
   most: number;
 };
-/** Every recording of the newest matches in which this player was on the team
- * of somebody who recorded. */
+/** The newest matches in which this player was on the team of somebody who
+ * recorded, with every recording of them. Reads about as many rows as it gives
+ * back, however long the history is. */
 export async function matchesOf(
   db: DB,
   player: number,
@@ -158,20 +171,34 @@ export async function matchesOf(
 ) {
   const { results } = await db
     .prepare(
-      `WITH page AS (
-         SELECT game, max(played) AS last FROM briefs
+      `WITH page AS MATERIALIZED (
+         SELECT game, played FROM briefs
          WHERE player = ?1 AND own = 1 AND played < ?2 AND played >= ?3
            AND (?4 = '' OR tank = ?4)
-         GROUP BY game ORDER BY last DESC LIMIT ?5)
-       SELECT ${columns} FROM briefs WHERE player = ?1
-         AND game IN (SELECT game FROM page) ORDER BY played DESC`,
+         ORDER BY played DESC LIMIT ?5),
+       -- Clocks of two players can be in different parts of the world.
+       ends AS MATERIALIZED (
+         SELECT min(played) AS down, count(*) AS size,
+           strftime('%Y-%m-%dT%H:%M:%S', min(played), '-26 hours') AS first,
+           strftime('%Y-%m-%dT%H:%M:%S', max(played), '+26 hours') AS last
+         FROM page)
+       SELECT ${columns}, down, size FROM ends CROSS JOIN briefs
+       WHERE player = ?1 AND played BETWEEN coalesce(first, '')
+         AND coalesce(last, '9') AND game IN (SELECT game FROM page)
+       ORDER BY played DESC`,
     )
     .bind(player, before, from, tank, most)
-    .all<Row>();
-  return results;
+    .all<Row & { down: string; size: number }>();
+  const [{ down, size } = { down: before, size: 0 }] = results;
+  return {
+    matches: results.map(({ down: _, size: __, ...row }): Row => row),
+    // Where the next page begins, and whether there may be one.
+    down,
+    more: size === most,
+  };
 }
 
-const week = 7 * 24 * 3600 * 1000;
+const week = 7 * day;
 /** When replays arrived that nobody could read, for whoever sent them. */
 export async function unreadOf(db: DB, people: string[], now: number) {
   // Most players send nothing, and then there is nothing to ask.

@@ -93,17 +93,25 @@ The owner decided on 25 December 2026 that matches are no secret: every player i
 
 Each replay holds the game's own id of the match and the clock of the server ([how](replays.md#the-same-match-from-several-players)). Recordings with the same id become one match in the browser (`src/merge.ts`). The Worker has only 10 ms, so it does not do this. `seats` also keeps the players of the other team, because the replay is gone after it was read, and a later use would otherwise need it again.
 
-**D1 counts each row that a query reads, not each query.** The free plan has 5 million a day. So no request may read a whole table, and a test checks that (`fakeDatabase` in `platform/shared/fakes.ts`). An audit on 26 December 2026 with 5,000 made-up recordings found these:
+**D1 counts each row that a query reads, not each query.** The free plan has 5 million a day. So no request may read a whole table, and a test checks that (`fakeDatabase` in `platform/shared/fakes.ts`). Two audits on 26 December 2026 with 5,000 made-up recordings found these:
 
 | Action | Rows read before | Now |
 | --- | --- | --- |
 | Look for new matches each minute | 2 | 2 |
-| Open the app as a player with 316 matches | 1,270 | 1,270 |
+| Open the app as a player with 316 matches | 1,270 | about 290 |
+| Look at older matches, for each match shown | 4, and 4 for each other match of that player | 4 |
 | Send one replay | 9,100 | 100 |
 | Remove one recording | 160,000 | 1,300 |
 | Refill the summaries, for each match | 80,000 | 16 |
 
-By that count the plan is enough for about 300 players with 316 matches each, or 700 with fewer. The minute between two looks uses most of the 100,000 requests.
+On the live database a page of 10 out of 49 matches read 211 rows before and 75 to 83 now. The cost of a page no longer grows with the history, and `fakeDatabase` also lists queries that would bring that back (`histories`).
+
+Two things still read every match of a player, about 4 rows each, once per visit: Patterns, and the filters for tank and map. A filter for a time reads only the matches since then.
+
+The first limit is now the 100,000 requests a day. An open window asks once a minute, so that is about 1,600 hours of open windows a day. To see the real use:
+
+- `npx wrangler@4.177.0 d1 info tyr-coach` for rows read and written in the last 24 hours. On 26 December 2026 that was 91,219 and 4,040, or 1.8% and 4% of the plan.
+- `npx wrangler@4.177.0 d1 insights tyr-coach --timePeriod 1d --sort-type sum --sort-by reads --limit 5` for the queries that read the most.
 
 Strangers can use up the free 100,000 reads a day of KV, or the 5 million rows of D1. Then the app shows no matches until midnight UTC. That costs nothing.
 

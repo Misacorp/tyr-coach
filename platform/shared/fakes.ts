@@ -13,6 +13,9 @@ export function fakeDatabase() {
   );
   /** What reads a table to its end. The free plan counts every row. */
   const scans = new Set<string>();
+  /** What reads everything about one player, so that it costs more with every
+   * match. A limit helps only if nothing has to be sorted before it. */
+  const histories = new Set<string>();
   const prepare = (
     sql: string,
     values: (string | number | null)[] = [],
@@ -28,6 +31,8 @@ export function fakeDatabase() {
         plan.some((row) => whole.test(`${row.detail}`))
       )
         scans.add(sql);
+      const all = /SEARCH (briefs|seats|insights) USING .*\(player=\?\)/;
+      if (plan.some((row) => all.test(`${row.detail}`))) histories.add(sql);
       return { results: base.prepare(sql).all(...values) as T[] };
     },
   });
@@ -42,7 +47,7 @@ export function fakeDatabase() {
       throw error;
     }
   };
-  return { base, scans, DB: { prepare, batch } as Env["DB"] };
+  return { base, scans, histories, DB: { prepare, batch } as Env["DB"] };
 }
 
 /** Answers like S3 with the rules in aws/stack.ts. It signs each request again,

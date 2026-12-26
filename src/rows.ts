@@ -10,8 +10,14 @@ export type Row = {
   played: string;
   brief: string;
 };
-/** Matches in one answer. The database counts the rows it reads, and those are
- * as many for one match as for all of them. So this is not small. */
+/** Some matches, newest first. */
+export type Page = {
+  matches: Row[];
+  // The next page begins before this.
+  down: string;
+  more: boolean;
+};
+/** Recordings in one answer. The database counts each row that it reads. */
 export const pageSize = 60;
 /** The most that a browser may ask for at once. */
 export const everything = 2000;

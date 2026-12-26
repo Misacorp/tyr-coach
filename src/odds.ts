@@ -30,6 +30,13 @@ export function localOdds(m: Match, id: string, t: number) {
   return { ours, theirs };
 }
 
+/** Whether a tank can still choose its fights. The last ones of a losing team
+ * cannot. */
+export function choice(m: Match, id: string, t: number) {
+  const { ours, theirs } = standing(m, id, t);
+  return ours >= 4 && theirs - ours < 2;
+}
+
 /** Tanks left on both sides, the chosen one included. */
 export function standing(m: Match, id: string, t: number) {
   const team = m.players.find((p) => p.id === id)!.team;

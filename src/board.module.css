@@ -654,3 +654,8 @@ h2 {
   height: 100%;
   pointer-events: none;
 }
+/* Opponents who aim at the player, before their shells arrive. */
+.aims {
+  color: var(--highlight);
+  pointer-events: none;
+}

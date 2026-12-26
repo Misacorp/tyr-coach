@@ -1,6 +1,5 @@
-import { ThumbsUp, TrendingUp } from "lucide-react";
-import { count, msg } from "./messages";
 import type { Moment } from "./moments";
+import { ToneIcon } from "./ToneIcon";
 import s from "./replay.module.css";
 type Props = {
   moments: Moment[];
@@ -10,24 +9,22 @@ type Props = {
 };
 /** Use when a tip should be read on the map while its moment plays. */
 export function Subtitle({ moments, time, above }: Props) {
-  // The later one, where two overlap.
-  const now = moments.findLast(
+  const playing = moments.filter(
     ({ scene }) => time >= scene.start && time <= scene.end,
   );
+  // The later one, where two overlap. A tip is about the player, so it wins.
+  const now = playing.findLast((x) => x.tone !== "swing") ?? playing[0];
   if (!now) return;
-  const { f } = now;
-  const Icon = f.good ? ThumbsUp : TrendingUp;
-  const { title, detail } = msg.advice[f.kind](count(f.amount), count(f.of));
   return (
     <div
-      className={[s.subtitle, f.good ? s.good : s.better, above(now) && s.high]
+      className={[s.subtitle, s[now.tone], above(now) && s.high]
         .filter(Boolean)
         .join(" ")}
     >
-      <Icon size={18} aria-hidden="true" />
+      <ToneIcon tone={now.tone} size={18} />
       <p>
-        <b>{title}</b>
-        <span>{detail}</span>
+        <b>{now.title}</b>
+        <span>{now.detail}</span>
       </p>
     </div>
   );

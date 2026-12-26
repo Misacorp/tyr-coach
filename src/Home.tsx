@@ -8,6 +8,7 @@ import { habit, usual } from "./history";
 import { useAlike } from "./hooks/useAlike";
 import type { Matches } from "./hooks/useMatches";
 import { MatchSteps } from "./MatchSteps";
+import { swingMoment } from "./moments";
 import { Preview } from "./Preview";
 import { Question } from "./Question";
 import { ReplayLink } from "./ReplayLink";
@@ -45,7 +46,7 @@ export function Home({ matches, b, m, tip, note, tell }: Props) {
       start: moveOff(m),
       end: m.durationS,
     };
-    return found.length ? found : [whole];
+    return found.length ? found : [swingMoment(m)?.scene ?? whole];
   }, [m]);
   const scene = scenes.find((x) => x.kind === chosen) ?? scenes[0];
   // A single moment plays already, so there is nothing to choose.

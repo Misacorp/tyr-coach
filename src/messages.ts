@@ -43,6 +43,22 @@ export const msg = {
   change: "Try next time",
   // Each entry says what happened first, then what to do with it.
   advice: {
+    between: (n: string, of: string) => ({
+      title: "Two sides had their guns on you",
+      detail:
+        n +
+        " damage after " +
+        of +
+        " guns pointed at you, all in plain view. Put a wall between you and one side.",
+    }),
+    pincer: (n: string, of: string) => ({
+      title: "Team crossfire",
+      detail:
+        n +
+        " times you and a teammate hit a tank from two sides. " +
+        of +
+        " of them fell soon after.",
+    }),
     crossfire: (n: string) => ({
       title: "Crossfire",
       detail:
@@ -111,6 +127,26 @@ export const msg = {
       title: "Eyes for the team",
       detail: "Teammates dealt " + n + " damage to tanks you spotted.",
     }),
+  },
+  swing: (x: {
+    by: number;
+    ours: number;
+    theirs: number;
+    decided: boolean;
+  }) => {
+    const tanks = (n: number) => n + (n === 1 ? " tank" : " tanks");
+    const lost =
+      x.ours && x.theirs
+        ? `You lost ${tanks(x.ours)}, they lost ${x.theirs}. `
+        : x.ours
+          ? `You lost ${tanks(x.ours)}. `
+          : x.theirs
+            ? `They lost ${tanks(x.theirs)}. `
+            : "";
+    return {
+      title: x.decided ? "Turning point" : "Biggest swing",
+      detail: `${lost}The lead moved ${count(Math.abs(x.by))} health ${x.by > 0 ? "your" : "their"} way.`,
+    };
   },
   recent: "Recent matches",
   otherMatches: "Other matches",

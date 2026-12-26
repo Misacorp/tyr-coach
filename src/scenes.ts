@@ -2,10 +2,11 @@ import { outnumbered, type Finding } from "./advice.ts";
 import { struckAt } from "./combat.ts";
 import type { Report } from "./report.ts";
 import type { Burst } from "./squad.ts";
+import type { Swing } from "./swing.ts";
 
 export type Scene = {
   // Nothing stands for the whole match.
-  kind: Finding["kind"] | "squad" | null;
+  kind: Finding["kind"] | "squad" | "swing" | null;
   // Whom to follow, if it is not the player.
   id?: string;
   good: boolean;
@@ -13,6 +14,8 @@ export type Scene = {
   end: number;
   // Damage of these is what it is about, and all of it is on the map.
   by?: string[];
+  // Opponents whose guns point at the player when it starts.
+  guns?: string[];
 };
 // The findings point at ten seconds and start two seconds before them.
 const usual = 14;
@@ -29,9 +32,12 @@ export function sceneOf(m: Report, id: string, f: Finding): Scene | undefined {
     const last = Math.max(...outnumbered(m, id).map((h) => h.t));
     end = Math.max(end, Math.min(f.t + longest, last + after));
   }
+  if (f.until !== undefined)
+    end = Math.max(end, Math.min(f.t + longest, f.until + after));
   const death = m.deaths.find((d) => d.victim === id && d.t > f.t!)?.t;
   end = Math.min(end, (death ?? Infinity) + after, m.durationS);
-  return { kind: f.kind, good: f.good, start: f.t, end };
+  const { kind, good, t: start, guns } = f;
+  return { kind, good, start, end, ...(guns && { guns }) };
 }
 
 /** The best moment of a squad, from just before its first hit. */
@@ -46,6 +52,19 @@ export function momentOf(m: Report, { t, lasts, by }: Burst): Scene {
     end: Math.min(m.durationS, t + lasts + after),
   };
 }
+
+/** Whose guns to point out at this second. Only at first, as a warning. */
+export const gunsAt = ({ guns, start }: Scene, time: number) =>
+  time >= start && time <= start + 6 ? guns : undefined;
+
+/** The seconds that changed a match most, with everybody's damage in them. */
+export const swingScene = (m: Report, { start, end }: Swing): Scene => ({
+  kind: "swing",
+  good: true,
+  by: m.players.map((p) => p.id),
+  start,
+  end: Math.min(m.durationS, end + after),
+});
 
 /** The middle and size of the part of the map that shows all of the damage a
  * scene is about. Nothing when it follows one tank. */

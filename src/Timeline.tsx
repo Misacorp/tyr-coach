@@ -46,7 +46,8 @@ export function Timeline({ m, moments, time, start, seek, teach }: Props) {
           time={time}
           start={start}
           end={end}
-          seek={teach}
+          seek={seek}
+          teach={teach}
         />
         <svg
           viewBox="0 0 1000 60"

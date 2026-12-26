@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { Aims } from "./Aims";
 import { position } from "./analysis";
 import { deathPoint } from "./review";
 import type { Report } from "./report";
 import { trail, ourSide } from "./data";
+import { Trail } from "./Trail";
 import type { View } from "./camera";
 import type { useCamera } from "./hooks/useCamera";
 import { roleOf, sideOf } from "./role";
@@ -39,6 +41,8 @@ type Props = {
   deaths: boolean;
   cells: Cell[];
   spot: Spot | null;
+  // Opponents who aim at the player just now.
+  guns?: string[];
 };
 export function Plot({
   m,
@@ -53,6 +57,7 @@ export function Plot({
   deaths,
   cells,
   spot,
+  guns,
 }: Props) {
   const [hover, setHover] = useState("");
   const host = m.squadSuggestion.host;
@@ -145,15 +150,12 @@ export function Plot({
           ),
       )}
       {items.map((p) => (
-        <path
+        <Trail
           key={p.id}
           className={p.role + (dim(p.id) ? " " + s.dimmed : "")}
           d={p.d}
-          stroke="currentColor"
-          fill="none"
-          strokeWidth="3"
-          opacity={rank(p.id) > 1 ? 0.9 : 0.55}
-          strokeDasharray={p.friend ? undefined : "6 4"}
+          strong={rank(p.id) > 1}
+          solid={p.friend}
         />
       ))}
       {items.map(
@@ -193,6 +195,7 @@ export function Plot({
             </g>
           ),
       )}
+      {guns && <Aims m={m} id={host} guns={guns} time={time} view={view} />}
       {focus && !spot && <Incoming m={m} id={focus} view={view} />}
       {named.map(({ id, lines: _, ...plate }) => (
         <Plate key={id} {...plate} top={tops.get(id)!} />

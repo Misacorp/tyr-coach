@@ -1,5 +1,6 @@
 import { position, spacing } from "./analysis.ts";
-import { extra, localOdds, standing } from "./odds.ts";
+import { choice, extra, localOdds, standing } from "./odds.ts";
+import { between, shared as flanked } from "./pincer.ts";
 import { ourSide } from "./data.ts";
 import type { Report } from "./report.ts";
 import { shellsAt, turn, type Shell } from "./received.ts";
@@ -7,6 +8,7 @@ import { scored, shotView } from "./shots.ts";
 import { model, type Tank } from "./tanks.ts";
 
 export const findingKinds = [
+  "between",
   "outnumbered",
   "crossfire",
   "alone",
@@ -17,6 +19,7 @@ export const findingKinds = [
   "turned",
   "hidden",
   "focus",
+  "pincer",
   "trade",
   "spotting",
 ] as const;
@@ -30,9 +33,12 @@ export type Finding = {
   amount: number;
   of: number;
   weight: number;
+  // Opponents to point out at that moment, and the last loss it is about.
+  guns?: string[];
+  until?: number;
 };
 
-// Player advice v3. Reasons, evidence and rejected ideas: docs/replays.md.
+// Player advice v4. Reasons, evidence and rejected ideas: docs/replays.md.
 const close = 150;
 const window = 10;
 export const apart = 60;
@@ -65,6 +71,9 @@ function peak(list: Loss[]) {
   return Math.max(0, best.t - 2);
 }
 
+const most = <T extends Loss>(list: T[]) =>
+  list.reduce((best, x) => (x.amount > best.amount ? x : best));
+
 /** Shells that reached one place while another came from a different direction. */
 export function crossfire(m: Report, id: string, list: Shell[]) {
   const track = m.players.find((p) => p.id === id)!.positions;
@@ -77,12 +86,6 @@ export function crossfire(m: Report, id: string, list: Shell[]) {
       return from && to && Math.hypot(from.x - to.x, from.y - to.y) < moved;
     }),
   );
-}
-
-// The last tanks of a losing team cannot choose their fights.
-function choice(m: Report, id: string, t: number) {
-  const { ours, theirs } = standing(m, id, t);
-  return ours >= 4 && theirs - ours < 2;
 }
 
 /** Losses that seen opponents in greater numbers announced seconds before. */
@@ -213,6 +216,15 @@ export function findings(m: Report, id: string): Finding[] {
       "unseen",
       shells.filter((h) => !h.shooter && !h.blocked && choice(m, id, h.t)),
     );
+    // Goes first. It names a decision, and what was known at that moment.
+    const caught = between(m, id, share * health);
+    if (caught.length) {
+      const { t, amount, guns, end: until } = most(caught);
+      const weight = 2 + amount / health;
+      const of = guns.length;
+      const kind = "between";
+      found.push({ kind, good: false, t, amount, of, weight, guns, until });
+    }
     const late = outnumbered(m, id);
     const amount = sum(late);
     if (late.length > 1 && amount >= share * health)
@@ -290,6 +302,17 @@ export function findings(m: Report, id: string): Finding[] {
     dealt.length,
     shared.length / dealt.length,
     shared.length ? peak(shared) : null,
+  );
+  // Without a fallen target there is little to celebrate.
+  const pairs = flanked(m, id);
+  const won = pairs.filter((x) => x.fell);
+  praise(
+    "pincer",
+    pairs.length >= 2 && won.length > 0,
+    pairs.length,
+    won.length,
+    1 + sum(pairs) / health,
+    won.length ? Math.max(0, most(won).t - 2) : null,
   );
   const assist = m.players.find((p) => p.id === id)!.assist ?? 0;
   praise("spotting", assist >= health, assist, health, 1 + assist / health);

@@ -1123,6 +1123,53 @@ test("the words of a tip show with its moment, clear of the own tank", async ({
     await expect(words).toHaveCount(0);
   }
 });
+test("arrows show who aims at you, and the timeline where it turned", async ({
+  page,
+}) => {
+  const m = structuredClone(dated(1, "2026-01-03T10:00:00", "Newport"));
+  const rivals = m.players.filter((p) => p.team === 1).slice(0, 2);
+  const spots = [
+    { x: 0, y: 0 },
+    { x: 150, y: 0, gun: 180 },
+    { x: 0, y: 150, gun: -90 },
+  ];
+  const all = [m.players.find((p) => p.id === "p1")!, ...rivals];
+  for (const [i, p] of all.entries()) {
+    const { x, y, gun = 0 } = spots[i];
+    p.positions = p.positions.map((at) => ({ ...at, x, y }));
+    p.headings = [{ t: 0, hull: 0, gun }];
+  }
+  m.deaths = [];
+  m.modules = [];
+  m.spotted = [];
+  m.hits = rivals.map((p, i) => ({
+    ...m.hits![0],
+    t: 40 + 4 * i,
+    fired: 39.5 + 4 * i,
+    source: "shell" as const,
+    victim: "p1",
+    shooter: p.id,
+    amount: 350,
+    x: spots[i + 1].x,
+    y: spots[i + 1].y,
+  }));
+  await load(page, [m]);
+  const name = "Two sides had their guns on you";
+  const top = page.getByRole("region", { name: "Report", exact: true });
+  await expect(top.getByRole("heading", { name })).toBeVisible();
+  await expect(top.locator("[data-aims='2'] > g")).toHaveCount(2);
+  await clean(page);
+  await page.goto("/#/match/1/replay");
+  const tips = page.getByRole("region", { name: "Your tips" });
+  await tips.getByRole("button", { name }).press("Enter");
+  await expect(page.locator("[data-aims='2'] > g")).toHaveCount(2);
+  // Only a warning. Later the shells tell the rest.
+  await page.getByRole("button", { name: "Forward 10 seconds" }).click();
+  await expect(page.locator("[data-aims]")).toHaveCount(0);
+  await tips.getByRole("button", { name: "Turning point" }).press("Enter");
+  await expect(page.getByText(/The lead moved [\d,]+ health/)).toBeVisible();
+  await clean(page);
+});
 test("a tip on the timeline shows its name on pointing, and does not stop a drag", async ({
   page,
 }) => {

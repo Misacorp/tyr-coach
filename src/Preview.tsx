@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 import { Pause, Play } from "lucide-react";
 import { useClock } from "./hooks/useClock";
 import { useSpaceKey } from "./hooks/useSpaceKey";
+import { swingMoment } from "./moments";
 import { ReplayLink } from "./ReplayLink";
 import type { Scene } from "./scenes";
 import { still } from "./still";
@@ -30,6 +31,7 @@ export function Preview({ m, scenes, chosen, choose }: Props) {
   useSpaceKey(toggle);
   // Another tip starts at its own beginning.
   useEffect(() => seek(loop.start), [loop.start]);
+  const swing = useMemo(() => swingMoment(m), [m]);
   const first = useMemo(() => moveOff(m), [m]);
   const x = (t: number) => (1000 * (t - first)) / (m.durationS - first);
   return (
@@ -41,7 +43,9 @@ export function Preview({ m, scenes, chosen, choose }: Props) {
             <span>
               {loop.kind === "squad"
                 ? msg.bestMoment
-                : msg.advice[loop.kind]("", "").title}
+                : loop.kind === "swing"
+                  ? swing?.title
+                  : msg.advice[loop.kind]("", "").title}
             </span>
           )}
         </p>

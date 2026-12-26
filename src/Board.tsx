@@ -21,6 +21,7 @@ import { MapMenu, type Shown } from "./MapMenu";
 import { type Moment, momentsOf } from "./moments";
 import { PlayerCard } from "./PlayerCard";
 import { Result } from "./Result";
+import { gunsAt } from "./scenes";
 import { Subtitle } from "./Subtitle";
 import { TeamRail } from "./TeamRail";
 import s from "./replay.module.css";
@@ -51,6 +52,9 @@ export function Board({ matches, m, start, keep, tell }: Props) {
   const brief = briefOf(m);
   const ground = useGround(matches, m);
   const moments = useMemo(() => momentsOf(m), [m]);
+  const guns = moments
+    .map(({ scene }) => gunsAt(scene, timer.time))
+    .find(Boolean);
   const full = useMemo(() => projection(m), [m]);
   function place(t: number, id = focus || m.squadSuggestion.host) {
     const track = m.players.find((p) => p.id === id)!.positions;
@@ -130,6 +134,7 @@ export function Board({ matches, m, start, keep, tell }: Props) {
           routes={shown.routes}
           deaths={shown.deaths}
           cells={ground.cells}
+          guns={guns}
         />
         <ZoomControls camera={camera} />
         <Subtitle moments={moments} time={timer.time} above={covered} />

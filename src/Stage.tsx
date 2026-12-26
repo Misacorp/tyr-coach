@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { Aims } from "./Aims";
 import { position } from "./analysis";
 import { Backdrop } from "./Backdrop";
 import { magnify, steer } from "./camera";
@@ -9,7 +10,7 @@ import { spottedAt } from "./exposure";
 import { Marker } from "./Marker";
 import { Outlines } from "./Outlines";
 import type { Report } from "./report";
-import { frameOf, type Scene } from "./scenes";
+import { frameOf, gunsAt, type Scene } from "./scenes";
 import { deathPoint } from "./review";
 import { roleOf, sideOf } from "./role";
 import { Shells } from "./Shells";
@@ -36,6 +37,7 @@ export function Stage({ m, scene, time, speed, paused, toggle }: Props) {
   const me =
     position(track, time) ?? track.findLast((p) => p.t <= time) ?? track[0];
   if (!me) return null;
+  const guns = gunsAt(scene, time);
   // A frame may show the whole map, with room for numbers at its edge.
   const wide = Math.max(reach, 1.25 * (frame?.reach ?? 0));
   const zoom = Math.max(frame ? half / 400 : 1, half / wide / full.scale);
@@ -86,6 +88,7 @@ export function Stage({ m, scene, time, speed, paused, toggle }: Props) {
           </g>
         );
       })}
+      {guns && <Aims m={m} id={id} guns={guns} time={time} view={view} />}
       <Shells
         m={m}
         time={time}

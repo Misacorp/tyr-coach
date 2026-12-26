@@ -10,6 +10,7 @@ import { ourSide } from "../src/data.ts";
 import { spottedAt } from "../src/exposure.ts";
 import { headingAt } from "../src/headings.ts";
 import { extra, localOdds } from "../src/odds.ts";
+import { pointed } from "../src/pincer.ts";
 import { shellsAt, turn } from "../src/received.ts";
 import { parseReports } from "../src/report.ts";
 import { returnFire } from "../src/shots.ts";
@@ -62,6 +63,20 @@ const comparisons = {
       }
     return [bad, even];
   },
+  "Two guns on a tank for a second, no hit for 8 s: next 20 s, from sides 60° apart / under 40°":
+    (all) => {
+      const [two, one] = [[], []];
+      for (const p of all.filter((x) => x.ours))
+        for (let t = 20; t < Math.min(p.death, p.m.durationS - 21); t++) {
+          if (p.hits.some((h) => h.t <= t + 1 && h.t > t - 7)) continue;
+          const { guns, angle } = pointed(p.m, p.id, t);
+          if (guns.length < 2) continue;
+          if (angle >= 60) two.push(p.after(t + 1, t + 21));
+          else if (angle < 40) one.push(p.after(t + 1, t + 21));
+          t += 15;
+        }
+      return [two, one];
+    },
   "Break line of sight: 10 to 40 s after a first hit, hidden again / still spotted":
     (all) => {
       const [hidden, seen] = [[], []];

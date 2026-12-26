@@ -411,6 +411,9 @@
 .better {
   color: var(--highlight);
 }
+.swing {
+  color: var(--text);
+}
 /* The bar below everything. */
 .bar {
   grid-column: 1 / -1;
@@ -449,6 +452,14 @@
   position: absolute;
   top: 0;
   bottom: 0;
+}
+/* On the line in the middle, so that it never hides a tip. */
+.lesson.swing {
+  top: 50%;
+  bottom: auto;
+  z-index: 1;
+  height: var(--control);
+  translate: 0 -50%;
 }
 .title {
   display: flex;

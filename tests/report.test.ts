@@ -31,6 +31,16 @@ test("complete and incomplete matches remain distinct, including empty tracks", 
   assert.equal(encode(...reports), encode(anon, partial));
 });
 
+test("a team can win with both teams alive, but not without a scoreboard", () => {
+  const taken = structuredClone(example);
+  for (const row of taken.teamHealth) row.hp = 900;
+  const read = (scoreboard: Report["scoreboard"]) =>
+    parseReports(encode({ ...taken, scoreboard }))[0].outcome;
+  assert.equal(read("present"), "loss");
+  assert.equal(read("partial"), "loss");
+  assert.throws(() => read("missing"), { message: "INVALID_REPORT" });
+});
+
 test("a map may have a revision number, and nothing else", () => {
   const on = (map: string) => () =>
     parseReports(encode({ ...structuredClone(example), map }));
@@ -194,7 +204,6 @@ test("reject extra fields, invalid references, contradictory evidence and unsort
     (m) => (m.map = "/Users/private"),
     (m) => (m.played = "yesterday"),
     (m) => (m.played = "2026-13-41T10:00:00"),
-    (m) => (m.outcome = "win"),
     (m) => (m.scoreboard = "missing"),
     (m) => (m.players[0].positions[1].t = 5),
     (m) => (m.players[0].positions[0].x = 1e20),

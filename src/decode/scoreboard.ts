@@ -1,5 +1,6 @@
 // Ported from tyr_replay, MIT License. Copyright (c) 2026 legomaster188,
 // Copyright (c) 2019 Shiqan. The full notice is at the top of stream.ts.
+import { callFields } from "./combat.ts";
 import { least, pushTo, round, spend } from "./exact.ts";
 import { type BitReader, recover, type Vector } from "./reader.ts";
 import { PLAYER_STATE, type State } from "./state.ts";
@@ -141,6 +142,24 @@ export function readScoreboard(state: State): Row[] {
     }
     return row;
   });
+}
+
+const END = "Multicast_SendEndGameStats";
+/** The team that the game names as the winner, when the match has ended. */
+export function readWinner(state: State): number | undefined {
+  const end = state.calls.get(END)?.at(-1);
+  const names = state.groups.find({ path: END, key: END })?.fields ?? [];
+  // The name ends in letters and digits that say nothing.
+  const [handle] =
+    [...names].find(([, name]) => name.startsWith("WinningTeamIndex_")) ?? [];
+  if (!end || handle === undefined) return undefined;
+  try {
+    const team = callFields(end.payload).get(handle)?.bits(32);
+    return team === 0 || team === 1 ? team : undefined;
+  } catch (error) {
+    recover(error);
+    return undefined;
+  }
 }
 
 export type Death = {

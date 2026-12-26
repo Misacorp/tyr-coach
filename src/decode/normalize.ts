@@ -19,7 +19,12 @@ import {
   suggestSquad,
   vehicleLinks,
 } from "./roster.ts";
-import { type Death, readDeaths, readScoreboard } from "./scoreboard.ts";
+import {
+  type Death,
+  readDeaths,
+  readScoreboard,
+  readWinner,
+} from "./scoreboard.ts";
 import { readBases, readZones } from "./places.ts";
 import { readReloads } from "./reloads.ts";
 import { labelSources, readCues } from "./sources.ts";
@@ -163,12 +168,16 @@ function ordered<T extends { t: number }>(rows: T[], duration: number): T[] {
   return rows;
 }
 
+/** The game says who won. A match can end with both teams alive, because one
+ * took the base of the other. Without that word, health has to decide. */
 export function outcomeOf(
+  winner: number | undefined,
   scoreboard: string,
   health: DecodedMatch["teamHealth"],
   team: number,
 ): DecodedMatch["outcome"] {
-  if (scoreboard !== "present") return null;
+  if (scoreboard === "missing") return null;
+  if (winner !== undefined) return winner === team ? "win" : "loss";
   const final = new Map(health.map((row) => [row.team, row.hp]));
   const [own, other] = [final.get(team), final.get(1 - team)];
   if (final.size !== 2 || own === undefined || other === undefined) return null;
@@ -336,7 +345,7 @@ export function normalize(
     reloads: ordered(readReloads(state, pawns), durationS),
     squadSuggestion,
     number,
-    outcome: outcomeOf(status, teamHealth, host.team),
+    outcome: outcomeOf(readWinner(state), status, teamHealth, host.team),
     roster: displayRoster(state, rows, build),
     ...(played && { played }),
     ...(state.game &&

@@ -100,6 +100,41 @@ test("a recording names its match, the server's clock and its accounts", () => {
   ])
     assert.equal(read(...updates).match.game, undefined);
 });
+test("the last message of a recording holds the scoreboard and the winner", () => {
+  const GAME = "/Game/BP_TyrGameState.BP_TyrGameState_C";
+  const END = "Multicast_SendEndGameStats";
+  const row = (name: string, team: number) =>
+    new Bits().text(name).bits(0, 49).bits(team, 1).bits(0, 300);
+  const result = (winner: number) => {
+    const stats = new Bits().bit(0).packed(1);
+    stats.sized(new Bits().bits(winner, 32)).packed(2);
+    stats.sized(row("Straße 1", 0).add(row("Bea", 1))).packed(0);
+    // Four calls have numbers of two bits.
+    const call = new Bits().bits(0, 2).sized(stats);
+    const recorded = recording([
+      frame(
+        0.5,
+        [
+          ...start(false),
+          bunch(6, opening(104, 5).add(properties([])), { open: true }),
+        ],
+        [
+          PLAYER,
+          { path: GAME, fields: ["MatchTime"] },
+          { path: GAME + "_ClassNetCache", fields: [END, "B", "C", "D"] },
+          { path: GAME + ":" + END, fields: ["WinningTeamIndex_24", "Stats"] },
+        ],
+        [...objects, [5, "Default__BP_TyrGameState_C"]],
+      ),
+      frame(61, [bunch(6, new Bits().bit(0).bit(1).sized(call))]),
+    ]);
+    const { scoreboard, outcome } = decodeReplay(recorded, { host: "Bea" });
+    return [scoreboard, outcome];
+  };
+  assert.deepEqual(result(1), ["present", "win"]);
+  assert.deepEqual(result(0), ["present", "loss"]);
+  assert.deepEqual(result(0xffffffff), ["present", null]);
+});
 test("an unknown host lists the players", () => {
   for (const host of [undefined, "", "  ", "Someone"])
     assert.throws(

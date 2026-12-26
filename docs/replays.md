@@ -314,13 +314,27 @@ What the numbers say about the rules of the game. None of this comes from the ga
 - Points stay when the attackers leave. A defender alone inside removes about three a second.
 - A zone of health takes 10 seconds and gives about 480 health (250 to 630, 29 times).
 
-**Not seen yet:** a match that ended by points or by the clock. In all 16 matches that were recorded to the end, one team's health fell to zero. The most points seen are 90, so 100 for a win is a guess. The owner says that on time the points decide first, then the tanks left, then the health left.
+- 100 points win the match. On 26 December 2026 a match on Divide ended about two seconds after the owner's base reached 100, with 7,326 and 6,795 health left. The owner saw it as a defeat by capture.
+
+**Seen once:** a match that ran out of time, on Wind Valley. The owner says that on time the points decide first, then the tanks left, then the health left. Nothing in the app uses that, because [the game names the winner](#who-won).
 
 **Not known:** whether a player can see how many opponents stand in a base, or that a zone they took is closed. A tip must not use either before somebody has looked in the game.
 
 ### Tried with these: should you have captured
 
 Tried on 24 matches, not built. A trial looked for moments in which the team could finish a capture before any known opponent came back within range of the base. It found none. One tank needs about 100 seconds, and a drive from base to base takes 80 to 90. So a tip that says "you should have captured" has no evidence. The trial covered only maps where both starting places were known.
+
+## Who won
+
+Outcome v2, from 26 December 2026. The last message of a match (`Multicast_SendEndGameStats`) holds the scoreboard and `WinningTeamIndex`. That is the result (`readWinner` in `src/decode/scoreboard.ts`). It is right however the match ended.
+
+Version 1 knew only a team whose health fell to zero. A match won by capture had "No result", because both teams were alive. That rule remains for a build in which the field cannot be found.
+
+**Evidence.** In all 16 recordings with a message, 9 wins and 7 losses, the field agrees with the health of the teams. Both numbers of a team occur as the winner. The recordings of matches that ended by capture or on time were deleted before this was found, so the field has not been compared in such a match yet.
+
+- The message also has `MatchEndCondition`. It was 0 in all 16, so its other values are unknown.
+- The numbers of the calls of this one class take one bit less than the reader expects of others. The same change for every class loses sightings and modules, so it holds only here.
+- Without the message there is no result. Then [Left early](#left-early) applies.
 
 ## Good and bad ground
 
@@ -348,7 +362,7 @@ A recording ends when the player leaves, and then it holds no result and no scor
 
 **Evidence.** In 24 finished matches, the shares were looked at after every loss of a tank. When one team had 60% or more, it went on to win in 144 of 144 such moments. At 55% it was right in 200 of 202: match 39 turned around. Moments of one match are not independent, so this is 24 matches and not 144.
 
-On 42 matches it gives 15 wins, 9 losses, 1 likely win, 7 likely losses and 8 that are too close. Two have a scoreboard but no winner, and stay without a result: the rule says nothing when there is a scoreboard, because then the player did not leave early. Without the health of both teams it says nothing either.
+On 42 matches it gives 15 wins, 9 losses, 1 likely win, 7 likely losses and 8 that are too close. Two have a scoreboard but no winner. They are from before [the game's own word](#who-won) was read. The rule says nothing when there is a scoreboard, because then the player did not leave early. Without the health of both teams it says nothing either.
 
 A likely win never counts as a win. Patterns counts it apart, and no tip uses it.
 
@@ -409,7 +423,7 @@ npm run convert -- "$HOME/Private/recordings"
 
 The converter checks that the name resolves to one consistent account across every recording. It stops on missing or conflicting host identity, duplicate file numbers, decoding failures, output at least 60 million bytes, or an existing review. It creates a private `Review.tyr.json` in the input folder. Keep the file private because movement patterns and squad membership can still identify people.
 
-The bundle holds `version: 1` and `matches` in numeric filename order. A match's `number` is the filename suffix. It carries no chronology. Only the private roster export adds `played`, the start of the match. Each match includes `squadSuggestion` using local aliases. The host's `outcome` is `win` or `loss` only with a present scoreboard and exactly one of two final team health pools at zero. Other outcomes stay null. The importer keeps decoded times and coordinates at their original precision. The decoder rounds sample times to milliseconds, so the final sample can exceed the raw replay duration by less than a millisecond.
+The bundle holds `version: 1` and `matches` in numeric filename order. A match's `number` is the filename suffix. It carries no chronology. Only the private roster export adds `played`, the start of the match. Each match includes `squadSuggestion` using local aliases. The host's `outcome` is `win` or `loss` when the last message of the match [names the winner](#who-won), and otherwise only with a scoreboard and exactly one of two final team health pools at zero. Other outcomes stay null. The importer keeps decoded times and coordinates at their original precision. The decoder rounds sample times to milliseconds, so the final sample can exceed the raw replay duration by less than a millisecond.
 
 ## Optional named roster for private use
 

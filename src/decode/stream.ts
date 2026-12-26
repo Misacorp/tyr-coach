@@ -49,6 +49,7 @@ const CALLS = new Set([
   "NetMulticast_InvokeGameplayCueExecuted_WithParams",
   "field25",
   "StatTags",
+  "Multicast_SendEndGameStats",
 ]);
 const MAX_CALLS = 20_000; // Per name.
 const MAX_SCOREBOARDS = 50;
@@ -151,9 +152,12 @@ function readCalls(
   if (group.key === GAME_STATE && !replicated)
     if (state.scoreboards.length < MAX_SCOREBOARDS)
       state.scoreboards.push(sub.copy());
+  // The numbers of the calls of the match itself take one bit less.
+  const extra = group.key === GAME_STATE ? 0 : 1;
+  const size = Math.max(calls.num + extra, 2);
   try {
     while (!sub.done) {
-      const handle = sub.below(Math.max(calls.num + 1, 2));
+      const handle = sub.below(size);
       const payload = sub.take(sub.packed());
       const name = calls.fields.get(handle) ?? "field" + handle;
       if (!CALLS.has(name)) continue;

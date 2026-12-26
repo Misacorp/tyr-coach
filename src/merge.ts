@@ -60,8 +60,7 @@ export function complete(m: Report, other: Report): Report {
     // Somebody whom the other recording does not know has no total.
     result.scoreboard = back.size < m.players.length ? "partial" : "present";
     const host = [...ids].find(([, id]) => id === m.squadSuggestion.host);
-    if (host && result.scoreboard === "present")
-      result.outcome = seenBy(other, host[0]).outcome;
+    if (host) result.outcome ??= seenBy(other, host[0]).outcome;
   }
 
   // From the clock of the other recording to this one, by way of the server.

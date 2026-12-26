@@ -4,9 +4,10 @@ import { decodeReplay } from "../src/decode/index.ts";
 import { labelSources } from "../src/decode/sources.ts";
 import { outcomeOf, readTracks, wrecks } from "../src/decode/normalize.ts";
 import { suggestSquad } from "../src/decode/roster.ts";
+import { readWinner } from "../src/decode/scoreboard.ts";
 import { Groups, State, Track } from "../src/decode/state.ts";
 import type { Hit } from "../src/decode/types.ts";
-import { match } from "./recording.ts";
+import { Bits, match } from "./recording.ts";
 
 const kind = "BP_TyrPlayerState_C";
 /** Ada drives tank 99 from the start. */
@@ -79,9 +80,10 @@ test("one matching wreck locates a death", () => {
   assert.equal(place([25, "Vanguard"]), undefined);
   assert.equal(place([19.6, "Vanguard"], [20, "Vanguard"]), undefined);
 });
-test("a result needs a scoreboard and one team without health", () => {
+test("without the word of the game, one team without health decides", () => {
   const end = (scoreboard: string, team: number, ...hp: number[]) =>
     outcomeOf(
+      undefined,
       scoreboard,
       [
         { t: 1, team: 0, hp: 150 },
@@ -92,10 +94,40 @@ test("a result needs a scoreboard and one team without health", () => {
   assert.equal(end("present", 0, 90, 0), "win");
   assert.equal(end("present", 1, 90, 0), "loss");
   assert.equal(end("missing", 0, 90, 0), null);
-  assert.equal(end("partial", 0, 90, 0), null);
+  // Even a scoreboard with a name missing comes only at the end.
+  assert.equal(end("partial", 0, 90, 0), "win");
   assert.equal(end("present", 0, 90, 20), null);
   assert.equal(end("present", 0, 0, 0), null);
   assert.equal(end("present", 0, 90), null);
+});
+test("the game says who won, also with both teams alive", () => {
+  const health = [
+    { t: 1, team: 0, hp: 6795 },
+    { t: 1, team: 1, hp: 7326 },
+  ];
+  assert.equal(outcomeOf(0, "present", health, 1), "loss");
+  assert.equal(outcomeOf(0, "partial", health, 0), "win");
+  assert.equal(outcomeOf(undefined, "present", health, 1), null);
+  // Who left early has seen no end.
+  assert.equal(outcomeOf(0, "missing", health, 0), null);
+});
+test("the winner is read by name out of the last message of the game", () => {
+  const END = "Multicast_SendEndGameStats";
+  const said = (team: Bits, name = "WinningTeamIndex_24_09A0") => {
+    const s = new State(new Groups());
+    const group = s.groups.declare("/Game/G.BP_TyrGameState_C:" + END, 5, 9);
+    s.groups.setField(group, 1, name);
+    const payload = new Bits().bit(0).packed(2).sized(team).packed(0).reader();
+    s.calls.set(END, [{ t: 9, actor: 1, group: "G", payload }]);
+    return readWinner(s);
+  };
+  assert.equal(said(new Bits().bits(0, 32)), 0);
+  assert.equal(said(new Bits().bits(1, 32)), 1);
+  // A draw, a cut message or another field is no winner.
+  assert.equal(said(new Bits().bits(0xffffffff, 32)), undefined);
+  assert.equal(said(new Bits().bits(1, 3)), undefined);
+  assert.equal(said(new Bits().bits(1, 32), "MatchLength_4"), undefined);
+  assert.equal(readWinner(new State(new Groups())), undefined);
 });
 test("a shell explains a loss before a crash, and only for its own tank", () => {
   const hit = (): Hit => ({

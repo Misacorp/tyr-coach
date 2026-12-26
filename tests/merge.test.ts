@@ -234,6 +234,12 @@ test("the other team brings the result, never what it alone could see", () => {
   assert.deepEqual(full.hits, short.hits);
 });
 
+test("a recording that knows the winner keeps it", () => {
+  const known: Report = { ...whole, scoreboard: "partial" };
+  const other = { ...elsewhere(whole, "p2", 0), outcome: null };
+  assert.equal(complete(known, other).outcome, "loss");
+});
+
 test("different matches and names that do not fit stay apart", () => {
   const short = cut(whole, 120);
   const mate = elsewhere(whole, "p2", 0);

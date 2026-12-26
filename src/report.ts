@@ -211,12 +211,10 @@ function validateMatch(
     check(roster.has(d.victim) && (d.killer === null || roster.has(d.killer)));
     check((d.x === null && d.y === null) || location(d.x, d.y));
   });
-  const final = new Map<number, number>();
   series(m.teamHealth, "t team hp", 4096, m.durationS, (h) => {
     check(
       typeof h.team === "number" && teams.has(h.team) && bounded(h.hp, 1000000),
     );
-    final.set(h.team, h.hp);
   });
   if (m.hits !== undefined) {
     series(m.health, "t player hp", 10000, m.durationS, (h) =>
@@ -369,12 +367,8 @@ function validateMatch(
           bounded(r.end, m.durationS as number, r.t as number),
       ),
     );
-  if (m.outcome !== null) {
-    const hostTeam = roster.get(squad.host)!;
-    check(m.scoreboard === "present" && final.size === 2);
-    check(final.get(m.outcome === "loss" ? hostTeam : 1 - hostTeam) === 0);
-    check(final.get(m.outcome === "win" ? hostTeam : 1 - hostTeam)! > 0);
-  }
+  // Health does not have to agree: taking a base wins with both teams alive.
+  check(m.outcome === null || m.scoreboard !== "missing");
 }
 
 export function parseReports(text: string): Report[] {

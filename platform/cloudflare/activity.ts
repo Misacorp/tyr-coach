@@ -1,5 +1,5 @@
-// The same app inside Discord. Off until ACTIVITY is "on". What that takes is
-// in docs/platform.md.
+// The same app inside Discord. It works while ACTIVITY in wrangler.jsonc is
+// "on". See docs/platform.md.
 import type { Env } from "./hosted.ts";
 
 /** Where Discord shows the app, or nothing while this is off. */

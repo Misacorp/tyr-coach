@@ -29,6 +29,8 @@
       "simple": { "limit": 300, "period": 60 },
     },
   ],
+  // The same app inside Discord. "off" stops only that. See docs/platform.md.
+  "vars": { "ACTIVITY": "on" },
   // A deployment without one of these fails.
   "secrets": {
     "required": [

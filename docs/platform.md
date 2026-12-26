@@ -1,12 +1,12 @@
 # The app inside Discord
 
-The owner wants the same app inside Discord later. The web page came first. This page says what is ready, what is missing and who does it. State: 26 December 2026.
+The same app runs on the web and inside Discord, from one server and one database. This page says how, and what is not tried yet. State: 26 December 2026.
 
-## What is ready, and switched off
+## What there is
 
 | Part | Where | State |
 | --- | --- | --- |
-| Sign in from inside Discord | `platform/cloudflare/activity.ts` and `viewer.ts` | Built and tested with a stand-in for Discord. Answers nothing until `ACTIVITY` is `on` |
+| Sign in from inside Discord | `platform/cloudflare/activity.ts` and `viewer.ts` | Built and tested with a stand-in for Discord. Answers nothing unless `ACTIVITY` is `on` |
 | The page's half of that | `src/activity.ts`, `src/main.tsx` | Built and tested in a frame, with Discord played by the test |
 | Matches, reports, insights | The same as on the web | Nothing to do |
 | A layout for a small window | [Design](design.md) | Done, made for a Discord panel |
@@ -21,7 +21,7 @@ It works like the web page: Discord says which account this is, and the same lin
 
 The numbers and rules come from Discord's documents and were not tried here.
 
-By Claude, once the owner says yes: set `"vars": { "ACTIVITY": "on" }` in `wrangler.jsonc` and deploy. Until then the app in Discord shows that signing in failed.
+The owner had the Activity switched on on 26 December 2026. To stop it, set `ACTIVITY` to `off` in `wrangler.jsonc` and deploy. The web page goes on without a change, and the app in Discord then says that signing in failed.
 
 Two things differ from the first plan:
 

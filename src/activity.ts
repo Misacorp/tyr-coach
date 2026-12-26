@@ -1,5 +1,5 @@
-// Signing in when the app runs inside Discord. The server refuses this until
-// the Activity is switched on. See docs/platform.md.
+// Signing in when the app runs inside Discord. The server refuses this while
+// the Activity is switched off. See docs/platform.md.
 
 /** What this needs from Discord, named as in its Embedded App SDK. */
 export type Sdk = {

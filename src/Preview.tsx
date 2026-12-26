@@ -47,7 +47,7 @@ export function Preview({ m, scenes, chosen, choose }: Props) {
       </div>
       <Stage
         m={m}
-        id={loop.id ?? m.squadSuggestion.host}
+        scene={loop}
         time={time}
         speed={speed}
         paused={!playing}

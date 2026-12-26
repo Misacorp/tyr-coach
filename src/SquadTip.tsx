@@ -3,12 +3,11 @@ import { ChevronRight } from "lucide-react";
 import type { Brief } from "./brief";
 import type { Matches } from "./hooks/useMatches";
 import { awardsOf, bestOf, isOver, scoresOf, sessionOf } from "./session";
-import { burstS } from "./squad";
 import { SquadMark } from "./SquadMark";
 import { SquadMoment } from "./SquadMoment";
 import { SquadScores } from "./SquadScores";
 import { StandOut } from "./StandOut";
-import { count, msg } from "./messages";
+import { msg } from "./messages";
 import { Button } from "./ui/Button";
 import { Drawer } from "./ui/Drawer";
 import s from "./squad.module.css";
@@ -41,8 +40,7 @@ export function SquadTip({ matches, b }: Props) {
       {title}
     </Button>
   );
-  const moment =
-    best && msg.burst(count(best.burst.amount), burstS, best.burst.destroyed);
+  const moment = best && msg.burst(best.burst);
   const names = found.scores.filter((x) => !x.you).map((x) => x.name);
   const times = msg.togetherIn(together.length);
   const [title, detail] = over

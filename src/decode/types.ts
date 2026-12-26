@@ -45,6 +45,13 @@ export type Blocked = {
 };
 /** A shell that ended in the ground or a wall and did nothing. `x` and `y` are
  * where it was fired, `endX` and `endY` where it ended. */
+/** Health that a shell of a teammate gave back. */
+export type Heal = {
+  t: number;
+  player: string;
+  healer: string;
+  amount: number;
+};
 export type Miss = {
   t: number;
   shooter: string;
@@ -112,6 +119,7 @@ export type DecodedMatch = {
   modules: Broken[];
   blocked: Blocked[];
   missed: Miss[];
+  heals: Heal[];
   counts: Count[];
   reloads: Reload[];
   camo: Camo[];

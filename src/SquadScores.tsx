@@ -74,11 +74,16 @@ export function SquadScores({ matches, found }: Props) {
         </tbody>
       </table>
       <ul ref={deck} className={s.awards} aria-label={msg.knownFor}>
-        {given.map((h) => (
-          <li key={h.kind}>
-            <Poster highlight={h} proof={proofs.get(h.kind)} />
-          </li>
-        ))}
+        {given.map((h) => {
+          const proof = proofs.get(h.kind);
+          return (
+            proof && (
+              <li key={h.kind}>
+                <Poster award={h} proof={proof} />
+              </li>
+            )
+          );
+        })}
       </ul>
       <ul>
         {others.map((h) => (

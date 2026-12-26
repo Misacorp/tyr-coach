@@ -18,7 +18,7 @@ import { model, type Tank } from "./tanks.ts";
 // a kilobyte, where the report has a quarter of a megabyte. The server keeps
 // one for each player, so after any change of what is in here or of a rule
 // behind it, raise the version and fill them again. See docs/hosting.md.
-export const briefVersion = 3;
+export const briefVersion = 4;
 export type Pair = [number, number];
 export type Brief = {
   version: typeof briefVersion;
@@ -26,6 +26,8 @@ export type Brief = {
   played?: string;
   map: string;
   durationS: number;
+  // Seconds that the server's clock was ahead of this recording.
+  ahead: number | null;
   outcome: Report["outcome"];
   standing: Standing | null;
   tank: Tank | null;
@@ -117,6 +119,7 @@ function make(m: Report): Brief {
     ...(m.played && { played: m.played }),
     map: m.map,
     durationS: m.durationS,
+    ahead: m.game?.ahead ?? null,
     outcome: m.outcome,
     standing: standingOf(m),
     tank: tank ?? null,
@@ -153,6 +156,19 @@ export function readBrief(text: string): Brief | undefined {
   }
 }
 
+/** What another recording says about the squad, on the clock of this one. */
+function onClock({ squad, ahead }: Brief, first: Brief): Squad | null {
+  if (!squad || ahead === first.ahead) return squad;
+  const known = ahead !== null && first.ahead !== null;
+  const shift = known ? ahead - first.ahead! : 0;
+  const { burst, openedAt } = squad;
+  return {
+    ...squad,
+    burst: known && burst ? { ...burst, t: burst.t + shift } : null,
+    openedAt: known && openedAt !== null ? openedAt + shift : null,
+  };
+}
+
 /** One match out of the briefs of every recording of it. Only recordings of
  * the own team count, but the result and the scoreboard may come from anybody.
  */
@@ -170,17 +186,15 @@ export function joinBriefs(parts: { b: Brief; team: boolean }[]) {
   ];
   const outcome = all.find((b) => b.outcome)?.outcome ?? null;
   const total = all.find((b) => b.total !== null)?.total ?? null;
+  const mates = [first, ...more].filter((b) => b.squad);
+  // The one that knows how everybody ended. The other team never sees it.
+  const told = mates.find((b) => b.squad!.whole) ?? mates[0];
   return {
     ...first,
     outcome,
     standing: outcome ? null : first.standing,
     total: total && Math.max(total, first.sums?.dealt ?? 0),
-    // The one that knows how everybody ended. The other team never sees it.
-    squad:
-      [first, ...more].find((b) => b.squad?.whole)?.squad ??
-      first.squad ??
-      more.find((b) => b.squad)?.squad ??
-      null,
+    squad: told ? onClock(told, first) : null,
     place: first.place ?? more.find((b) => b.place !== null)?.place ?? null,
   };
 }

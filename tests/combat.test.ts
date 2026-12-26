@@ -68,3 +68,28 @@ test("a calibrated map uses its fixed frame", () => {
   assert.equal(view.x(-60.06), 400);
   assert.equal(Math.round(view.y(373.8 + 504)), 800);
 });
+test("a hit is drawn as long as the reader could place its tank", () => {
+  const [first] = example.hits!;
+  const seen = (...times: number[]) => {
+    const hits = [{ ...first, t: 100 }];
+    const players = example.players.map((p) =>
+      p.id === first.victim
+        ? { ...p, positions: times.map((t) => ({ t, x: t, y: 0 })) }
+        : p,
+    );
+    const m = {
+      ...example,
+      hits,
+      blocked: [],
+      modules: [],
+      missed: [],
+      players,
+    };
+    return recentHits(m, 100, 1, 1).map((h) => h.at.x);
+  };
+  assert.deepEqual(seen(99.5, 100.2), [99.5]);
+  // Just out of sight before it, or only in sight after it.
+  assert.deepEqual(seen(98.9), [98.9]);
+  assert.deepEqual(seen(100.8), [100.8]);
+  assert.deepEqual(seen(98, 102), []);
+});

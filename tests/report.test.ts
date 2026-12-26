@@ -176,6 +176,11 @@ test("reject malformed and oversized bundles without exposing input", () => {
     assert.throws(() => parseReports(text), { message: "INVALID_REPORT" });
   }
 });
+test("a report may say who healed whom", () => {
+  const heals = [{ t: 5, player: "p1", healer: "p2", amount: 250 }];
+  const [m] = parseReports(encode({ ...example, heals }));
+  assert.deepEqual(m.heals, heals);
+});
 test("reject extra fields, invalid references, contradictory evidence and unsorted tracks", () => {
   const mutations: ((m: Report) => void)[] = [
     (m) => Object.assign(m, { file: "private" }),
@@ -222,6 +227,19 @@ test("reject extra fields, invalid references, contradictory evidence and unsort
     (m) => (m.missed![0].endX = null as never),
     (m) => (m.missed![0].fired = m.missed![0].t + 5),
     (m) => Object.assign(m.missed![0], { name: "private" }),
+    // Only a teammate heals, and only somebody else.
+    ...[
+      { healer: "p1" },
+      { healer: "p9" },
+      { healer: null },
+      { amount: 0 },
+      { name: "private" },
+    ].map(
+      (wrong) => (m: Report) =>
+        Object.assign(m, {
+          heals: [{ t: 5, player: "p1", healer: "p2", amount: 250, ...wrong }],
+        }),
+    ),
     (m) => (m.blocked![0].shooter = null),
     (m) => (m.blocked![0].shooter = m.blocked![0].victim),
     (m) => (m.blocked![0].heading = null as never),

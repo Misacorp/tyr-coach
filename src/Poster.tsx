@@ -1,30 +1,35 @@
+import { Play } from "lucide-react";
 import { bannerOf } from "./banners";
 import { kindIcons, toldOf } from "./kinds";
 import { Logo } from "./Logo";
 import { msg } from "./messages";
-import type { Highlight, Proof } from "./session";
+import { hrefOf } from "./routes";
+import type { Award, Proof } from "./session";
 import { TankIcon } from "./TankIcon";
+import { Link } from "./ui/Link";
 import s from "./poster.module.css";
 type Props = {
-  highlight: Highlight;
-  // The match where it showed the most.
-  proof?: Proof;
+  award: Award;
+  // The match that shows it best.
+  proof: Proof;
 };
 /** Use when a friend gets a card for what they are known for. */
-export function Poster({ highlight: h, proof }: Props) {
-  const told = toldOf(h);
-  const [figure, unit] = msg.posters[h.kind](told);
-  const banner = proof && bannerOf(proof.map);
-  const Icon = kindIcons[h.kind];
+export function Poster({ award, proof }: Props) {
+  const { kind } = award;
+  const told = toldOf(award);
+  const [figure, unit] = msg.posters[kind](told, proof);
+  const banner = bannerOf(proof.map);
+  const Icon = kindIcons[kind];
+  const { number: match, at } = proof;
   return (
     <div className={s.card} data-card>
       <div className={s.front}>
         {banner && <img src={banner} alt="" className={s.map} />}
         <h3>
           <Icon size={16} aria-hidden="true" />
-          <span>{msg.awards[h.kind]}</span>
+          <span>{msg.awards[kind]}</span>
         </h3>
-        {proof?.tank && (
+        {proof.tank && (
           <span className={s.tank}>
             <TankIcon tank={proof.tank} large />
           </span>
@@ -36,6 +41,13 @@ export function Poster({ highlight: h, proof }: Props) {
           </strong>
           <p>{unit}</p>
         </div>
+        <Link
+          variant="cover"
+          href={hrefOf({ page: "replay", match, at })}
+          label={msg.watchBest(msg.awards[kind])}
+        >
+          <Play size={16} className={s.watch} />
+        </Link>
       </div>
       <div className={s.back} aria-hidden="true">
         <Logo size={40} />

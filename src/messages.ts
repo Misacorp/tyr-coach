@@ -5,8 +5,21 @@ type Counted = {
   amount: string;
   of: string;
   more?: string;
+  // The highest one of what an average is made of.
+  best: string;
 };
 type Told = Counted & { who: string };
+// What the best match of somebody shows.
+type Shown = { amount: number; of?: number };
+const outOf = (x: Counted) => x.amount + " of " + x.of + " matches";
+const usually =
+  (what: string) =>
+  (x: Counted, { amount }: Shown) => [
+    count(amount),
+    what + ", " + x.amount + " on average",
+  ];
+const average = (what: string, x: Counted) =>
+  x.amount + " " + what + " a match, up to " + x.best + ".";
 export const msg = {
   unknownTank: "Tank unknown",
   key: "What the symbols mean",
@@ -410,7 +423,6 @@ export const msg = {
   survivedOf: (n: number, of: number) => n + " of " + of,
   // What each friend is known for in a session.
   awards: {
-    first: "First in, first out",
     last: "Last one standing",
     opened: "The opener",
     finish: "The finisher",
@@ -419,46 +431,65 @@ export const msg = {
     wall: "The wall",
     damage: "The heavy hitter",
     back: "The bodyguard",
-    focus: "One target",
+    medic: "The medic",
   },
-  // The number on the card of a friend, and what it counts.
+  // The number on the card of a friend is from their best match. Below it
+  // stands what it counts, and why it is no single lucky match.
   posters: {
-    first: (x: Counted) => [x.amount + "/" + x.of, "matches, first to fall"],
-    last: (x: Counted) => [
-      x.amount + "/" + x.of,
-      "matches" + (x.more ? ", " + x.more + " damage alone" : ""),
+    last: (x: Counted, { amount }: Shown) =>
+      amount
+        ? [count(amount), "damage dealt alone, last in " + outOf(x)]
+        : [x.amount + "/" + x.of, "matches as the last one standing"],
+    opened: (x: Counted, { amount }: Shown) => [
+      clock(amount),
+      "until the first hit, first in " + outOf(x),
     ],
-    opened: (x: Counted) => [
-      x.amount + "/" + x.of,
-      "matches with the first hit",
+    finish: (x: Counted, { amount }: Shown) => [
+      count(amount),
+      (amount === 1 ? "tank" : "tanks") +
+        " that " +
+        x.whom +
+        " wore down, " +
+        x.amount +
+        " in " +
+        x.of +
+        " matches",
     ],
-    finish: (x: Counted) => [
-      x.amount,
-      "tanks that " + x.whom + " wore down, in " + x.of + " matches",
+    followed: usually("damage set up by breaking tracks"),
+    eyes: usually("spotting assist in one match"),
+    wall: usually("damage blocked in one match"),
+    damage: usually("damage dealt in one match"),
+    medic: usually("health given to others in one match"),
+    back: (x: Counted, { amount, of = 0 }: Shown) => [
+      count(amount) + "/" + count(of),
+      "hits on " +
+        x.whom +
+        " answered, " +
+        x.amount +
+        " of " +
+        x.of +
+        " in all",
     ],
-    followed: (x: Counted) => [
-      x.amount,
-      "damage set up by breaking tracks, in " + x.of + " matches",
-    ],
-    eyes: (x: Counted) => [x.amount, "spotting assist in " + x.of + " matches"],
-    wall: (x: Counted) => [x.amount, "damage blocked in " + x.of + " matches"],
-    damage: (x: Counted) => [x.amount, "damage dealt in " + x.of + " matches"],
-    back: (x: Counted) => [
-      x.amount + "/" + x.of,
-      "hits on " + x.whom + " answered within 10 s",
-    ],
-    focus: (x: Counted) => [x.amount + "%", "damage to the same tanks"],
   },
+  watchBest: (title: string) => "Watch the match: " + title,
   knownFor: "What each friend is known for",
   bestMoment: "Best moment together",
-  burst: (amount: string, seconds: number, destroyed: number) =>
-    amount +
-    " damage in " +
-    seconds +
-    " seconds" +
-    (destroyed
-      ? ", " + destroyed + (destroyed === 1 ? " tank" : " tanks") + " destroyed"
-      : ""),
+  burst: (x: { amount: number; lasts: number; destroyed: number }) => {
+    const seconds = Math.max(1, Math.ceil(x.lasts));
+    const { destroyed } = x;
+    return (
+      count(x.amount) +
+      " damage in " +
+      seconds +
+      (seconds === 1 ? " second" : " seconds") +
+      (destroyed
+        ? ", " +
+          destroyed +
+          (destroyed === 1 ? " tank" : " tanks") +
+          " destroyed"
+        : "")
+    );
+  },
   sessionOver: "Your session together",
   standOut: {
     first: (x: Told) => ({
@@ -497,24 +528,27 @@ export const msg = {
     }),
     followed: (x: Told) => ({
       title: "Tanks " + (x.you ? "you track" : x.who + " tracks") + " get hit",
-      detail:
-        "Squadmates dealt them " +
-        x.amount +
-        " damage in " +
-        x.of +
-        " matches.",
+      detail: average("damage from squadmates", x),
     }),
     eyes: (x: Told) => ({
       title: x.who + (x.you ? " are" : " is") + " the eyes of the squad",
-      detail: x.amount + " spotting assist in " + x.of + " matches.",
+      detail: average("spotting assist", x),
     }),
     wall: (x: Told) => ({
       title: x.who + (x.you ? " are" : " is") + " the wall",
-      detail: x.amount + " damage blocked in " + x.of + " matches.",
+      detail: average("damage blocked", x),
+    }),
+    medic: (x: Told) => ({
+      title: x.who + (x.you ? " keep" : " keeps") + " the others alive",
+      detail: average("health given", x),
+    }),
+    regained: (x: Told) => ({
+      title: x.who + (x.you ? " get" : " gets") + " the most health back",
+      detail: average("health regained", x),
     }),
     damage: (x: Told) => ({
       title: x.who + (x.you ? " deal" : " deals") + " the most damage",
-      detail: x.amount + " damage in " + x.of + " matches.",
+      detail: average("damage", x),
     }),
     back: (x: Told) => ({
       title:

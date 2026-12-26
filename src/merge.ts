@@ -99,6 +99,11 @@ export function complete(m: Report, other: Report): Report {
     later(rows).map((row) => ({ ...row, player: id(row.player) }));
   if (m.health) result.health = [...m.health, ...named(other.health)];
   if (m.spotted) result.spotted = [...m.spotted, ...named(other.spotted)];
+  if (m.heals)
+    result.heals = [
+      ...m.heals,
+      ...named(other.heals).map((h) => ({ ...h, healer: id(h.healer) })),
+    ];
   // Running totals of the game, so nothing counts twice.
   if (m.counts) result.counts = [...m.counts, ...named(other.counts)];
   if (m.camo) result.camo = [...m.camo, ...named(other.camo)];

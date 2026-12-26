@@ -37,6 +37,10 @@ const whole: Report = {
       y: null,
     },
   ],
+  heals: [
+    { t: 90, player: "p1", healer: "p2", amount: 250 },
+    { t: 130, player: "p2", healer: "p3", amount: 200 },
+  ],
   counts: [
     { t: 80, player: "p1", stat: "damage", total: 200 },
     { t: 130, player: "p1", stat: "damage", total: 450 },
@@ -94,6 +98,7 @@ const cut = (m: Report, end: number): Report => ({
   ...(m.blocked && { blocked: until(m.blocked, end) }),
   ...(m.missed && { missed: until(m.missed, end) }),
   ...(m.spotted && { spotted: until(m.spotted, end) }),
+  ...(m.heals && { heals: until(m.heals, end) }),
   ...(m.counts && { counts: until(m.counts, end) }),
   ...(m.camo && { camo: until(m.camo, end) }),
   ...(m.bases && { bases: until(m.bases, end) }),
@@ -170,6 +175,7 @@ test("the clock of the server lines two recordings up", () => {
   assert.deepEqual(full.counts, whole.counts);
   assert.deepEqual(full.reloads, whole.reloads);
   assert.deepEqual(full.bases, whole.bases);
+  assert.deepEqual(full.heals, whole.heals);
   assert.deepEqual(full.zones, whole.zones);
   assert.equal(full.clockEnd, whole.clockEnd);
 });

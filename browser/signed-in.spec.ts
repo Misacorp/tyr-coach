@@ -196,7 +196,7 @@ test("friends see how their session goes", async ({ page }) => {
   });
   expect(await known.getByRole("listitem").count()).toBeGreaterThan(0);
   // The best moment plays beside it, all of it in view, and leads to its match.
-  await expect(box.getByText(/^[\d,]+ damage in 20 seconds/)).toBeVisible();
+  await expect(box.getByText(/^[\d,]+ damage in \d+ seconds?/)).toBeVisible();
   await expect(box.getByText("Best moment together")).toBeVisible();
   await expect(
     box.getByRole("button", { name: /^(Pause|Play)$/ }),
@@ -258,4 +258,10 @@ test("the cards of friends are dealt once, and lie face up after it", async ({
   await expect
     .poll(() => cards.first().evaluate((x) => x.style.transform))
     .toBe("");
+  // A press anywhere on a card opens the match that it is about.
+  const watch = cards.first().getByRole("link", { name: /^Watch the match: / });
+  const address = await watch.getAttribute("href");
+  expect(address).toMatch(/^#\/match\/\d+\/replay/);
+  await cards.first().click({ position: { x: 60, y: 150 } });
+  await expect(page).toHaveURL((url) => url.hash === address);
 });

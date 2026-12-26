@@ -65,6 +65,12 @@
   display: block;
   width: 100%;
 }
+/* A press on the card watches that match. */
+.watch {
+  position: absolute;
+  top: var(--control);
+  right: var(--control);
+}
 .words {
   position: absolute;
   right: 0;

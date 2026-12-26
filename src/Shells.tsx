@@ -13,11 +13,13 @@ type Props = {
   view: ReturnType<typeof projection>;
   // Numbers only for what this tank dealt or took.
   about?: string;
+  // Or only for the damage that these dealt.
+  by?: string[];
   // Only this exchange, complete and without fading.
   only?: { victim: string | null; row: Interaction };
 };
 /** Use when showing shells and damage numbers over the map. */
-export function Shells({ m, time, speed, view, about, only }: Props) {
+export function Shells({ m, time, speed, view, about, by, only }: Props) {
   const lead = 0.25 * speed,
     linger = 1.6 * speed;
   const hits = recentHits(m, only?.row.t ?? time, lead, linger).filter(
@@ -25,7 +27,10 @@ export function Shells({ m, time, speed, view, about, only }: Props) {
       !only || (h.victim && h.t === only.row.t && h.victim === only.victim),
   );
   const told = (h: (typeof hits)[number]) =>
-    h.age >= 0 && (!about || h.victim === about || h.shooter === about);
+    h.age >= 0 &&
+    (by
+      ? h.amount > 0 && by.includes(h.shooter ?? "")
+      : !about || h.victim === about || h.shooter === about);
   return (
     <g className={s.combat}>
       {hits.map((h) => {

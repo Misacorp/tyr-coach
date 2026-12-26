@@ -4,8 +4,8 @@ import type { Matches } from "./hooks/useMatches";
 import { useReport } from "./hooks/useReport";
 import { Preview } from "./Preview";
 import { momentOf } from "./scenes";
-import { type Burst, burstS } from "./squad";
-import { count, msg } from "./messages";
+import type { Burst } from "./squad";
+import { msg } from "./messages";
 import board from "./board.module.css";
 import s from "./squad.module.css";
 type Props = { matches: Matches; b: Brief; burst: Burst };
@@ -15,7 +15,7 @@ export function SquadMoment({ matches, b, burst }: Props) {
   const scenes = useMemo(() => (m ? [momentOf(m, burst)] : []), [m, burst]);
   return (
     <div className={s.moment}>
-      <h3>{msg.burst(count(burst.amount), burstS, burst.destroyed)}</h3>
+      <h3>{msg.burst(burst)}</h3>
       {m ? (
         <Preview m={m} scenes={scenes} chosen={0} choose={() => {}} />
       ) : gone || failed ? (

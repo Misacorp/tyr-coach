@@ -108,6 +108,7 @@ function validateMatch(
       (Object.hasOwn(Object(m), "modules") ? " modules" : "") +
       (Object.hasOwn(Object(m), "blocked") ? " blocked" : "") +
       (Object.hasOwn(Object(m), "missed") ? " missed" : "") +
+      (Object.hasOwn(Object(m), "heals") ? " heals" : "") +
       (Object.hasOwn(Object(m), "counts") ? " counts" : "") +
       (Object.hasOwn(Object(m), "reloads") ? " reloads" : "") +
       (Object.hasOwn(Object(m), "camo") ? " camo" : "") +
@@ -286,6 +287,17 @@ function validateMatch(
           location(b.x, b.y) &&
           location(b.endX, b.endY) &&
           launched(b.fired, b.t),
+      ),
+    );
+  if (m.heals !== undefined)
+    series(m.heals, "t player healer amount", 10000, m.durationS, (h) =>
+      check(
+        roster.has(h.player) &&
+          h.healer !== h.player &&
+          roster.has(h.healer) &&
+          roster.get(h.healer) === roster.get(h.player) &&
+          natural(h.amount) &&
+          h.amount > 0,
       ),
     );
   if (m.spotted !== undefined)

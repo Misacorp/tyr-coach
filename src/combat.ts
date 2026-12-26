@@ -1,10 +1,18 @@
 import { position, type Match } from "./analysis.ts";
+import { nearest } from "./decode/combat.ts";
 
 export function healthAt(m: Match, id: string, t: number) {
   const rows = m.health?.filter((h) => h.player === id) ?? [];
   const now = rows.findLast((h) => h.t <= t) ?? rows[0];
   if (!now) return;
   return { hp: now.hp, max: Math.max(1, ...rows.map((h) => h.hp)) };
+}
+
+/** Where a tank was when it was hit. Only for drawing, so this may also be the
+ * place where it came into sight a moment later. */
+export function struckAt(m: Match, victim: string, t: number) {
+  const track = m.players.find((p) => p.id === victim)!.positions;
+  return position(track, t) ?? nearest(track, t);
 }
 
 const unseenLine = 60;
@@ -34,10 +42,7 @@ export function recentHits(m: Match, t: number, lead: number, linger: number) {
     const at =
       "endX" in hit
         ? { x: hit.endX, y: hit.endY }
-        : position(
-            m.players.find((p) => p.id === hit.victim)!.positions,
-            hit.t,
-          );
+        : struckAt(m, hit.victim, hit.t);
     if (!at) return [];
     let from =
       hit.x !== null && hit.y !== null ? { x: hit.x, y: hit.y } : undefined;

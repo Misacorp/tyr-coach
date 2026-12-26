@@ -69,6 +69,7 @@ function cut(m: Report, end: number): Report {
     hits: early(m.hits),
     blocked: early(m.blocked),
     missed: early(m.missed),
+    heals: early(m.heals),
     modules: early(m.modules),
     spotted: early(m.spotted),
   };
@@ -113,6 +114,12 @@ export function madeUp(name: string, now: Date, most: number): Report[] {
       ]),
     );
     seats.forEach((id, k) => (roster[id].name = friends[k]));
+    // The first friend heals the player in every other match.
+    const healer = i % 2 ? seats[0] : undefined;
+    if (healer) roster[healer].tank = "Valor";
+    const heals = [274, 256, 305].map((amount, k) => ({
+      ...{ t: 60 + 25 * k, player: host, healer: healer ?? "", amount },
+    }));
     const m: Report = {
       ...moved(example, map),
       roster,
@@ -122,6 +129,7 @@ export function madeUp(name: string, now: Date, most: number): Report[] {
         id: `00000000-0000-4000-8000-${String(most * 1e6 + i).padStart(12, "0")}`,
         ahead: 10,
       },
+      heals: healer ? heals : [],
       outcome: Number(host.slice(1)) > 8 ? "win" : "loss",
       squadSuggestion: {
         host,

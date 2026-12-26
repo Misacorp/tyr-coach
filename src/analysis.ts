@@ -85,6 +85,9 @@ export interface Match {
     endX: number;
     endY: number;
   }[];
+  // Health that a shell of a Valor gave to a teammate. Missing in reports from
+  // before the afternoon of 26 December 2026.
+  heals?: { t: number; player: string; healer: string; amount: number }[];
   // Status changes. null means the recording does not say.
   // A null shooter means the recording does not name one.
   modules?: {

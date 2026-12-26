@@ -1,10 +1,12 @@
 import {
+  BriefcaseMedical,
   Crosshair,
   Crown,
   Eye,
   Flame,
   Handshake,
   HeartHandshake,
+  HeartPulse,
   Link2Off,
   Shield,
   Skull,
@@ -23,14 +25,17 @@ export const kindIcons: Record<Kind, typeof Eye> = {
   wall: Shield,
   damage: Flame,
   back: HeartHandshake,
+  medic: BriefcaseMedical,
+  regained: HeartPulse,
   focus: Target,
 };
 /** The names and numbers of a highlight, ready for a sentence. */
-export const toldOf = ({ who, whom, amount, of, more }: Highlight) => ({
+export const toldOf = ({ who, whom, amount, of, more, best }: Highlight) => ({
   who: who?.you ? msg.you : (who?.name ?? ""),
   you: !!who?.you,
   whom: whom?.you ? msg.you.toLowerCase() : (whom?.name ?? ""),
   amount: count(amount),
   of: count(of),
   more: more === undefined ? undefined : count(more),
+  best: best === undefined ? "" : count(best),
 });

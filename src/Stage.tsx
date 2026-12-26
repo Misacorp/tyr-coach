@@ -9,6 +9,7 @@ import { spottedAt } from "./exposure";
 import { Marker } from "./Marker";
 import { Outlines } from "./Outlines";
 import type { Report } from "./report";
+import { frameOf, type Scene } from "./scenes";
 import { deathPoint } from "./review";
 import { roleOf, sideOf } from "./role";
 import { Shells } from "./Shells";
@@ -16,7 +17,7 @@ import { msg } from "./messages";
 import s from "./board.module.css";
 type Props = {
   m: Report;
-  id: string;
+  scene: Scene;
   time: number;
   speed: number;
   paused: boolean;
@@ -27,14 +28,19 @@ const reach = 260;
 // The middle of the usual 800 unit map, so tanks and numbers look larger.
 const half = 240;
 /** Use when a small map only has to play one moment around one tank. */
-export function Stage({ m, id, time, speed, paused, toggle }: Props) {
+export function Stage({ m, scene, time, speed, paused, toggle }: Props) {
+  const id = scene.id ?? m.squadSuggestion.host;
   const full = useMemo(() => projection(m), [m]);
+  const frame = useMemo(() => frameOf(m, scene), [m, scene]);
   const track = m.players.find((p) => p.id === id)!.positions;
   const me =
     position(track, time) ?? track.findLast((p) => p.t <= time) ?? track[0];
   if (!me) return null;
-  const zoom = Math.max(1, half / reach / full.scale);
-  const middle = steer({ x: full.x(me.x), y: full.y(me.y) }, zoom, half);
+  // A frame may show the whole map, with room for numbers at its edge.
+  const wide = Math.max(reach, 1.25 * (frame?.reach ?? 0));
+  const zoom = Math.max(frame ? half / 400 : 1, half / wide / full.scale);
+  const at = frame ?? me;
+  const middle = steer({ x: full.x(at.x), y: full.y(at.y) }, zoom, half);
   const view = magnify(full, zoom, middle);
   const tanks = m.players
     .flatMap((p) => {
@@ -80,7 +86,14 @@ export function Stage({ m, id, time, speed, paused, toggle }: Props) {
           </g>
         );
       })}
-      <Shells m={m} time={time} speed={speed} view={view} about={id} />
+      <Shells
+        m={m}
+        time={time}
+        speed={speed}
+        view={view}
+        about={id}
+        by={scene.by}
+      />
       {paused && (
         <g className={s.paused}>
           <circle cx="400" cy="400" r="36" />

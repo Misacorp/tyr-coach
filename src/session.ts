@@ -1,12 +1,13 @@
 import type { Brief } from "./brief.ts";
-import { pushTo } from "./decode/exact.ts";
 import { newest } from "./history.ts";
 import type { Burst, Mate, Squad } from "./squad.ts";
 
-// Session v3. Matches that follow each other without a long break. Friends come
+// Session v4. Matches that follow each other without a long break. Friends come
 // and go, so everything is an average over the matches that each one played.
 const longestBreak = 20 * 60;
 const enough = 3;
+// Below this, chance or a small lead can explain it.
+const clear = 1.25;
 
 const began = (b: Brief) => Date.parse(b.played + "Z") / 1000;
 /** The matches around this one without a long break, newest first. */
@@ -63,16 +64,26 @@ export type Kind =
   | "wall"
   | "damage"
   | "back"
+  | "medic"
+  | "regained"
   | "focus";
+/** What a friend can be celebrated for with a card. */
+export type CardKind = Exclude<Kind, "first" | "regained" | "focus">;
 export type Highlight = {
   kind: Kind;
   // Nobody when it is about all of them.
   who: Pick<Mate, "name" | "you"> | null;
   whom?: Pick<Mate, "name" | "you">;
+  // A number of times, or an average.
   amount: number;
   of: number;
   more?: number;
+  // The highest one of those behind the average.
+  best?: number;
+  // How far it stands out: 1 is what an even split would give.
+  lift: number;
 };
+export type Award = Highlight & { kind: CardKind };
 
 const mean = (list: number[]) =>
   list.length ? list.reduce((a, b) => a + b, 0) / list.length : null;
@@ -126,8 +137,7 @@ export function scoresOf(session: Brief[]) {
     (a, b) => (b.damage ?? -1) - (a.damage ?? -1) || b.matches - a.matches,
   );
 
-  // How far each one stands out: 1 is what an even split would give.
-  const found: (Highlight & { lift: number })[] = [];
+  const found: Highlight[] = [];
   const regulars = people.filter((p) => p.played.length >= enough);
   const top = <T extends { lift: number }>(list: T[]) =>
     list.sort((a, b) => b.lift - a.lift).slice(0, 1);
@@ -153,33 +163,24 @@ export function scoresOf(session: Brief[]) {
         };
       }),
     );
-  /** The highest sum, and the highest average for whoever joined late, both
-   * against the others. Only matches where it is known count. */
+  /** The highest average, against that of the others. So whoever joined late
+   * is not behind. Only matches where it is known count. */
   const highest = (
     kind: Kind,
     least: number,
-    key: "damage" | "assist" | "blocked" | "followed",
-  ) => {
-    const rows = regulars
+    key: "damage" | "assist" | "blocked" | "followed" | "healed" | "regained",
+  ): Highlight[] => {
+    const [first, ...others] = regulars
       .map(({ who, own }) => {
         const values = known(own.map((x) => x[key]));
-        const amount = values.reduce((a, b) => a + b, 0);
-        return { who, amount, of: values.length };
+        const amount = mean(values) ?? 0;
+        return { who, amount, of: values.length, best: Math.max(...values) };
       })
-      .filter((x) => x.of >= enough);
-    const best = (
-      value: (x: (typeof rows)[number]) => number,
-      floor: number,
-    ) => {
-      const [first, ...others] = [...rows].sort((a, b) => value(b) - value(a));
-      if (!others.length || first.amount < least) return [];
-      const rest = Math.max(mean(others.map(value))!, floor);
-      return [{ kind, ...first, lift: value(first) / rest }];
-    };
-    const [sum] = best((x) => x.amount, least / 2);
-    const [average] = best((x) => x.amount / x.of, least / 2 / enough);
-    if (!sum || !average) return sum ? [sum] : [];
-    return average.who === sum.who ? [sum] : [sum, average];
+      .filter((x) => x.of >= enough)
+      .sort((a, b) => b.amount - a.amount);
+    if (!others.length || first.amount < least) return [];
+    const rest = Math.max(mean(others.map((x) => x.amount))!, least / 2);
+    return [{ ...first, kind, lift: first.amount / rest }];
   };
   found.push(
     ...often("first", (q) => ends(q).first),
@@ -192,10 +193,12 @@ export function scoresOf(session: Brief[]) {
       },
     ),
     ...often("opened", (q) => q.opened),
-    ...highest("eyes", 1000, "assist"),
-    ...highest("wall", 500, "blocked"),
-    ...highest("damage", 3000, "damage"),
-    ...highest("followed", 300, "followed"),
+    ...highest("eyes", 300, "assist"),
+    ...highest("wall", 200, "blocked"),
+    ...highest("damage", 1000, "damage"),
+    ...highest("followed", 50, "followed"),
+    ...highest("medic", 100, "healed"),
+    ...highest("regained", 100, "regained"),
     ...top(
       regulars.flatMap(({ who, own }) =>
         regulars.flatMap(({ who: whom, played }) => {
@@ -234,78 +237,89 @@ export function scoresOf(session: Brief[]) {
       of: squads.length,
       lift: shared / dealt / 0.2,
     });
-  const highlights: Highlight[] = found
-    .filter((x) => x.lift >= 1.25)
-    .sort((a, b) => b.lift - a.lift)
-    .map(({ lift: _, ...rest }) => rest);
+  const highlights = found
+    .filter((x) => x.lift >= clear || (x.best !== undefined && x.lift > 1))
+    .sort((a, b) => b.lift - a.lift);
   return { matches: squads.length, scores, highlights };
 }
 
-/** One thing to celebrate for each friend, and what is left. Falling first is
- * no reason for a card. */
+const isAward = (h: Highlight): h is Award =>
+  h.kind !== "first" && h.kind !== "regained" && h.kind !== "focus";
+/** One thing to celebrate for each friend, and what else is clear. Falling
+ * first and being healed are no reasons for a card. */
 export function awardsOf(highlights: Highlight[]) {
-  const reasons = new Map<string, Highlight[]>();
+  const awards = new Map<string, Award>();
   for (const h of highlights)
-    if (h.who && h.kind !== "first") pushTo(reasons, h.who.name, h);
-  const given: Highlight[] = [];
-  const free = (h: Highlight) => !given.some((x) => x.kind === h.kind);
-  // Whoever has the fewest reasons chooses first, so that more get a card.
-  for (const list of [...reasons.values()].sort((a, b) => a.length - b.length))
-    given.push(...list.filter(free).slice(0, 1));
-  given.sort((a, b) => highlights.indexOf(a) - highlights.indexOf(b));
+    if (h.who && isAward(h) && !awards.has(h.who.name))
+      awards.set(h.who.name, h);
+  const given = [...awards.values()];
   // The scores beside it show already who dealt the most.
   const others = highlights.filter(
-    (h, i) =>
-      h.kind !== "damage" &&
-      free(h) &&
-      highlights.findIndex((x) => x.kind === h.kind) === i,
+    (h) =>
+      h.kind !== "damage" && h.lift >= clear && !given.some((x) => x === h),
   );
   return { given, others };
 }
 
-export type Proof = { map: string; tank: Mate["tank"] };
-/** The matches where somebody did most of what they are known for, the newest
- * first. More than one when they are the same. */
-function peaks(matches: Brief[], { kind, who, whom }: Highlight): Proof[] {
-  const inMatch = (q: Squad, x: Mate): number => {
-    const once = (name?: string | null) => Number(name === x.name);
+/** The match that shows best what somebody is known for. */
+export type Proof = {
+  number: number;
+  map: string;
+  tank: Mate["tank"];
+  // What they did in it, and out of how many.
+  amount: number;
+  of?: number;
+  // Where to begin watching.
+  at: number;
+};
+/** The best matches for this, the newest first. More than one when they are
+ * the same. */
+function peaks(matches: Brief[], { kind, who, whom }: Award): Proof[] {
+  type Best = Pick<Proof, "amount" | "of"> & { rank?: number; at?: number };
+  const inMatch = (q: Squad, x: Mate): Best | undefined => {
+    const some = (amount: number | null) => (amount ? { amount } : undefined);
     switch (kind) {
-      case "first":
-        return once(ends(q).first);
       case "last":
-        return once(ends(q).last) && 1 + (x.alone ?? 0);
+        return ends(q).last === x.name ? { amount: x.alone } : undefined;
       case "opened":
-        return once(q.opened);
+        // The earliest one is the best one.
+        return q.opened === x.name && q.openedAt !== null
+          ? { amount: q.openedAt, rank: -q.openedAt, at: q.openedAt - 3 }
+          : undefined;
       case "finish":
-        return x.finished.filter((name) => name === whom?.name).length;
+        return some(x.finished.filter((name) => name === whom?.name).length);
       case "followed":
-        return x.followed;
+        return some(x.followed);
       case "eyes":
-        return x.assist ?? 0;
+        return some(x.assist);
       case "wall":
-        return x.blocked ?? 0;
+        return some(x.blocked);
       case "damage":
-        return x.damage ?? 0;
-      case "back":
-        return q.mates.find((y) => y.name === whom?.name)?.backed[x.name] ?? 0;
-      case "focus":
-        return 0;
+        return some(x.damage);
+      case "medic":
+        return some(x.healed);
+      case "back": {
+        const other = q.mates.find((y) => y.name === whom?.name);
+        const amount = other?.backed[x.name];
+        return amount ? { amount, of: other.struck } : undefined;
+      }
     }
   };
-  const found = newest(matches).flatMap(({ map, squad }) => {
+  const found = newest(matches).flatMap(({ number, map, squad }) => {
     const mate = squad?.mates.find((x) => x.name === who?.name);
-    const amount = squad && mate ? inMatch(squad, mate) : 0;
-    return mate && amount > 0 ? [{ map, tank: mate.tank, amount }] : [];
+    const best = squad && mate && inMatch(squad, mate);
+    if (!best) return [];
+    const { amount, of, rank = amount, at = 0 } = best;
+    const proof = { number, map, tank: mate.tank, amount, at: Math.max(0, at) };
+    return [{ rank, proof: of === undefined ? proof : { ...proof, of } }];
   });
-  const most = Math.max(...found.map((x) => x.amount));
-  return found
-    .filter((x) => x.amount === most)
-    .map(({ map, tank }) => ({ map, tank }));
+  const most = Math.max(...found.map((x) => x.rank));
+  return found.filter((x) => x.rank === most).map((x) => x.proof);
 }
 /** One match for each card. Where several are the same, it takes a map that no
  * other card shows. */
-export function proofsOf(matches: Brief[], given: Highlight[]) {
-  const proofs = new Map<Kind, Proof>();
+export function proofsOf(matches: Brief[], given: Award[]) {
+  const proofs = new Map<CardKind, Proof>();
   const choices = given.map((h) => ({ h, all: peaks(matches, h) }));
   // First those that have no choice.
   for (const { h, all } of choices.sort(

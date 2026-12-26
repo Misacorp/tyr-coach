@@ -1,6 +1,7 @@
 import { outnumbered, type Finding } from "./advice.ts";
+import { struckAt } from "./combat.ts";
 import type { Report } from "./report.ts";
-import { type Burst, burstS } from "./squad.ts";
+import type { Burst } from "./squad.ts";
 
 export type Scene = {
   // Nothing stands for the whole match.
@@ -10,6 +11,8 @@ export type Scene = {
   good: boolean;
   start: number;
   end: number;
+  // Damage of these is what it is about, and all of it is on the map.
+  by?: string[];
 };
 // The findings point at ten seconds and start two seconds before them.
 const usual = 14;
@@ -31,14 +34,34 @@ export function sceneOf(m: Report, id: string, f: Finding): Scene | undefined {
   return { kind: f.kind, good: f.good, start: f.t, end };
 }
 
-/** The best moment of a squad, around whoever did the most in it. */
-export function momentOf(m: Report, { t, by }: Burst): Scene {
+/** The best moment of a squad, from just before its first hit. */
+export function momentOf(m: Report, { t, lasts, by }: Burst): Scene {
   const { members } = m.squadSuggestion;
   return {
     kind: "squad",
     good: true,
     id: members.find((id) => m.roster?.[id]?.name === by),
+    by: members,
     start: Math.max(0, t - 2),
-    end: Math.min(m.durationS, t + burstS + 1),
+    end: Math.min(m.durationS, t + lasts + after),
   };
+}
+
+/** The middle and size of the part of the map that shows all of the damage a
+ * scene is about. Nothing when it follows one tank. */
+export function frameOf(m: Report, { by, start, end }: Scene) {
+  if (!by) return;
+  const ends = (m.hits ?? []).flatMap((h) => {
+    if (h.t < start || h.t > end || !by.includes(h.shooter ?? "")) return [];
+    const target = struckAt(m, h.victim, h.t);
+    const from = h.x === null || h.y === null ? [] : [{ x: h.x, y: h.y }];
+    return target ? [target, ...from] : from;
+  });
+  if (!ends.length) return;
+  const middle = (list: number[]) =>
+    (Math.min(...list) + Math.max(...list)) / 2;
+  const x = middle(ends.map((p) => p.x)),
+    y = middle(ends.map((p) => p.y));
+  const far = ends.map((p) => Math.max(Math.abs(p.x - x), Math.abs(p.y - y)));
+  return { x, y, reach: Math.max(...far) };
 }

@@ -2,6 +2,7 @@
 import { aim, findBlocked } from "./aim.ts";
 import { distance, findHits, readHealth, readShots } from "./combat.ts";
 import { readCamo } from "./camo.ts";
+import { findHeals, HEALER } from "./heals.ts";
 import { findContacts, FUSE, readCharges } from "./contact.ts";
 import { type Container } from "./container.ts";
 import { readCounts } from "./counts.ts";
@@ -277,15 +278,16 @@ export function normalize(
           player.headings.push(row);
     ordered(player.headings, durationS);
   }
-  const fuses = new Set<string>();
-  for (const { actor, archetype } of state.opened) {
-    const player = pawns.get(actor);
-    if (player && vehicleCode(archetype).code === FUSE) fuses.add(player);
-  }
+  const driversOf = (code: string) =>
+    new Set(
+      state.opened.flatMap(({ actor, archetype }) =>
+        vehicleCode(archetype).code === code ? (pawns.get(actor) ?? []) : [],
+      ),
+    );
 
   const shots = readShots(state, pawns);
   const hits = labelSources(findHits(list, readings, shots), impacts, crashes);
-  findContacts(hits, list, readCharges(state), fuses, deaths);
+  findContacts(hits, list, readCharges(state), driversOf(FUSE), deaths);
   aim(hits, shells, turns, list);
   const broken = readModules(state).flatMap(({ name, ...span }) => {
     const player = ids.get(name);
@@ -318,6 +320,10 @@ export function normalize(
     blocked,
     missed: ordered(
       findMisses(shots, cues.landings, { hits, blocked, modules }, list),
+      durationS,
+    ),
+    heals: ordered(
+      findHeals(shots, readings, driversOf(HEALER), list),
       durationS,
     ),
     counts: ordered(readCounts(state, ids), durationS),

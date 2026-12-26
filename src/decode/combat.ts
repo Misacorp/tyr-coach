@@ -107,6 +107,9 @@ export function shooter(
   return fits.size === 1 ? [...fits.values()][0].shot : undefined;
 }
 
+/** Whether something at this moment can be from this shot. */
+export const due = (s: Shot, t: number) => -0.3 < t - s.t && t - s.t < 2;
+
 /** Shots of the other team that can explain something at this moment. */
 export function rivalShots(
   shots: Shot[],
@@ -116,10 +119,7 @@ export function rivalShots(
 ): Shot[] {
   spend(shots.length);
   return shots.filter(
-    (s) =>
-      teams.get(s.player) !== teams.get(victim) &&
-      -0.3 < t - s.t &&
-      t - s.t < 2,
+    (s) => teams.get(s.player) !== teams.get(victim) && due(s, t),
   );
 }
 

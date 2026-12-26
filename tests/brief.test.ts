@@ -130,4 +130,15 @@ test("summaries of several recordings join into one", () => {
   assert.equal(squadIn(cut, part({ squad }, false)), early);
   assert.equal(squadIn(part({ squad: null }), cut), early);
   assert.equal(squadIn(part({ squad: null })), null);
+  // Its seconds are on another clock, so they move, or nobody says them.
+  const burst = { t: 60, lasts: 5, amount: 900, destroyed: 0, by: "Finch" };
+  const late = { ...squad!, whole: true, openedAt: 40, burst };
+  const moved = (mine: number | null, theirs: number | null) => {
+    const own = part({ own: true, squad: early, ahead: mine });
+    const found = squadIn(own, part({ squad: late, ahead: theirs }))!;
+    return [found.burst?.t, found.burst?.amount, found.openedAt];
+  };
+  assert.deepEqual(moved(10, 25), [75, 900, 55]);
+  assert.deepEqual(moved(10, 10), [60, 900, 40]);
+  assert.deepEqual(moved(10, null), [undefined, undefined, null]);
 });

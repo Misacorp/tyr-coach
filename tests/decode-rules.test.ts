@@ -7,6 +7,7 @@ import {
   findContacts,
   readCharges,
 } from "../src/decode/contact.ts";
+import { findHeals, rises } from "../src/decode/heals.ts";
 import { findMisses } from "../src/decode/misses.ts";
 import { attribute, readModules, spans } from "../src/decode/modules.ts";
 import { hold, vehicleCode } from "../src/decode/normalize.ts";
@@ -217,6 +218,39 @@ test("only an impact without any effect is blocked", () => {
   assert.equal(stopped({ hp: [50, 53, 56] }).length, 1);
   assert.equal(stopped({ died: true }).length, 0);
   assert.equal(stopped({ shots: [shell({ player: "p2" })] }).length, 0);
+});
+test("only a shell of a healer in the team explains a heal", () => {
+  const readings = (...hp: number[]) =>
+    hp.map((value, i) => ({ t: 8 + i, player: "p1", hp: value }));
+  const heals = ({
+    shots = [shell({ player: "p2" })],
+    healers = ["p2", "p3"],
+  } = {}) =>
+    // At 8, 9 and 10 seconds.
+    findHeals(shots, readings(700, 400, 650), new Set(healers), PLAYERS);
+  assert.deepEqual(heals(), [
+    { t: 10, player: "p1", healer: "p2", amount: 250 },
+  ]);
+  // Another tank, an opponent, another moment, another way, and no shell.
+  assert.deepEqual(heals({ healers: ["p3"] }), []);
+  assert.deepEqual(heals({ shots: [shell()] }), []);
+  assert.deepEqual(heals({ shots: [shell({ player: "p2", t: 8 })] }), []);
+  assert.deepEqual(
+    heals({ shots: [shell({ player: "p2", dx: 0, dy: 1 })] }),
+    [],
+  );
+  assert.deepEqual(heals({ shots: [] }), []);
+  // Nobody heals themself with a shell that flies away.
+  assert.deepEqual(
+    heals({ shots: [shell({ player: "p1" })], healers: ["p1"] }),
+    [],
+  );
+  // The first value, a higher maximum and a new tank are no healing.
+  const amounts = (...hp: number[]) =>
+    rises(readings(...hp)).map((x) => x.amount);
+  assert.deepEqual(amounts(400, 1000, 1200), []);
+  assert.deepEqual(amounts(1000, 900, 1100, 1050, 1100), [100, 50]);
+  assert.deepEqual(amounts(1000, 0, 1000), []);
 });
 test("a miss needs a shell that ended in the world and did nothing", () => {
   const land = (change: Partial<Landing> = {}): Landing => ({

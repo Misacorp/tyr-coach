@@ -192,6 +192,8 @@ Use when a list should wait at the side until someone asks for it.
 import { Drawer } from "./src/ui/Drawer"
 type Props = {
   title: string;
+  // Before the title, for what has a sign of its own.
+  mark?: ReactNode;
   shut: string;
   open: boolean;
   close: () => void;

@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { ChevronRight, Users } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import type { Brief } from "./brief";
 import { scoresOf, sessionOf } from "./session";
+import { SquadMark } from "./SquadMark";
 import { SquadScores } from "./SquadScores";
 import { StandOut } from "./StandOut";
 import { msg } from "./messages";
@@ -34,12 +35,12 @@ export function SquadTip({ list, b }: Props) {
   );
   return (
     <div className={s.tip}>
+      <SquadMark />
       {highlight ? (
         <StandOut highlight={highlight} wrap={wrap} />
       ) : (
         <>
           <h3>
-            <Users size={16} aria-hidden="true" />
             {wrap(
               msg.squadWith(
                 found.scores.filter((x) => !x.you).map((x) => x.name),
@@ -52,6 +53,7 @@ export function SquadTip({ list, b }: Props) {
       <ChevronRight size={20} aria-hidden="true" />
       <Drawer
         title={msg.session}
+        mark={<SquadMark />}
         shut={msg.close}
         open={open}
         wide

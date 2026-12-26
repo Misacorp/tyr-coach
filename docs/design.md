@@ -31,7 +31,7 @@ The look is inspired by the game's own site, [playtyr.com](https://www.playtyr.c
 | Slanted bands     | Mark how a match ended: green for a win, red for a loss. On the home page they tint the picture of the map | The owner loves the win and loss coloring. Keep it          |
 | Logo              | A speech bubble with two chevrons, square                                                                  | "Coach's advice", chosen from several rounds                |
 
-Colors keep one meaning on every screen. Blue is damage dealt and the own team, orange is damage taken, salmon is opponents, green is good or a win, red is bad or a loss, yellow is something to look at. Damage numbers on the map have their own rule. On opponents the color says who dealt it, on our team it says who took it:
+Colors keep one meaning on every screen. Blue is damage dealt and the own team, orange is damage taken, salmon is opponents, green is good or a win, red is bad or a loss, yellow is something to look at, purple is the friends you play with. Damage numbers on the map have their own rule. On opponents the color says who dealt it, on our team it says who took it:
 
 | Number                                   | Color                                  | Token        |
 | ---------------------------------------- | -------------------------------------- | ------------ |
@@ -104,6 +104,7 @@ One name and one icon for each thing, everywhere: on buttons, in titles, in the 
 | Tip            | One thing to try or to repeat                                 | Rising line / thumb up |
 | Patterns       | Graphs over many matches                                      | Bars with a line       |
 | Insight        | What a player writes about a match, a tip or their teammates  | Speech bubble          |
+| Squad          | The friends of one evening, on Home and in "This session"     | People on purple       |
 | Settings       | The player, own insights, and signing out                     | Gear                   |
 
 "Last match" became "Home", because a new player looked for a way home and did not find it. "Match report", "feedback" and "last match" are no longer used. Every way to a report is `src/ReportLink.tsx`: green in the replay, and a dark badge on the picture of the map in a list, so that it does not stick out of the row.
@@ -170,6 +171,8 @@ It plays the highlight behind the chosen tip. The upper left corner says so in w
 The owner liked this on 26 December 2026. Below the small map stands one line about the squad, for example who falls first. Nothing calls it a squad tip. Each match of the session shows another one. Pressing it opens the session at the side: the friends in a table, then everything else that stands out. It is there from the second match with friends, also while looking at a match played alone in the same session.
 
 A session is a series of matches without a long break. Friends come and go, so all numbers are averages over the matches that each one played, never totals. A late joiner can lead every column. The matches of each player are a column, not a second line that makes the rows taller. That the numbers are averages stands only in the tooltip of the column heads, not in a sentence below. The drawer is wider than the others for this table.
+
+Everything about the squad carries one sign, dark people on a purple square (`src/SquadMark.tsx`), and purple is used for nothing else (owner request of 26 December 2026). The sign fills the left edge of the line on Home and stands before the title of the drawer. The small icons that say what each line is about are purple too. This purple was the one furthest from the blue of the team, also for color blindness.
 
 The line is below the map and not among the tips, because two tips leave no room there in a window of 1024×600.
 

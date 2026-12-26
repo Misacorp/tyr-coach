@@ -56,6 +56,7 @@ export const theme = {
   depth: "var(--depth)",
   ember: "var(--ember)",
   amber: "var(--amber)",
+  squad: "var(--squad)",
   enter: "var(--enter)",
   second: "var(--second)",
   third: "var(--third)",

@@ -60,6 +60,7 @@ petrol | #12505f | scenery | other roles
 depth | #0c2a35 | scenery in the distance | other roles
 ember | #ff9a5c | damage taken and scenery accents | other roles
 amber | #ffa94d | damage to teammates on the map | other roles
+squad | #b57bff | friends who play together | other roles
 enter | 320ms | groups that appear | other roles
 second | 90ms | delay of the second group | other roles
 third | 180ms | delay of the third group | other roles

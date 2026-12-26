@@ -299,6 +299,11 @@
   justify-content: space-between;
   padding-bottom: var(--control);
 }
+.dialog header h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--control);
+}
 .search {
   display: grid;
   gap: var(--tight);

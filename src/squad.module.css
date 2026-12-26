@@ -2,19 +2,37 @@
 .tip h3 svg,
 .scores h3 svg {
   flex: none;
-  color: var(--friendly);
+  color: var(--squad);
+}
+/* The sign of the squad. On a line it fills the left edge. */
+.mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--page);
+  height: var(--page);
+  background: var(--squad);
+  color: var(--ink);
+}
+.tip .mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
 }
 .tip {
   position: relative;
-  padding: var(--tight) var(--page) var(--tight) var(--group);
-  border-left: var(--ring) solid var(--friendly);
+  padding: var(--tight) var(--page);
   background: var(--panel);
 }
 .tip:hover {
   background: var(--raised);
 }
+.tip h3,
 .tip p {
-  margin: 0;
+  margin: 0 0 0 var(--control);
+}
+.tip p {
   color: var(--muted);
   font-size: var(--caption);
 }
@@ -85,6 +103,8 @@
   display: flex;
   align-items: center;
   gap: var(--control);
-  margin: 0;
   font-size: var(--body);
+}
+.scores h3 {
+  margin: 0;
 }

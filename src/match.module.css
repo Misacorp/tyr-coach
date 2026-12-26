@@ -119,7 +119,13 @@
 }
 .steps span {
   display: flex;
+  align-items: center;
   gap: var(--tight);
+}
+/* The answer to looking for a new match. */
+.steps small {
+  color: var(--muted);
+  font-size: var(--micro);
 }
 .steps span:nth-child(2) {
   justify-content: center;

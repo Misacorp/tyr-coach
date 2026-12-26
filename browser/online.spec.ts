@@ -1,5 +1,5 @@
 import { gzipSync } from "node:zlib";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { briefOf } from "../src/brief";
 import { minuteOf } from "../src/online";
@@ -485,6 +485,17 @@ test("a player who waits can look for the match that just ended", async ({
   const look = others.getByRole("button", { name: "Look for a new match" });
   await look.click();
   await expect(others.getByRole("status")).toHaveText("Nothing new yet");
+  // The answer stands on the same line as the sign beside it.
+  const middle = (part: Locator) =>
+    part.evaluate((element) => {
+      // What is inside, because the box around it can be taller.
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const box = range.getBoundingClientRect();
+      return box.y + box.height / 2;
+    });
+  const answer = await middle(others.getByRole("status"));
+  expect(Math.abs(answer - (await middle(look)))).toBeLessThan(1.5);
   await clean(page);
   await page.screenshot({ path: "test-results/refresh.png" });
   // Pressing again and again does not ask the server each time.

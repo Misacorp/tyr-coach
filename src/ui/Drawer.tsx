@@ -5,6 +5,8 @@ import { Button } from "./Button";
 import styles from "./ui.module.css";
 type Props = {
   title: string;
+  // Before the title, for what has a sign of its own.
+  mark?: ReactNode;
   shut: string;
   open: boolean;
   close: () => void;
@@ -13,7 +15,15 @@ type Props = {
   children: ReactNode;
 };
 /** Use when a list should wait at the side until someone asks for it. */
-export function Drawer({ title, shut, open, close, wide, children }: Props) {
+export function Drawer({
+  title,
+  mark,
+  shut,
+  open,
+  close,
+  wide,
+  children,
+}: Props) {
   return (
     <ModalOverlay
       isOpen={open}
@@ -24,7 +34,10 @@ export function Drawer({ title, shut, open, close, wide, children }: Props) {
       <Modal className={wide ? styles.wideDrawer : styles.drawer}>
         <Dialog className={styles.dialog}>
           <header>
-            <Heading slot="title">{title}</Heading>
+            <Heading slot="title">
+              {mark}
+              {title}
+            </Heading>
             <Button variant="quiet" label={shut} action={close}>
               <X size={18} />
             </Button>

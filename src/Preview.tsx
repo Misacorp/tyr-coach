@@ -1,12 +1,14 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { Pause, Play } from "lucide-react";
 import { useClock } from "./hooks/useClock";
 import { useSpaceKey } from "./hooks/useSpaceKey";
 import { ReplayLink } from "./ReplayLink";
 import type { Scene } from "./scenes";
+import { still } from "./still";
 import { SpeedButton } from "./SpeedButton";
 import { Stage } from "./Stage";
 import { Button } from "./ui/Button";
+import { moveOff } from "./data";
 import type { Report } from "./report";
 import { clock, msg } from "./messages";
 import s from "./board.module.css";
@@ -16,7 +18,6 @@ type Props = {
   chosen: number;
   choose: (index: number) => void;
 };
-const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** Use when a player can watch the moment behind each tip in a loop. */
 export function Preview({ m, scenes, chosen, choose }: Props) {
   const loop = scenes[chosen];
@@ -29,7 +30,8 @@ export function Preview({ m, scenes, chosen, choose }: Props) {
   useSpaceKey(toggle);
   // Another tip starts at its own beginning.
   useEffect(() => seek(loop.start), [loop.start]);
-  const x = (t: number) => (1000 * t) / m.durationS;
+  const first = useMemo(() => moveOff(m), [m]);
+  const x = (t: number) => (1000 * (t - first)) / (m.durationS - first);
   return (
     <div className={s.preview}>
       <div className={s.billing}>
@@ -69,7 +71,7 @@ export function Preview({ m, scenes, chosen, choose }: Props) {
           aria-hidden="true"
         >
           {scenes.map((scene, i) => {
-            const width = Math.max(20, x(scene.end - scene.start));
+            const width = Math.max(20, x(scene.end) - x(scene.start));
             const left = Math.min(1000 - width, x(scene.start));
             const lane = scenes.length > 1 ? 24 * i : 12;
             return (

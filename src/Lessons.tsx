@@ -6,13 +6,14 @@ import s from "./replay.module.css";
 type Props = {
   moments: Moment[];
   time: number;
+  start: number;
   end: number;
   seek: (t: number) => void;
 };
 /** Use when the player's own tips are colored stretches of the timeline. */
-export function Lessons({ moments, time, end, seek }: Props) {
+export function Lessons({ moments, time, start, end, seek }: Props) {
   if (!moments.length) return;
-  const share = (t: number) => (100 * t) / end + "%";
+  const share = (t: number) => (100 * t) / (end - start) + "%";
   return (
     <section aria-label={msg.lessons}>
       {moments.map(({ f, scene }) => {
@@ -27,7 +28,7 @@ export function Lessons({ moments, time, end, seek }: Props) {
             className={[s.lesson, f.good ? s.good : s.better].join(" ")}
             style={{
               /* frontend-ignore token -- the moment of the tip on the timeline */
-              left: share(scene.start),
+              left: share(Math.max(0, scene.start - start)),
               width: share(Math.min(end, scene.end) - scene.start),
             }}
           >

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { advice } from "./advice";
 import type { Brief } from "./brief";
+import { moveOff } from "./data";
 import { Duel } from "./Duel";
 import { Habit } from "./Habit";
 import { habit, usual } from "./history";
@@ -38,7 +39,12 @@ export function Home({ matches, b, m, tip, note, tell }: Props) {
     const found = advice(m, host)
       .sort((x, y) => Number(x.good) - Number(y.good))
       .flatMap((f) => sceneOf(m, host, f) ?? []);
-    const whole: Scene = { kind: null, good: true, start: 0, end: m.durationS };
+    const whole: Scene = {
+      kind: null,
+      good: true,
+      start: moveOff(m),
+      end: m.durationS,
+    };
     return found.length ? found : [whole];
   }, [m]);
   const scene = scenes.find((x) => x.kind === chosen) ?? scenes[0];

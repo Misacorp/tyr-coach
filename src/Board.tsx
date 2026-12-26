@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useClock } from "./hooks/useClock";
-import { ourSide, projection } from "./data";
+import { moveOff, ourSide, projection } from "./data";
 import { position } from "./analysis";
 import { briefOf } from "./brief";
 import { magnify } from "./camera";
@@ -12,6 +12,7 @@ import { useSpotlight } from "./hooks/useSpotlight";
 import type { Interaction } from "./interactions";
 import { ZoomControls } from "./ZoomControls";
 import type { Report } from "./report";
+import { still } from "./still";
 import { ReportLink } from "./ReportLink";
 import { Plot } from "./Plot";
 import { Playback } from "./Playback";
@@ -37,7 +38,11 @@ type Props = {
   tell?: (about: string | undefined, t: number) => void;
 };
 export function Board({ matches, m, start, keep, tell }: Props) {
-  const timer = useClock(m.durationS, Math.min(m.durationS, start));
+  const first = useMemo(() => moveOff(m), [m]);
+  const timer = useClock(m.durationS, Math.min(m.durationS, start), {
+    first,
+    playing: !still(),
+  });
   useSpaceKey(timer.toggle);
   useEffect(() => keep(timer.time), [timer.time]);
   const [shown, show] = useState<Shown>({ routes: false, deaths: true });

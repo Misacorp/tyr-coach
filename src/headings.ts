@@ -1,7 +1,9 @@
 import type { Match } from "./analysis.ts";
 
 export type Turn = { hull: number; gun: number };
-const wrap = (angle: number) => ((((angle + 180) % 360) + 360) % 360) - 180;
+/** An angle between -180 and 180 degrees. */
+export const wrap = (angle: number) =>
+  ((((angle + 180) % 360) + 360) % 360) - 180;
 
 /**
  * Where hull and gun pointed at one moment. Rows mark clear turns, so the last

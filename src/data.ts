@@ -1,3 +1,4 @@
+import { wrap } from "./headings.ts";
 import type { Report } from "./report.ts";
 import { mapFrame } from "./maps.ts";
 import type { Sample } from "./analysis.ts";
@@ -6,6 +7,23 @@ export const ourSide = (m: Report) =>
 /** When the player's own tank is on the map for the first time. */
 export const firstSeen = (m: Report) =>
   m.players.find((p) => p.id === m.squadSuggestion.host)?.positions[0]?.t ?? 0;
+/** The second when the first tank turns or drives. Before that everybody waits
+ * in the spawn area, and there is nothing to watch. */
+export function moveOff(m: Report) {
+  const starts = m.players.flatMap(({ positions, headings = [] }) => {
+    const drives = positions.findIndex(
+      (p) => Math.hypot(p.x - positions[0].x, p.y - positions[0].y) > 1,
+    );
+    const turns = headings.find(
+      (h) => Math.abs(wrap(h.hull - headings[0].hull)) > 5,
+    );
+    return [
+      ...(drives > 0 ? [positions[drives - 1].t] : []),
+      ...(turns ? [turns.t] : []),
+    ];
+  });
+  return starts.length ? Math.floor(Math.min(...starts)) : 0;
+}
 export function projection(m: Report) {
   const frame = mapFrame(m.map);
   if (frame) {

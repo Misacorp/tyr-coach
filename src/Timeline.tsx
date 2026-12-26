@@ -13,6 +13,8 @@ type Props = {
   m: Report;
   moments: Moment[];
   time: number;
+  // Where the line begins, in seconds of the recording.
+  start: number;
   seek: (t: number) => void;
   // Shows the moment of a tip, with the tank it is about.
   teach: (t: number) => void;
@@ -20,16 +22,16 @@ type Props = {
 // Without a large lead, a small one must not look like one.
 const least = 1500;
 /** Use when a match needs one line that says who was ahead and who fell when. */
-export function Timeline({ m, moments, time, seek, teach }: Props) {
+export function Timeline({ m, moments, time, start, seek, teach }: Props) {
   const end = Math.ceil(m.durationS);
-  const x = (t: number) => (1000 * t) / end;
+  const x = (t: number) => Math.max(0, (1000 * (t - start)) / (end - start));
   const area = useMemo(() => {
     const steps = leadOf(m);
     if (!steps.length) return "";
     const top = Math.max(least, ...steps.map((step) => Math.abs(step.by)));
     const line = steps.map(({ t, by }) => `H${x(t)}V${30 - (28 * by) / top}`);
     return `M${x(steps[0].t)} 30${line.join("")}H1000V30Z`;
-  }, [m]);
+  }, [m, start]);
   const side = ourSide(m);
   const teamOf = (id: string) => m.players.find((p) => p.id === id)?.team;
   return (
@@ -38,8 +40,14 @@ export function Timeline({ m, moments, time, seek, teach }: Props) {
         <span className={s.us}>{msg.ahead}</span>
         <span className={s.them}>{msg.behind}</span>
       </p>
-      <TimelineSlider value={time} end={m.durationS} seek={seek}>
-        <Lessons moments={moments} time={time} end={end} seek={teach} />
+      <TimelineSlider value={time} start={start} end={m.durationS} seek={seek}>
+        <Lessons
+          moments={moments}
+          time={time}
+          start={start}
+          end={end}
+          seek={teach}
+        />
         <svg
           viewBox="0 0 1000 60"
           preserveAspectRatio="none"
@@ -87,7 +95,7 @@ export function Timeline({ m, moments, time, seek, teach }: Props) {
             ]
               .filter(Boolean)
               .join(" ")}
-            style={{ width: (100 * d.t) / end + "%" }}
+            style={{ width: x(d.t) / 10 + "%" }}
           >
             <Skull size={14} />
           </span>

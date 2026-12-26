@@ -595,6 +595,59 @@ test("a tip plays its own moment in a loop", async ({ page }) => {
     top.getByRole("button", { name: "Playback speed 1×" }),
   ).toBeVisible();
 });
+/** Everybody waits for eight seconds, as in a real match. */
+function waiting() {
+  const m = structuredClone(dated(1, "2026-01-03T10:00:00", "Newport"));
+  for (const p of m.players) {
+    const [from] = p.positions;
+    const [to] = p.headings ?? [];
+    for (const at of p.positions)
+      if (at.t <= 8) Object.assign(at, { x: from.x, y: from.y });
+    for (const at of p.headings ?? [])
+      if (at.t <= 8) Object.assign(at, { hull: to.hull, gun: to.gun });
+  }
+  return m;
+}
+test("a replay plays by itself and leaves out the wait before it", async ({
+  page,
+}) => {
+  await load(page, [waiting()]);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/#/match/1/replay?t=2");
+  await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+  const line = page.getByRole("slider");
+  await expect(line).toHaveAttribute("min", "8");
+  await expect(line).toHaveValue("10");
+  await page.getByRole("button", { name: "Pause" }).click();
+  // Back to the start is back to the first tank that moves.
+  await page.getByRole("button", { name: "Back 10 seconds" }).click();
+  await expect(line).toHaveValue("8");
+  await expect(
+    page.getByRole("button", { name: "Back 10 seconds" }),
+  ).toBeDisabled();
+});
+test("a loop rests when nobody is there, and goes on for whoever is", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await load(page, [dated(1, "2026-01-03T10:00:00", "Newport")]);
+  const top = page.getByRole("region", { name: "Report", exact: true });
+  const time = top.getByText(/^\d+:\d\d$/);
+  const moves = async () => {
+    const before = await time.textContent();
+    await page.clock.runFor(1500);
+    await page.waitForTimeout(100);
+    return (await time.textContent()) !== before;
+  };
+  expect(await moves()).toBe(true);
+  await page.clock.fastForward(61_000);
+  await page.clock.runFor(100);
+  expect(await moves()).toBe(false);
+  await page.mouse.move(300, 300);
+  await page.mouse.move(310, 300);
+  expect(await moves()).toBe(true);
+});
 test("space plays and pauses the replay whatever has the focus", async ({
   page,
 }) => {

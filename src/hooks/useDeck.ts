@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+import { still } from "../still";
 // Milliseconds. They gather, spread out, and turn over one after another.
 const gather = 300,
   spread = 450,

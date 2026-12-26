@@ -27,7 +27,7 @@ type Props = {
 /** Use when a whole match is played, with its story along the timeline. */
 export function Playback(props: Props) {
   const { m, moments, timer, teach, tell, children } = props;
-  const { playing, speed, rate, time, seek, toggle } = timer;
+  const { playing, speed, rate, time, first, seek, toggle } = timer;
   return (
     <div className={s.bar}>
       <div className={s.keys}>
@@ -35,7 +35,7 @@ export function Playback(props: Props) {
           action={() => seek(time - 10)}
           variant="quiet"
           label={msg.reset}
-          disabled={time <= 0}
+          disabled={time <= first}
         >
           <RotateCcw size={18} />
         </Button>
@@ -57,7 +57,14 @@ export function Playback(props: Props) {
         <span className={s.clock}>{clock(time)}</span>
         <SpeedButton speed={speed} change={rate} />
       </div>
-      <Timeline m={m} moments={moments} time={time} seek={seek} teach={teach} />
+      <Timeline
+        m={m}
+        moments={moments}
+        time={time}
+        start={first}
+        seek={seek}
+        teach={teach}
+      />
       <div className={s.keys}>
         {children}
         {tell && (

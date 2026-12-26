@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { headings } from "../src/decode/headings.ts";
 import { refill } from "../src/decode/exact.ts";
 import { example } from "../src/example.ts";
+import { moveOff } from "../src/data.ts";
 import { headingAt } from "../src/headings.ts";
 import { tanks } from "../src/tanks.ts";
 import { tops } from "../src/tops.ts";
@@ -53,4 +54,32 @@ test("every tank has its pictures", () => {
       assert.ok(existsSync("public/stoke/" + file + ".webp"), file);
     assert.ok(existsSync("public/stoke/tops/" + name + "-gun.webp"), name);
   }
+});
+
+test("a match begins when the first tank turns or drives", () => {
+  const still = [0, 0.9, 1.8].map((t) => ({ t, x: 5, y: 5, z: 0 }));
+  const wait = (
+    drives: number | null,
+    headings?: { t: number; hull: number; gun: number }[],
+  ) => ({
+    ...example,
+    players: example.players.map((p, i) => ({
+      ...p,
+      positions: [
+        ...still,
+        { t: 7.6, x: 5.3, y: 5, z: 0 },
+        ...(i || drives === null ? [] : [{ t: drives, x: 9, y: 5, z: 0 }]),
+      ],
+      headings: i ? undefined : headings,
+    })),
+  });
+  // The last place before it, because the tank left some time after that.
+  assert.equal(moveOff(wait(8.5)), 7);
+  const turn = (t: number, hull: number) => ({ t, hull, gun: hull });
+  assert.equal(moveOff(wait(20, [turn(1, 178), turn(6.4, -170)])), 6);
+  // The gun may turn while everybody waits, and so may the hull a little.
+  const gun = [turn(1, 0), { t: 3, hull: 0, gun: 90 }, turn(4, 4)];
+  assert.equal(moveOff(wait(8.5, gun)), 7);
+  assert.equal(moveOff(wait(null)), 0);
+  assert.equal(moveOff(example), 0);
 });

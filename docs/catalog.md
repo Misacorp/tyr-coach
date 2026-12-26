@@ -337,6 +337,7 @@ Use when scrubbing a replay in seconds. The whole track can be dragged.
 import { TimelineSlider } from "./src/ui/TimelineSlider"
 type Props = {
   value: number;
+  start: number;
   end: number;
   seek: (t: number) => void;
   children?: ReactNode;

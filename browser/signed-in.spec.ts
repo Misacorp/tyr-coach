@@ -282,3 +282,18 @@ test("the cards of friends are dealt once, and lie face up after it", async ({
   await cards.first().click({ position: { x: 60, y: 150 } });
   await expect(page).toHaveURL((url) => url.hash === address);
 });
+
+test("only the replay in the open drawer plays", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await enter(page, "ada");
+  const times = page.getByText(/^\d+:\d\d$/);
+  const home = page.locator("main").locator(times).last();
+  await page.locator("main [data-card]").first().click();
+  const drawer = page.getByRole("dialog").locator(times).last();
+  await expect(drawer).toBeVisible();
+  const [under, over] = [await home.textContent(), await drawer.textContent()];
+  await expect(drawer).not.toHaveText(over!, { timeout: 4000 });
+  await expect(home).toHaveText(under!);
+  await page.keyboard.press("Escape");
+  await expect(home).not.toHaveText(under!, { timeout: 4000 });
+});

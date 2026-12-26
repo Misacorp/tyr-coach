@@ -634,12 +634,12 @@ export function when(
   if (ago > -60 && ago < 600) return msg.justNow;
   return stamp(start, now);
 }
+const hours = new Intl.DateTimeFormat("en-GB", {
+  hour: "2-digit",
+  minute: "2-digit",
+});
 export const timeOf = (m: { played?: string }) =>
-  m.played &&
-  new Intl.DateTimeFormat("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(m.played));
+  m.played && hours.format(new Date(m.played));
 /** The date in short, or the time when it is today. */
 export function dated(m: { played?: string }, now = new Date()) {
   if (!m.played) return;
@@ -673,8 +673,9 @@ export function day(m: { played?: string }, now = new Date()) {
     month: "long",
   }).format(new Date(m.played));
 }
-export const count = (n: number) =>
-  new Intl.NumberFormat("en").format(Math.round(n));
+// Making one takes far longer than using it, and a replay counts all the time.
+const whole = new Intl.NumberFormat("en");
+export const count = (n: number) => whole.format(Math.round(n));
 const kilometers = (meters: number) =>
   new Intl.NumberFormat("en", {
     style: "unit",

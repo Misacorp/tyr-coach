@@ -9,11 +9,9 @@ import s from "./match.module.css";
 type Props = {
   matches: Matches;
   number: number;
-  // A step from a replay leads to a replay. Its column has room for arrows only.
-  page?: "match" | "replay";
 };
 /** Use when going through matches one by one, in the order they were played. */
-export function MatchSteps({ matches, number, page = "match" }: Props) {
+export function MatchSteps({ matches, number }: Props) {
   const { list, more, older } = matches;
   const at = list.findIndex((b) => b.number === number);
   const before = at >= 0 && at + 1 < list.length;
@@ -24,34 +22,30 @@ export function MatchSteps({ matches, number, page = "match" }: Props) {
   }, [missing]);
   // The last match has the address that also follows a new one.
   const to = (i: number) =>
-    hrefOf({ page, match: i ? list[i].number : undefined });
-  const small = page === "replay";
-  if (small && !before && at < 1) return;
+    hrefOf({ page: "match", match: i ? list[i].number : undefined });
   const step = (i: number, label: string, back: boolean) => (
-    <Link variant="small" href={to(i)} label={small ? label : undefined}>
+    <Link variant="small" href={to(i)}>
       {back && <ChevronLeft size={16} />}
-      {!small && label}
+      {label}
       {!back && <ChevronRight size={16} />}
     </Link>
   );
   return (
-    <nav className={small ? s.arrows : s.steps} aria-label={msg.otherMatches}>
+    <nav className={s.steps} aria-label={msg.otherMatches}>
       {/* An empty place keeps the others where they are. */}
       <span>{before && step(at + 1, msg.previousMatch, true)}</span>
-      {!small && (
-        <span>
-          {at > 0 && (
-            <Link variant="small" href={to(0)}>
-              {msg.latestMatch}
-            </Link>
-          )}
-        </span>
-      )}
+      <span>
+        {at > 0 && (
+          <Link variant="small" href={to(0)}>
+            {msg.latestMatch}
+          </Link>
+        )}
+      </span>
       <span>
         {at > 0
           ? step(at - 1, msg.nextMatch, false)
           : // The next match goes here once it is there.
-            !small && matches.look && <Refresh look={matches.look} />}
+            matches.look && <Refresh look={matches.look} />}
       </span>
     </nav>
   );

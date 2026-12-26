@@ -2,6 +2,7 @@ import { Skull } from "lucide-react";
 import { useMemo } from "react";
 import { ourSide } from "./data";
 import { leadOf } from "./lead";
+import { Lessons } from "./Lessons";
 import { msg } from "./messages";
 import type { Moment } from "./moments";
 import type { Report } from "./report";
@@ -13,11 +14,13 @@ type Props = {
   moments: Moment[];
   time: number;
   seek: (t: number) => void;
+  // Shows the moment of a tip, with the tank it is about.
+  teach: (t: number) => void;
 };
 // Without a large lead, a small one must not look like one.
 const least = 1500;
 /** Use when a match needs one line that says who was ahead and who fell when. */
-export function Timeline({ m, moments, time, seek }: Props) {
+export function Timeline({ m, moments, time, seek, teach }: Props) {
   const end = Math.ceil(m.durationS);
   const x = (t: number) => (1000 * t) / end;
   const area = useMemo(() => {
@@ -30,12 +33,13 @@ export function Timeline({ m, moments, time, seek }: Props) {
   const side = ourSide(m);
   const teamOf = (id: string) => m.players.find((p) => p.id === id)?.team;
   return (
-    <div className={s.timeline}>
+    <div className={s.story}>
       <p>
         <span className={s.us}>{msg.ahead}</span>
         <span className={s.them}>{msg.behind}</span>
       </p>
       <TimelineSlider value={time} end={m.durationS} seek={seek}>
+        <Lessons moments={moments} time={time} end={end} seek={teach} />
         <svg
           viewBox="0 0 1000 60"
           preserveAspectRatio="none"
@@ -52,17 +56,6 @@ export function Timeline({ m, moments, time, seek }: Props) {
               <rect width={x(time)} height="60" />
             </clipPath>
           </defs>
-          {moments.map(({ f, scene }) => (
-            <rect
-              key={f.kind}
-              className={f.good ? s.good : s.better}
-              x={x(scene.start)}
-              width={x(scene.end - scene.start)}
-              height="60"
-              fill="currentColor"
-              opacity=".2"
-            />
-          ))}
           {/* What is still to come is quieter. */}
           {["passed", ""].map((clip) => (
             <g

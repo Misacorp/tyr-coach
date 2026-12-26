@@ -1,17 +1,15 @@
 import {
   Bomb,
-  CircleHelp,
   Eye,
   EyeOff,
-  Flame,
   Hammer,
   MoveLeft,
   MoveRight,
   Shield,
   Skull,
-  TriangleAlert,
 } from "lucide-react";
 import type { Light } from "./Board";
+import { causes } from "./causes";
 import { landed, sum, type Volley } from "./fights";
 import { isAhead, isNow, type Interaction } from "./interactions";
 import { clock, count, msg } from "./messages";
@@ -27,14 +25,6 @@ type Props = {
   time: number;
   light: Light;
 };
-const causes = {
-  shell: [EyeOff, msg.unseen, msg.unseenNote],
-  ram: [Hammer, msg.rammed, msg.rammed],
-  glom: [Bomb, msg.glom, msg.glom],
-  fire: [Flame, msg.fire, msg.fireNote],
-  crash: [TriangleAlert, msg.crash, msg.crashNote],
-  unknown: [CircleHelp, msg.unknownSource, msg.unknownNote],
-} as const;
 /** Everything that is known about one hit, for whoever points at it. */
 const factsOf = (row: Interaction) =>
   [

@@ -117,7 +117,7 @@ Every match has one of these, and `src/ending.ts` picks the words for every scre
 | ------------------------------- | ---------------------------------------------------------- | ------------ |
 | Victory, Defeat (Win, Loss)     | The replay holds the result                                | Full         |
 | Left early · Likely win or loss | The player left before the end, and one team was far ahead | Outline only |
-| Left early · Too close to call  | The player left before the end, and neither team was       | None         |
+| Left early                      | The player left before the end, and neither team was       | None         |
 | No result · Winner unknown      | The replay has the scoreboard but no winner, or no health  | None         |
 
 "Left early" says what the player did, in words that need no explanation. A likely end never looks like a sure one: its band is an outline, and its mark in Patterns is empty inside. The [rule and its evidence](replays.md#left-early) are written down.
@@ -151,12 +151,14 @@ The page tells the match of **one tank** at a time. Your own is open at the star
 | Words on the map | A tip, only while its moment plays                    | `src/Subtitle.tsx`   |
 | Bar              | Who was ahead, who was lost when, and your tips       | `src/Playback.tsx`   |
 
+- **The strip has two short lines and one way on.** A likely win or loss takes the place of "Left early" there. The owner found it cramped (26 December 2026), so the time of day, the arrows to other matches and "Too close to call" are gone. The report has the first two.
 - **Details wait.** Player names, exact health and the time a tank was lost show on pointing. A line of the fights says who and how much. Its popup lists each hit.
+- **The damage bar opens.** Pointing at the blue side lists who the damage went to, and below that what was not in the replay, while unspotted, by ramming or with Glom. The orange side lists who it came from, and what was blocked. Nothing of that stands on the card.
 - **Teams.** The number on top counts the tanks left. The bar under a tank is its health, and a lost one is faded, with a skull.
-- **Tips stand at their moment**, above the timeline, whichever tank is open. A press plays the moment. The words then lie on the map, at the bottom, or at the top when your tank would be under them. A tip about the whole match has no moment, so it stands only in the report.
+- **Tips are colored parts of the timeline**, green to repeat and yellow to try, whichever tank is open. The name shows on pointing, and the timeline can be dragged through them. While the playhead is in one, playing or paused, its words lie on the map, at the bottom, or at the top when your tank would be under them. A tip about the whole match has no moment, so it stands only in the report.
 - **The line shows who was ahead** in team health: blue above for us, salmon below for them. It starts at the first loss. Skulls of opponents stand above it and ours below.
-- **Layers** of the map wait behind one button, "On the map": good and bad ground, routes, lost tanks and what the symbols mean.
-- **Windows.** A wide one has the story on the left and a team on each side. A squarer one has everything to the right of the map, with each team as two rows of four, because strips on both sides would shrink the map. A low one drops the names there. An upright one scrolls, with the map and the bar first.
+- **Layers** of the map wait behind one button, "Show on the map": good and bad ground, routes and lost tanks, each with a sample of what it draws.
+- **Windows.** A wide one has the story on the left and a team on each side. A squarer one has everything to the right of the map, with each team as two rows of four, because strips on both sides would shrink the map. The two teams are blocks with a gap between them, and an edge in the color of the team. A low one drops the names there. An upright one scrolls, with the map and the bar first.
 
 A tank under the pointer shows two circles: a faint one for how far it sees, and a yellow one for how close an opponent must be to spot it. They appear only then, because sixteen pairs would hide the map. The number stands on the circle. What the numbers rest on is in [replays](replays.md#sight). Bushes and hills are not in the recording, so no tip uses the circles.
 
@@ -165,6 +167,8 @@ Dropped with this layout. Do not bring these back without the owner:
 - **Lists of both teams with name, player and health in numbers.** Sixteen names and sixteen numbers, and most of them answered nothing at that moment.
 - **The circle that showed on which side shells landed.** The map shows each shell and its direction.
 - **Stretches of being spotted** as headings between hits. A fight is what a player remembers.
+- **A text about what the symbols mean.** The lead and the skulls explain themselves, and a tank under the pointer says the rest in words.
+- **Names of tips above the timeline.** They took the height that the lead needs.
 - **The Restart button.** The line goes back to the start with a drag or the Home key.
 - **Tips about other players' tanks.** The page teaches the one who looks at it.
 
@@ -173,8 +177,9 @@ Dropped with this layout. Do not bring these back without the owner:
 The parts must add up, because the owner read 2,206 dealt, 1,364 recorded and 110 ramming as numbers that contradict each other. So:
 
 - **Dealt** is the total of the scoreboard, and stands alone on the card.
-- An icon beside it says how much of that is in the replay and how much is not. The two add up to it. The icon is there only when they differ.
-- **Unspotted**, **Ramming**, **Glom** and **Blocked** stand below the bar, with an icon each. They are parts of what is in the replay.
+- Pointing at its side of the bar lists each tank that was hit, and **Not in the replay** when the scoreboard has more. Together they add up to it.
+- **While unspotted**, **Ramming** and **Glom** stand below, as they are parts of what is in the replay. **Assist** is not part of it.
+- On the report, where there is no such list, an icon beside Dealt explains why there are two amounts.
 - "Recorded" was the old word. It did not say by whom, and the scoreboard records too.
 
 ## The small map on the home page

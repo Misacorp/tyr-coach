@@ -91,17 +91,6 @@
 .card .part dd {
   font-weight: var(--normal);
 }
-.arrows {
-  display: flex;
-  margin-left: auto;
-}
-/* On the picture of a map, which can be bright. */
-.arrows a {
-  background: var(--veil);
-}
-.arrows span {
-  width: var(--page);
-}
 /* Quiet, because the lesson below is what the page is for. */
 .steps {
   display: grid;

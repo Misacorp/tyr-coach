@@ -1,9 +1,9 @@
-import { Bomb, Eye, EyeOff, Hammer, Shield, Skull } from "lucide-react";
+import { Skull } from "lucide-react";
 import { useMemo } from "react";
 import { healthAt } from "./combat";
+import { DamageParts } from "./DamageParts";
 import { HealthBar } from "./HealthBar";
 import { clock, count, msg } from "./messages";
-import { blockedDamage } from "./received";
 import type { Report } from "./report";
 import { roleOf } from "./role";
 import { scored, shotSummary } from "./shots";
@@ -16,26 +16,14 @@ type Props = { m: Report; id: string; time: number };
 /** Use when one tank needs its health now and its damage in the whole match. */
 export function PlayerCard({ m, id, time }: Props) {
   // The summary of a finished match does not change during playback.
-  const { sums, blocked } = useMemo(
-    () => ({ sums: shotSummary(m, id), blocked: blockedDamage(m, id) }),
-    [m, id],
-  );
+  const sums = useMemo(() => shotSummary(m, id), [m, id]);
   const tank = model(m, id);
   const loss = m.deaths.find((d) => d.victim === id && d.t <= time);
   const health = healthAt(m, id, time);
   const dealt = scored(m, id, sums.dealt) ?? sums.dealt;
-  const missing = dealt - sums.dealt;
-  const assist = m.players.find((p) => p.id === id)?.assist;
-  // Only what there is any of.
-  const facts = (
-    [
-      [EyeOff, msg.hiddenDealt, sums.hidden],
-      [Hammer, msg.rammed, sums.ram],
-      [Bomb, msg.glom, sums.glom],
-      [Shield, msg.blocked, blocked?.amount, !blocked?.exact],
-      [Eye, msg.assist, assist],
-    ] as const
-  ).filter(([, , amount]) => amount);
+  // The bar cannot be thinner than its slanted edge.
+  const all = dealt + sums.taken;
+  const part = all ? (100 * dealt) / all : 50;
   return (
     <section
       className={[s.card, roleOf(m, id)].join(" ")}
@@ -65,15 +53,7 @@ export function PlayerCard({ m, id, time }: Props) {
       </div>
       <dl className={s.trade}>
         <div>
-          <dt>
-            {msg.dealt}
-            {missing > 0 && (
-              <Info label={msg.explain(msg.dealt)}>
-                {msg.aboutDealt +
-                  msg.dealtParts(count(sums.dealt), count(missing))}
-              </Info>
-            )}
-          </dt>
+          <dt>{msg.dealt}</dt>
           <dd>{count(dealt)}</dd>
         </div>
         <div>
@@ -81,18 +61,19 @@ export function PlayerCard({ m, id, time }: Props) {
           <dd>{count(sums.taken)}</dd>
         </div>
       </dl>
-      <TradeBar dealt={dealt} taken={sums.taken} />
-      {facts.length > 0 && (
-        <ul className={s.facts}>
-          {facts.map(([Icon, name, amount, guess]) => (
-            <li key={name}>
-              <Icon size={14} aria-hidden="true" />
-              <b>{(guess ? msg.about : "") + count(amount!)}</b>
-              {name}
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className={s.scale}>
+        <TradeBar dealt={dealt} taken={sums.taken} />
+        <span style={{ width: part + "%" }}>
+          <Info label={msg.explain(msg.dealt)} over>
+            <DamageParts m={m} id={id} kind="dealt" />
+          </Info>
+        </span>
+        <span>
+          <Info label={msg.explain(msg.taken)} over>
+            <DamageParts m={m} id={id} kind="taken" />
+          </Info>
+        </span>
+      </div>
     </section>
   );
 }

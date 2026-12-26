@@ -1,5 +1,5 @@
-import { Layers, Square, SquareCheck } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Layers, Spline, Square, SquareCheck, X } from "lucide-react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import type { useGround } from "./hooks/useGround";
 import { msg } from "./messages";
 import { Button } from "./ui/Button";
@@ -14,7 +14,6 @@ type Props = {
 /** Use when a player decides what else the map shows. */
 export function MapMenu({ shown, change, ground }: Props) {
   const [open, turn] = useState(false);
-  const [key, explain] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -23,19 +22,30 @@ export function MapMenu({ shown, change, ground }: Props) {
     addEventListener("pointerdown", away, true);
     return () => removeEventListener("pointerdown", away, true);
   }, [open]);
+  const { routes, deaths } = shown;
+  // Each with a sample of what it draws.
   const rows = [
-    [msg.ground, ground.shown, () => ground.show(!ground.shown)],
+    [
+      msg.ground,
+      ground.shown,
+      () => ground.show(!ground.shown),
+      <Square className={b.gain} fill="currentColor" />,
+      <Square className={b.harm} fill="currentColor" />,
+    ],
     [
       msg.routes,
-      shown.routes,
-      () => change({ ...shown, routes: !shown.routes }),
+      routes,
+      () => change({ ...shown, routes: !routes }),
+      <Spline className={s.us} />,
+      <Spline className={s.them} />,
     ],
     [
       msg.deaths,
-      shown.deaths,
-      () => change({ ...shown, deaths: !shown.deaths }),
+      deaths,
+      () => change({ ...shown, deaths: !deaths }),
+      <X className={s.us} />,
+      <X className={s.them} />,
     ],
-    [msg.key, key, () => explain(!key)],
   ] as const;
   return (
     <div
@@ -58,21 +68,33 @@ export function MapMenu({ shown, change, ground }: Props) {
       </Button>
       {open && (
         <section aria-label={msg.onMap}>
-          {rows.map(([name, on, press]) => (
-            <Button key={name} variant="dense" pressed={on} action={press}>
-              {on ? <SquareCheck size={18} /> : <Square size={18} />}
-              {name}
-            </Button>
+          <h3>{msg.onMap}</h3>
+          {rows.map(([name, on, press, first, second]) => (
+            <Fragment key={name}>
+              <Button
+                variant="dense"
+                tip={
+                  name === msg.ground ? msg.evidence(ground.matches) : undefined
+                }
+                pressed={on}
+                action={press}
+              >
+                {on ? <SquareCheck size={18} /> : <Square size={18} />}
+                {name}
+                <span className={s.sample} aria-hidden="true">
+                  {first}
+                  {second}
+                </span>
+              </Button>
+              {on && name === msg.ground && (
+                <p>
+                  <span className={b.gain}>{msg.goodGround}</span>
+                  {msg.separator}
+                  <span className={b.harm}>{msg.badGround}</span>
+                </p>
+              )}
+            </Fragment>
           ))}
-          {ground.shown && (
-            <p>
-              <span className={b.gain}>{msg.goodGround}</span>
-              {msg.separator}
-              <span className={b.harm}>{msg.badGround}</span>
-              {msg.separator + msg.evidence(ground.matches)}
-            </p>
-          )}
-          {key && <p>{msg.symbols}</p>}
         </section>
       )}
     </div>

@@ -13,9 +13,9 @@ async function replay(page: Page) {
 }
 /** One of the switches behind the button for the map. */
 async function layer(page: Page, name: string) {
-  const all = page.getByRole("region", { name: "On the map" });
+  const all = page.getByRole("region", { name: "Show on the map" });
   if (!(await all.count()))
-    await page.getByRole("button", { name: "On the map" }).click();
+    await page.getByRole("button", { name: "Show on the map" }).click();
   await all.getByRole("button", { name }).click();
   return all.getByRole("button", { name });
 }
@@ -166,9 +166,12 @@ test("good and bad ground is one switch over the replay", async ({ page }) => {
   const button = await layer(page, "Good and bad ground");
   await expect(button).toHaveAttribute("aria-pressed", "true");
   await expect(colors).toBeVisible();
-  await expect(page.getByText("1 match")).toBeVisible();
+  await expect(page.getByText("We took more")).toBeVisible();
   await expect(tanks).toHaveCount(before);
   await clean(page);
+  // How much it rests on.
+  await button.hover();
+  await expect(page.getByRole("tooltip")).toHaveText("1 match");
   await button.click();
   await expect(colors).toHaveCount(0);
 });
@@ -402,7 +405,7 @@ test("a summary finding opens its moment", async ({ page }) => {
     .getByRole("region", { name: "Your tips" })
     .getByRole("button")
     .first()
-    .click();
+    .press("Enter");
   await expect(page.getByRole("slider")).not.toHaveValue("0");
   await clean(page);
 });
@@ -695,14 +698,14 @@ test("the quick look keeps its height, and a tip plays its moment", async ({
   for (const [map, text] of [
     ["Oldham", "Likely win"],
     ["Midway", "Likely loss"],
-    ["Newport", "Too close to call"],
+    ["Newport", "Left early"],
     ["Wind Valley", ""],
   ]) {
     await replay(map).hover();
     await expect(look.getByText("Ranger on " + map)).toBeVisible();
     if (text) {
       await expect(look.getByText("Left early")).toBeVisible();
-      await expect(look.getByText(text)).toBeVisible();
+      await expect(look.getByText(text).first()).toBeVisible();
       await expect(replay(map).getByText(text)).toBeVisible();
     }
     const top = look.locator("[class*=result]").first();
@@ -978,20 +981,26 @@ test("the scoreboard's damage leads, next to what the replay holds", async ({
   await page.goto("/#/match/1/replay");
   const summary = page.getByRole("region", { name: "Match summary" });
   const lessons = page.getByRole("region", { name: "Your tips" });
-  await lessons.getByRole("button", { name: "Good trade" }).click();
+  await lessons.getByRole("button", { name: "Good trade" }).press("Enter");
   // The words of a tip lie on the map while its moment plays.
   await expect(page.getByText(tip)).toBeVisible();
   await expect(summary.getByText("4,321", { exact: true })).toBeVisible();
-  // The two parts add up to the total, and a popup says why there are two.
-  // A real pointer comes from somewhere else first.
+  // The popup of the bar holds what adds up to the total.
   await summary.getByText("Taken", { exact: true }).hover();
   await summary.getByRole("button", { name: "About Dealt" }).hover();
-  const why = page.getByRole("tooltip");
-  await expect(why).toContainText("scoreboard");
-  const [found, missing] = (await why.textContent())!
-    .match(/[\d,]+(?=\.)/g)!
-    .map((n) => Number(n.replace(",", "")));
-  expect(found + missing).toBe(4321);
+  const parts = page.getByRole("tooltip");
+  await expect(parts.getByText("Not in the replay")).toBeVisible();
+  const amounts = (
+    await parts.locator("dl").first().locator("dd").all()
+  ).concat(parts.getByText("Not in the replay").locator("xpath=../dd"));
+  let all = 0;
+  for (const x of amounts)
+    all += Number((await x.textContent())!.replace(",", ""));
+  expect(all).toBe(4321);
+  await clean(page, "[role=tooltip]");
+  await summary.getByRole("button", { name: "About Taken" }).hover();
+  await expect(parts.getByText("Not in the replay")).toHaveCount(0);
+  await expect(parts.locator("dd").first()).toBeVisible();
 });
 
 test("both teams and the fights stay in view in squarer windows", async ({
@@ -1047,8 +1056,8 @@ test("the words of a tip show with its moment, clear of the own tank", async ({
   const around = map.locator("..");
   expect(await tips.count()).toBeGreaterThan(0);
   for (const tip of await tips.all()) {
-    const name = (await tip.textContent())!;
-    await tip.click();
+    const name = (await tip.getAttribute("aria-label"))!;
+    await tip.press("Enter");
     const words = around.getByText(name, { exact: true });
     await expect(words).toBeVisible();
     const box = (await words.locator("../..").boundingBox())!;
@@ -1058,6 +1067,38 @@ test("the words of a tip show with its moment, clear of the own tank", async ({
     await page.getByRole("slider").press("End");
     await expect(words).toHaveCount(0);
   }
+});
+test("a tip on the timeline shows its name on pointing, and does not stop a drag", async ({
+  page,
+}) => {
+  await replay(page);
+  const slider = page.getByRole("slider");
+  await slider.press("Home");
+  const tip = page
+    .getByRole("region", { name: "Your tips" })
+    .getByRole("button")
+    .first();
+  const name = (await tip.getAttribute("aria-label"))!;
+  // Nothing says it before.
+  await expect(page.getByText(name, { exact: true })).toHaveCount(0);
+  const { x, y, width, height } = (await tip.boundingBox())!;
+  await page.mouse.move(x - 40, y - 40);
+  await page.mouse.move(x + width / 2, y + height / 2);
+  await expect(page.getByRole("tooltip")).toContainText(name);
+  await clean(page, "[role=tooltip]");
+  // A press lands where the pointer is, and the words move to the map.
+  await page.mouse.down();
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
+  await expect(page.getByText(name, { exact: true })).toBeVisible();
+  const at = Number(await slider.inputValue());
+  await page.mouse.move(x + width + 60, y + height / 2);
+  await page.mouse.up();
+  expect(Number(await slider.inputValue())).toBeGreaterThan(at);
+  // The keyboard reaches it as well.
+  await slider.press("Home");
+  await tip.focus();
+  await page.keyboard.press("Enter");
+  await expect(slider).not.toHaveValue("0");
 });
 test("controls next to each other keep a gap", async ({ page }) => {
   for (const [width, height] of sizes) {

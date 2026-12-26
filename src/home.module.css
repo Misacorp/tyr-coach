@@ -149,6 +149,11 @@
 .slim > div {
   display: contents;
 }
+.slim > a {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  align-self: center;
+}
 .slim .verdict {
   font-size: var(--body);
   white-space: nowrap;

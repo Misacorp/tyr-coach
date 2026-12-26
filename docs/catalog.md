@@ -231,11 +231,14 @@ Use when a title or the head of a column needs an explanation that most visits c
 import { Info } from "./src/ui/Info"
 type Props = {
   label: string;
-  children: string;
+  // Text, or a card with its own layout.
+  children: ReactNode;
   // To the left and up, where it would hide the numbers it explains.
   beside?: boolean;
   // The label itself is what explains, where a sign beside it has no room.
   word?: boolean;
+  // Nothing to see, over the part of a picture that it explains.
+  over?: boolean;
 };
 ```
 
@@ -294,6 +297,21 @@ type Props = {
   // Side by side, such as the marks of a graph. The layout is the parent's.
   across?: boolean;
   children: ReactNode;
+};
+```
+
+## Stretch
+
+Use when a part of a timeline has a name that shows on pointing. The timeline below it can still be dragged. The parent gives place, size and color.
+
+```ts
+import { Stretch } from "./src/ui/Stretch"
+type Props = {
+  label: string;
+  children: ReactNode;
+  // What the popup says is on screen already.
+  known?: boolean;
+  action: () => void;
 };
 ```
 

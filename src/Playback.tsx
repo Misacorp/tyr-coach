@@ -7,7 +7,6 @@ import {
   RotateCw,
 } from "lucide-react";
 import type { useClock } from "./hooks/useClock";
-import { Lessons } from "./Lessons";
 import { clock, msg } from "./messages";
 import type { Moment } from "./moments";
 import type { Report } from "./report";
@@ -19,7 +18,7 @@ type Props = {
   m: Report;
   moments: Moment[];
   timer: ReturnType<typeof useClock>;
-  // Shows the moment of a tip, with the tank it is about.
+  // Goes to the moment of a tip, with the tank it is about.
   teach: (t: number) => void;
   tell?: () => void;
   // What changes the map.
@@ -58,15 +57,7 @@ export function Playback(props: Props) {
         <span className={s.clock}>{clock(time)}</span>
         <SpeedButton speed={speed} change={rate} />
       </div>
-      <div className={s.story}>
-        <Lessons
-          moments={moments}
-          time={time}
-          end={Math.ceil(m.durationS)}
-          seek={teach}
-        />
-        <Timeline m={m} moments={moments} time={time} seek={seek} />
-      </div>
+      <Timeline m={m} moments={moments} time={time} seek={seek} teach={teach} />
       <div className={s.keys}>
         {children}
         {tell && (

@@ -344,7 +344,7 @@ A recording ends when the player leaves, and then it holds no result and no scor
 | --- | --- |
 | 60% or more | Likely win |
 | 40% or less | Likely loss |
-| between | Too close to call |
+| between | Nothing. The screens say only "Left early" |
 
 **Evidence.** In 24 finished matches, the shares were looked at after every loss of a tank. When one team had 60% or more, it went on to win in 144 of 144 such moments. At 55% it was right in 200 of 202: match 39 turned around. Moments of one match are not independent, so this is 24 matches and not 144.
 

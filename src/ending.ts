@@ -6,7 +6,9 @@ export type Ending = {
   title: string;
   word: string;
   look?: "won" | "lost";
-  // Only when nobody saw the end.
+  // The player left before the end.
+  left?: boolean;
+  // Only when nobody saw the end, and it is likely enough to say.
   guess?: string;
 };
 /** One short name for it, such as "Win" or "Likely loss". */
@@ -24,9 +26,10 @@ export function endingOf(b: Pick<Brief, "outcome" | "standing">): Ending {
   return {
     title: msg.leftEarly,
     word: msg.leftEarly,
+    left: true,
     look: { ahead: "won", behind: "lost", even: undefined }[
       b.standing
     ] as Ending["look"],
-    guess: msg.standing[b.standing],
+    guess: b.standing === "even" ? undefined : msg.standing[b.standing],
   };
 }

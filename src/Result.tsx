@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { Brief } from "./brief";
 import { bannerOf } from "./banners";
 import { endingOf } from "./ending";
-import { mapName, msg, when } from "./messages";
+import { dated, mapName, msg, when } from "./messages";
 import { TankIcon } from "./TankIcon";
 import s from "./home.module.css";
 type Props = {
@@ -18,8 +18,8 @@ type Props = {
 /** Use when a match should show at a glance how it ended. */
 export function Result({ b, note, undated, slim, children }: Props) {
   const banner = bannerOf(b.map);
-  const { title, look, guess } = endingOf(b);
-  const Icon = guess
+  const { title, look, guess, left } = endingOf(b);
+  const Icon = left
     ? LogOut
     : look === "won"
       ? Trophy
@@ -49,7 +49,7 @@ export function Result({ b, note, undated, slim, children }: Props) {
       <div>
         <p className={s.verdict}>
           <Icon size={slim ? 16 : 24} />
-          {title}
+          {slim ? (guess ?? title) : title}
         </p>
         {!slim && (
           <h2>{msg.drove(b.tank ?? msg.unknownTank, mapName(b.map))}</h2>
@@ -57,12 +57,12 @@ export function Result({ b, note, undated, slim, children }: Props) {
         <small>
           {[
             slim ? mapName(b.map) : note,
-            !undated && when(b),
-            !look && !guess && msg.noWinner,
+            !undated && (slim ? dated(b) : when(b)),
+            !look && !left && msg.noWinner,
           ]
             .filter(Boolean)
             .join(msg.separator)}
-          {guess && (
+          {guess && !slim && (
             <>
               {msg.separator}
               <strong className={look && s[look]}>{guess}</strong>

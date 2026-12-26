@@ -22,9 +22,6 @@ const average = (what: string, x: Counted) =>
   x.amount + " " + what + " a match, up to " + x.best + ".";
 export const msg = {
   unknownTank: "Tank unknown",
-  key: "What the symbols mean",
-  symbols:
-    "Timeline: blue while our team has more health left, salmon while it has less. Skulls are lost tanks, theirs above and ours below. Map: a faded tank is hidden from the enemy, a yellow icon is a broken module, and a dotted shell comes from an unseen shooter. Circles around a tank: how far it sees, and how close an enemy must be to spot it. Cover and bushes are not counted.",
   views: {
     hidden: "Fired while hidden and stayed hidden",
     revealed: "This shot gave the position away",
@@ -37,7 +34,7 @@ export const msg = {
   hitSide: (side: string) => "Hit on the " + side,
   summary: "Match summary",
   dealt: "Dealt",
-  hiddenDealt: "Unspotted",
+  hiddenDealt: "While unspotted",
   rammed: "Ramming",
   glom: "Glom",
   taken: "Taken",
@@ -198,7 +195,7 @@ export const msg = {
   lostAt: (at: string) => "Destroyed at " + at,
   ahead: "Ahead",
   behind: "Behind",
-  onMap: "On the map",
+  onMap: "Show on the map",
   noHits: "No damage taken or dealt",
   unknownSource: "Unknown",
   zoom: "Follow selected tank",
@@ -222,8 +219,7 @@ export const msg = {
     n + " in replay" + (usual ? ", usually " + usual : ""),
   aboutDealt:
     "The scoreboard counts every hit. The replay file misses some, so its hits add up to less.",
-  dealtParts: (found: string, missing: string) =>
-    " In the replay: " + found + ". Not in it: " + missing + ".",
+  notInReplay: "Not in the replay",
   tally: (
     wins: number,
     losses: number,
@@ -245,7 +241,6 @@ export const msg = {
   standing: {
     ahead: "Likely win",
     behind: "Likely loss",
-    even: "Too close to call",
   },
   noOutcome: "No result",
   noWinner: "Winner unknown",
@@ -644,6 +639,16 @@ export const timeOf = (m: { played?: string }) =>
     hour: "2-digit",
     minute: "2-digit",
   }).format(new Date(m.played));
+/** The date in short, or the time when it is today. */
+export function dated(m: { played?: string }, now = new Date()) {
+  if (!m.played) return;
+  const start = new Date(m.played);
+  if (start.toDateString() === now.toDateString()) return timeOf(m);
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+  }).format(start);
+}
 /** Day and time, or only the time when it is today. */
 export function stamp(start: Date, now = new Date()) {
   const today = start.toDateString() === now.toDateString();

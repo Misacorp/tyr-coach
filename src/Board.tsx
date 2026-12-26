@@ -13,7 +13,6 @@ import type { Interaction } from "./interactions";
 import { ZoomControls } from "./ZoomControls";
 import type { Report } from "./report";
 import { ReportLink } from "./ReportLink";
-import { MatchSteps } from "./MatchSteps";
 import { Plot } from "./Plot";
 import { Playback } from "./Playback";
 import { FightList } from "./FightList";
@@ -106,7 +105,6 @@ export function Board({ matches, m, start, keep, tell }: Props) {
     >
       <div className={s.column}>
         <Result b={brief} slim>
-          <MatchSteps matches={matches} number={m.number} page="replay" />
           <ReportLink b={brief} small />
         </Result>
         <PlayerCard m={m} id={id} time={timer.time} />

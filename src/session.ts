@@ -26,12 +26,6 @@ export function sessionOf(list: Brief[], b: Brief): Brief[] {
   return all.slice(from, to + 1);
 }
 
-/** Whether the next match would begin a new session. `now` is in milliseconds. */
-export function isOver([last]: Brief[], now: number) {
-  // Without a time zone, so it is the clock of this computer.
-  const end = Date.parse(last.played ?? "") + 1000 * last.durationS;
-  return now - end > 1000 * longestBreak;
-}
 /** The match with the best moment of a squad in it. */
 export function bestOf(session: Brief[]) {
   let best: { b: Brief; burst: Burst } | undefined;
@@ -330,4 +324,70 @@ export function proofsOf(matches: Brief[], given: Award[]) {
     if (proof) proofs.set(h.kind, proof);
   }
   return proofs;
+}
+
+/** Cards v1. What each friend did in one match that the others did much less of.
+ * Whoever did nothing like that has no card. */
+export function cardsOf(b: Brief): { award: Award; proof: Proof }[] {
+  const { squad, map, number } = b;
+  if (!squad) return [];
+  const { mates } = squad;
+  type Found = { who: Mate; amount: number; whom?: Mate; of?: number };
+  const finished = (x: Mate): Found => {
+    const times = mates.map((whom) => ({
+      whom,
+      amount: x.finished.filter((name) => name === whom.name).length,
+    }));
+    return { who: x, ...times.sort((a, b) => b.amount - a.amount)[0] };
+  };
+  const backed = (x: Mate): Found => {
+    const times = mates.map((whom) => ({
+      whom,
+      amount: whom.backed[x.name] ?? 0,
+      of: whom.struck,
+    }));
+    return { who: x, ...times.sort((a, b) => b.amount - a.amount)[0] };
+  };
+  const plain =
+    (key: "damage" | "assist" | "blocked" | "followed" | "healed" | "alone") =>
+    (who: Mate): Found => ({ who, amount: who[key] ?? 0 });
+  // Below these numbers nothing is worth a card.
+  const kinds: [CardKind, number, (x: Mate) => Found][] = [
+    ["damage", 1000, plain("damage")],
+    ["eyes", 300, plain("assist")],
+    ["wall", 200, plain("blocked")],
+    ["medic", 100, plain("healed")],
+    ["followed", 50, plain("followed")],
+    ["last", 150, plain("alone")],
+    ["finish", 2, finished],
+    ["back", 2, backed],
+    [
+      "opened",
+      1,
+      (who) => ({ who, amount: squad.opened === who.name ? 1 : 0 }),
+    ],
+  ];
+  const all = kinds.flatMap(([kind, least, look]) => {
+    const [first, ...rest] = mates
+      .map(look)
+      .sort((a, b) => b.amount - a.amount);
+    if (first.amount < least || !(first.amount > rest[0]?.amount)) return [];
+    const usual = Math.max(mean(rest.map((x) => x.amount))!, least / 2);
+    const above = first.amount / usual;
+    if (above < clear) return [];
+    // Somebody always lands the first hit, so anything else says more.
+    const lift = kind === "opened" ? 1 : above;
+    const { who, whom, of } = first;
+    const amount = kind === "opened" ? (squad.openedAt ?? 0) : first.amount;
+    const award: Award = { kind, who, whom, amount, of: of ?? 1, lift };
+    const proof = { number, map, tank: who.tank, amount, of, at: 0 };
+    return [{ award, proof }];
+  });
+  const names = new Set<string>();
+  return all
+    .sort((a, b) => b.award.lift - a.award.lift)
+    .filter(({ award }) => {
+      const { name } = award.who!;
+      return !names.has(name) && names.add(name);
+    });
 }

@@ -22,7 +22,11 @@
 }
 .tip {
   position: relative;
-  padding: var(--tight) var(--page);
+  display: flex;
+  align-items: center;
+  gap: var(--control);
+  padding: 0 var(--control) 0 var(--page);
+  height: var(--page);
   background: var(--panel);
 }
 .tip:hover {
@@ -30,19 +34,27 @@
 }
 .tip h3,
 .tip p {
-  margin: 0 0 0 var(--control);
+  margin: 0;
+  white-space: nowrap;
+}
+.tip h3 {
+  margin-left: var(--control);
+  min-width: 0;
+}
+.tip h3 button {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .tip p {
+  margin-left: auto;
   color: var(--muted);
   font-size: var(--caption);
 }
 .tip > svg {
-  position: absolute;
-  top: 50%;
-  right: var(--control);
-  transform: translateY(-50%);
+  flex: none;
   color: var(--muted);
-  pointer-events: none;
 }
 .tip:hover > svg {
   color: var(--text);
@@ -136,6 +148,12 @@
   gap: var(--control);
 }
 
+.squad {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--tight);
+}
 /* The cards on Home take the room that is left beside the map. */
 .hand {
   display: flex;
@@ -145,7 +163,7 @@
   padding: 0;
   list-style: none;
   container-type: size;
-  min-height: var(--bar);
+  min-height: var(--rail);
 }
 /* Low strips share the width. */
 .hand li {

@@ -137,7 +137,7 @@
 @container (max-height: 189px) or (max-width: 449px) {
   .low {
     aspect-ratio: auto;
-    height: var(--bar);
+    height: var(--rail);
   }
   .low .map {
     height: 100%;
@@ -178,9 +178,11 @@
     object-fit: contain;
   }
 }
-/* Too narrow for the title as well, which the icon stands for. */
+/* Too narrow for the title as well. The icon stands for it, and a screen reader
+ * still finds it. */
 @container (max-width: 449px) {
   .low .front h3 span {
-    display: none;
+    position: absolute;
+    clip-path: inset(50%);
   }
 }

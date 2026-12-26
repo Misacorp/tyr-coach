@@ -11,9 +11,12 @@ type Counted = {
 type Told = Counted & { who: string };
 // What the best match of somebody shows.
 type Shown = { amount: number; of?: number };
-const inOne =
+const counted =
   (what: string) =>
-  (_: Counted, { amount }: Shown) => [count(amount), what];
+  (_: Counted, { amount }: Shown, here: boolean) => [
+    count(amount),
+    what + (here ? "" : " in one match"),
+  ];
 const average = (what: string, x: Counted) =>
   x.amount + " " + what + " a match, up to " + x.best + ".";
 export const msg = {
@@ -407,6 +410,8 @@ export const msg = {
     title + ", " + who + ": show the session",
   squadWith: (names: string[]) =>
     "With " + new Intl.ListFormat("en").format(names),
+  inSession: (n: number) =>
+    (n === 1 ? "1 match" : n + " matches") + " this session",
   togetherIn: (n: number) =>
     (n === 1 ? "1 match" : n + " matches") + " together",
   // The head of a column, and what it means.
@@ -444,11 +449,14 @@ export const msg = {
       count(amount),
       (amount === 1 ? "tank" : "tanks") + " that " + x.whom + " wore down",
     ],
-    followed: inOne("damage set up by breaking tracks"),
-    eyes: inOne("spotting assist in one match"),
-    wall: inOne("damage blocked in one match"),
-    damage: inOne("damage dealt in one match"),
-    medic: inOne("health given to others in one match"),
+    followed: (_: Counted, { amount }: Shown) => [
+      count(amount),
+      "damage set up by breaking tracks",
+    ],
+    eyes: counted("spotting assist"),
+    wall: counted("damage blocked"),
+    damage: counted("damage dealt"),
+    medic: counted("health given to others"),
     back: (x: Counted, { amount, of = 0 }: Shown) => [
       count(amount) + "/" + count(of),
       "hits on " + x.whom + " answered",
@@ -456,6 +464,7 @@ export const msg = {
   },
   watchBest: (title: string) => "Watch the match: " + title,
   knownFor: "What each friend is known for",
+  didHere: "What friends did in this match",
   bestMoment: "Best moment together",
   burst: (x: { amount: number; lasts: number; destroyed: number }) => {
     const seconds = Math.max(1, Math.ceil(x.lasts));
@@ -473,7 +482,6 @@ export const msg = {
         : "")
     );
   },
-  sessionOver: "Your session together",
   standOut: {
     first: (x: Told) => ({
       title: x.who + (x.you ? " fall first" : " falls first"),

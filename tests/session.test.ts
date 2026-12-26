@@ -9,7 +9,7 @@ import {
   awardsOf,
   type Highlight,
   bestOf,
-  isOver,
+  cardsOf,
   proofsOf,
   scoresOf,
   sessionOf,
@@ -318,7 +318,7 @@ test("a friend has somebody's back more often than by chance", () => {
   assert.deepEqual(backs(4, 1), []);
   assert.deepEqual(backs(10, 5, 2), []);
 });
-test("a session has one best moment, and an end", () => {
+test("a session has one best moment", () => {
   const burst = (amount: number) => ({
     t: 9,
     lasts: 5,
@@ -336,12 +336,6 @@ test("a session has one best moment, and an end", () => {
   const list = [played(20), played(10, 700), played(0, 500), at(30)];
   assert.equal(bestOf(list)?.b.number, 11);
   assert.equal(bestOf([played(0), at(9)]), undefined);
-  // The last match ended after five minutes, and twenty more may pass.
-  const last = at(30);
-  const start = Date.parse(last.played!);
-  assert.equal(isOver([last], start + 24 * 60_000), false);
-  assert.equal(isOver([last], start + 26 * 60_000), true);
-  assert.equal(isOver([{ ...last, played: undefined }], start), false);
 });
 const one = (
   kind: Highlight["kind"],
@@ -483,4 +477,47 @@ test("a card shows the match where a friend did the most of it", () => {
   });
   const first = proofsOf(opening, [award("opened")]).get("opened")!;
   assert.deepEqual([first.number, first.amount, first.at], [11, 38, 35]);
+});
+
+test("a match deals its own cards, for what one did and the others did not", () => {
+  const deal = (list: Mate[], opened: string | null = null) => {
+    const b = at(0, list);
+    const squad = { ...b.squad!, opened, openedAt: opened ? 49 : null };
+    return cardsOf({ ...b, squad }).map(({ award, proof }) =>
+      [award.who!.name, award.kind, award.whom?.name, proof.amount, proof.of]
+        .filter((x) => x !== undefined)
+        .join(" "),
+    );
+  };
+  assert.deepEqual(cardsOf(at(0)), []);
+  // Nothing apart from what everybody did.
+  assert.deepEqual(deal([mate("Ann"), mate("Bob")]), []);
+  // A clear lead is needed, and an amount that is worth telling.
+  const wall = (ann: number, bob: number) =>
+    deal([mate("Ann", { blocked: ann }), mate("Bob", { blocked: bob })]);
+  assert.deepEqual(wall(500, 100), ["Ann wall 500"]);
+  assert.deepEqual(wall(500, 450), []);
+  assert.deepEqual(wall(190, 0), []);
+  // Without a scoreboard those numbers are unknown, and nobody has a card.
+  const unknown = { damage: null, assist: null, blocked: null };
+  assert.deepEqual(deal([mate("Ann", unknown), mate("Bob", unknown)]), []);
+  // One card each, with the largest lead first. The first hit is for whoever
+  // has nothing better.
+  const list = [
+    mate("Ann", { assist: 900, blocked: 300, struck: 7 }),
+    mate("Bob", { healed: 754, backed: { Cy: 3 } }),
+    mate("Cy", { backed: { Ann: 1 } }),
+  ];
+  assert.deepEqual(deal(list, "Cy"), [
+    "Bob medic 754",
+    "Ann eyes 900",
+    "Cy back Bob 3 0",
+  ]);
+  assert.deepEqual(deal([mate("Ann"), mate("Bob")], "Bob"), ["Bob opened 49"]);
+  assert.deepEqual(deal(list, "Ann")[1], "Ann eyes 900");
+  // One tank is no pattern, two are.
+  const finish = (...finished: string[]) =>
+    deal([mate("Ann", { finished }), mate("Bob")]);
+  assert.deepEqual(finish("Bob"), []);
+  assert.deepEqual(finish("Bob", "Bob"), ["Ann finish Bob 2"]);
 });

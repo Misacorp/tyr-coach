@@ -1,6 +1,6 @@
 import type { Brief } from "./brief";
 import { Mark } from "./Mark";
-import { awardsOf, type scoresOf } from "./session";
+import { awardsOf, proofsOf, type scoresOf } from "./session";
 import { SquadCards } from "./SquadCards";
 import { StandOut } from "./StandOut";
 import { count, msg } from "./messages";
@@ -15,6 +15,11 @@ type Props = {
 export function SquadScores({ matches, found }: Props) {
   const { scores, highlights } = found;
   const { given, others } = awardsOf(highlights);
+  const proofs = proofsOf(matches, given);
+  const cards = given.flatMap((award) => {
+    const proof = proofs.get(award.kind);
+    return proof ? [{ award, proof }] : [];
+  });
   const best = (of: (x: (typeof scores)[number]) => number | null) =>
     Math.max(...scores.map((x) => of(x) ?? -1));
   const share = (x: (typeof scores)[number]) =>
@@ -31,7 +36,7 @@ export function SquadScores({ matches, found }: Props) {
   );
   return (
     <div className={s.scores}>
-      <SquadCards matches={matches} given={given} />
+      <SquadCards cards={cards} />
       <p className={s.marks}>
         {matches.map((b) => (
           <Mark key={b.number} b={b} />

@@ -20,7 +20,7 @@ type Props = {
 export function Poster({ award, proof, open }: Props) {
   const { kind } = award;
   const told = toldOf(award);
-  const [figure, unit] = msg.posters[kind](told, proof);
+  const [figure, unit] = msg.posters[kind](told, proof, !!open);
   const banner = bannerOf(proof.map);
   const Icon = kindIcons[kind];
   const { number: match, at } = proof;

@@ -170,7 +170,9 @@ test("friends see how their session goes", async ({ page }) => {
     ),
   ).toBeLessThanOrEqual(0);
   // In this low window the cards are strips.
-  const cards = report.locator("[data-card]");
+  const cards = report
+    .getByRole("list", { name: "What friends did in this match" })
+    .locator("[data-card]");
   const height = async () => (await cards.first().boundingBox())!.height;
   expect(await height()).toBeLessThan(100);
   await clean(page);
@@ -179,6 +181,7 @@ test("friends see how their session goes", async ({ page }) => {
   await expect.poll(height).toBeGreaterThan(200);
   await page.screenshot({ path: "test-results/home-cards.png" });
   await page.setViewportSize({ width: 1024, height: 600 });
+  await expect(report.getByText("4 matches this session")).toBeVisible();
   // Any of them leads to the session, for the keyboard too.
   await cards.last().getByRole("button").focus();
   await page.keyboard.press("Enter");

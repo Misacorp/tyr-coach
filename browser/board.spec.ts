@@ -973,7 +973,9 @@ test("the scoreboard's damage leads, next to what the replay holds", async ({
   m.health = m.health!.map((x) => ({ ...x, hp: Math.round(0.7 * x.hp) }));
   await load(page, [m]);
   const top = page.getByRole("region", { name: "Report", exact: true });
-  await expect(top.getByText("4,321", { exact: true })).toBeVisible();
+  // A card of the match may name it too.
+  const dealt = top.locator("dl").getByText("4,321", { exact: true });
+  await expect(dealt).toBeVisible();
   await expect(top.getByText(/^[\d,]+ in replay$/)).toBeVisible();
   // The tip and the player summary in the replay name the same number.
   const tip = /^Dealt 4,321 damage with/;

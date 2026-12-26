@@ -424,7 +424,7 @@ export const msg = {
   survivedOf: (n: number, of: number) => n + " of " + of,
   // What each friend is known for in a session.
   awards: {
-    last: "Last one standing",
+    last: "Last standing",
     opened: "The opener",
     finish: "The finisher",
     followed: "The tracker",

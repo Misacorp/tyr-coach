@@ -185,4 +185,7 @@
     position: absolute;
     clip-path: inset(50%);
   }
+  .low .words strong {
+    font-size: var(--body);
+  }
 }

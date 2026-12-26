@@ -9,6 +9,7 @@ import {
   type Highlight,
   bestOf,
   isOver,
+  proofsOf,
   scoresOf,
   sessionOf,
 } from "../src/session.ts";
@@ -358,4 +359,45 @@ test("the most damage is worth a card, but not a line below the scores", () => {
   // Nearly the same, too little, and too few matches.
   for (const list of [deal(1200, 1000), deal(900, 100), deal(2000, 1000, 2)])
     assert.ok(!list.some((h) => h.kind === "damage"));
+});
+test("a card shows the match where a friend did the most of it", () => {
+  const on = (minute: number, map: string, ann: Partial<Mate>, bob = {}) => ({
+    ...at(minute, [mate("Ann", ann), mate("Bob", { fell: 50, ...bob })]),
+    map,
+  });
+  const who = { name: "Ann", you: false };
+  const whom = { name: "Bob", you: false };
+  const list = [
+    on(0, "Glade", { damage: 900, tank: "Ark", fell: 9, assist: null }),
+    on(10, "Fields", { damage: 2000, tank: "Maul", finished: ["Bob"] }),
+    on(20, "Scorch", { damage: 2000, tank: "Pyre" }, { backed: { Ann: 9 } }),
+    on(30, "Core", { damage: 100, tank: null, alone: 5, blocked: 70 }),
+    on(40, "Ruins", { damage: null, finished: ["Cy"] }, { backed: { Ann: 2 } }),
+  ];
+  const proof = (kind: Highlight["kind"], x?: Highlight["whom"]) => {
+    const h: Highlight = { kind, who, whom: x, amount: 1, of: 1 };
+    const found = proofsOf(list, [h]).get(kind);
+    return found && [found.map, found.tank];
+  };
+  // The later one of two that are the same, in any order of the list.
+  assert.deepEqual(proof("damage"), ["Scorch", "Pyre"]);
+  list.reverse();
+  assert.deepEqual(proof("damage"), ["Scorch", "Pyre"]);
+  assert.deepEqual(proof("first"), ["Glade", "Ark"]);
+  assert.deepEqual(proof("last"), ["Core", null]);
+  assert.deepEqual(proof("wall"), ["Core", null]);
+  assert.deepEqual(proof("finish", whom), ["Fields", "Maul"]);
+  assert.deepEqual(proof("back", whom), ["Scorch", "Pyre"]);
+  // Nothing that shows it, a match alone, and nobody in particular.
+  assert.equal(proof("eyes"), undefined);
+  assert.equal(proof("opened"), undefined);
+  const one = (kind: Highlight["kind"], whom?: Highlight["whom"]) => ({
+    ...{ kind, who, whom, amount: 1, of: 1 },
+  });
+  assert.equal(proofsOf([at(50)], [one("eyes")]).size, 0);
+  assert.equal(proofsOf(list, [{ ...one("focus"), who: null }]).size, 0);
+  // Two cards would show Scorch. Only one of them has another match as good.
+  const both = proofsOf(list, [one("damage"), one("back", whom)]);
+  assert.deepEqual(both.get("damage"), { map: "Fields", tank: "Maul" });
+  assert.deepEqual(both.get("back"), { map: "Scorch", tank: "Pyre" });
 });

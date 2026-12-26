@@ -247,3 +247,58 @@ export function awardsOf(highlights: Highlight[]) {
   );
   return { given, others };
 }
+
+export type Proof = { map: string; tank: Mate["tank"] };
+/** The matches where somebody did most of what they are known for, the newest
+ * first. More than one when they are the same. */
+function peaks(matches: Brief[], { kind, who, whom }: Highlight): Proof[] {
+  const inMatch = (q: Squad, x: Mate): number => {
+    const once = (name?: string | null) => Number(name === x.name);
+    switch (kind) {
+      case "first":
+        return once(ends(q).first);
+      case "last":
+        return once(ends(q).last) && 1 + (x.alone ?? 0);
+      case "opened":
+        return once(q.opened);
+      case "finish":
+        return x.finished.filter((name) => name === whom?.name).length;
+      case "followed":
+        return x.followed;
+      case "eyes":
+        return x.assist ?? 0;
+      case "wall":
+        return x.blocked ?? 0;
+      case "damage":
+        return x.damage ?? 0;
+      case "back":
+        return q.mates.find((y) => y.name === whom?.name)?.backed[x.name] ?? 0;
+      case "focus":
+        return 0;
+    }
+  };
+  const found = newest(matches).flatMap(({ map, squad }) => {
+    const mate = squad?.mates.find((x) => x.name === who?.name);
+    const amount = squad && mate ? inMatch(squad, mate) : 0;
+    return mate && amount > 0 ? [{ map, tank: mate.tank, amount }] : [];
+  });
+  const most = Math.max(...found.map((x) => x.amount));
+  return found
+    .filter((x) => x.amount === most)
+    .map(({ map, tank }) => ({ map, tank }));
+}
+/** One match for each card. Where several are the same, it takes a map that no
+ * other card shows. */
+export function proofsOf(matches: Brief[], given: Highlight[]) {
+  const proofs = new Map<Kind, Proof>();
+  const choices = given.map((h) => ({ h, all: peaks(matches, h) }));
+  // First those that have no choice.
+  for (const { h, all } of choices.sort(
+    (a, b) => a.all.length - b.all.length,
+  )) {
+    const shown = [...proofs.values()].map((x) => x.map);
+    const proof = all.find((x) => !shown.includes(x.map)) ?? all[0];
+    if (proof) proofs.set(h.kind, proof);
+  }
+  return proofs;
+}

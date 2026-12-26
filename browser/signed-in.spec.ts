@@ -180,8 +180,15 @@ test("friends see how their session goes", async ({ page }) => {
     rows.filter({ hasText: "Kit" }).getByRole("cell").first(),
   ).toHaveText("2");
   // What a column means waits behind its head, for the keyboard too.
-  await box.getByRole("button", { name: "Damage" }).hover();
-  await expect(page.getByRole("tooltip")).toHaveText("Average damage a match");
+  // A pointer that arrives while the drawer still opens can be missed.
+  await expect(async () => {
+    await rows.last().hover();
+    await box.getByRole("button", { name: "Damage" }).hover();
+    await expect(page.getByRole("tooltip")).toHaveText(
+      "Average damage a match",
+      { timeout: 1000 },
+    );
+  }).toPass({ timeout: 5000 });
   await expect(rows.filter({ hasText: "You" })).toContainText(/\d of 4/);
   // Each friend is known for one thing.
   const known = box.getByRole("list", {
@@ -206,4 +213,49 @@ test("friends see how their session goes", async ({ page }) => {
   await expect(page.getByRole("tooltip")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(box).toHaveCount(0);
+});
+
+test("the cards of friends are dealt once, and lie face up after it", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 1024, height: 600 });
+  await enter(page, "ada");
+  await page
+    .getByRole("region", { name: "Report", exact: true })
+    .getByRole("button", { name: /Rowan-B|You|Best moment together/ })
+    .click();
+  const cards = page
+    .getByRole("list", { name: "What each friend is known for" })
+    .locator("[data-card]");
+  await expect(cards.first()).toBeAttached();
+  const turned = () =>
+    cards.evaluateAll((all) =>
+      all.map((x) => new DOMMatrix(getComputedStyle(x).transform).m11 < 0),
+    );
+  expect((await turned()).every(Boolean)).toBe(true);
+  await expect.poll(turned).not.toContain(true);
+  await expect
+    .poll(() => cards.evaluateAll((x) => x.flatMap((y) => y.getAnimations())))
+    .toHaveLength(0);
+  // Each one has the picture of a map and of a tank, and all its words fit.
+  for (const card of await cards.all()) {
+    await expect(card.locator("img")).toHaveCount(2);
+    expect(
+      await card.locator("p, h3").evaluateAll((all) =>
+        all.every((x) => {
+          const box = x.closest("[data-card]")!.getBoundingClientRect();
+          const own = x.getBoundingClientRect();
+          return own.top >= box.top && own.bottom <= box.bottom;
+        }),
+      ),
+    ).toBe(true);
+  }
+  // It leans toward the pointer, and lies down again.
+  await cards.first().hover({ position: { x: 5, y: 5 } });
+  await expect.poll(() => cards.first().getAttribute("style")).toContain("rot");
+  await page.mouse.move(900, 20);
+  await expect
+    .poll(() => cards.first().evaluate((x) => x.style.transform))
+    .toBe("");
 });

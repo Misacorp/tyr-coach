@@ -267,6 +267,7 @@ test("a player answers a question and says whether a tip fits", async ({
   await serve(page, matches);
   const said = await writing(page);
   await page.goto("/");
+  await expect(page.getByText("Action replay")).toBeVisible();
   // The page still fits without scrolling.
   expect(
     await page.evaluate(

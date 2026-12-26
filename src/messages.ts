@@ -1,12 +1,12 @@
 // One thing that stands out in a squad. The numbers are ready to show.
-type Told = {
-  who: string;
+type Counted = {
   you: boolean;
   whom: string;
   amount: string;
   of: string;
   more?: string;
 };
+type Told = Counted & { who: string };
 export const msg = {
   unknownTank: "Tank unknown",
   key: "What the symbols mean",
@@ -420,6 +420,34 @@ export const msg = {
     damage: "The heavy hitter",
     back: "The bodyguard",
     focus: "One target",
+  },
+  // The number on the card of a friend, and what it counts.
+  posters: {
+    first: (x: Counted) => [x.amount + "/" + x.of, "matches, first to fall"],
+    last: (x: Counted) => [
+      x.amount + "/" + x.of,
+      "matches" + (x.more ? ", " + x.more + " damage alone" : ""),
+    ],
+    opened: (x: Counted) => [
+      x.amount + "/" + x.of,
+      "matches with the first hit",
+    ],
+    finish: (x: Counted) => [
+      x.amount,
+      "tanks that " + x.whom + " wore down, in " + x.of + " matches",
+    ],
+    followed: (x: Counted) => [
+      x.amount,
+      "squad damage a match to tanks " + (x.you ? "you" : "they") + " track",
+    ],
+    eyes: (x: Counted) => [x.amount, "spotting assist a match"],
+    wall: (x: Counted) => [x.amount, "damage blocked a match"],
+    damage: (x: Counted) => [x.amount, "damage a match"],
+    back: (x: Counted) => [
+      x.amount + "/" + x.of,
+      "hits on " + x.whom + " answered within 10 s",
+    ],
+    focus: (x: Counted) => [x.amount + "%", "damage to the same tanks"],
   },
   knownFor: "What each friend is known for",
   bestMoment: "Best moment together",

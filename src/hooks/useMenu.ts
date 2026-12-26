@@ -18,6 +18,8 @@ export function useMenu(over: boolean) {
   useEffect(() => {
     const change = () => setRoom(roomy.matches);
     roomy.addEventListener("change", change);
+    // The window can have changed since the first drawing.
+    change();
     return () => roomy.removeEventListener("change", change);
   }, []);
   const wide = chosen ?? room;

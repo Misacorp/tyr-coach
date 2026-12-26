@@ -132,17 +132,6 @@
   font-size: var(--body);
 }
 .scores .awards {
-  grid-template-columns: repeat(auto-fit, minmax(var(--portrait), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(var(--portrait), 1fr));
   gap: var(--control);
-}
-.awards li {
-  display: grid;
-  align-content: start;
-  gap: var(--tight);
-  padding: var(--control);
-  background: var(--raised);
-}
-.awards h3 {
-  display: grid;
-  color: var(--squad);
 }

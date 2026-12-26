@@ -1,0 +1,119 @@
+/* A playing card for a friend: a map, their tank, and what they did. */
+.card {
+  position: relative;
+  aspect-ratio: 5 / 7;
+  transform-style: preserve-3d;
+  transition: transform var(--quick);
+}
+.front,
+.back {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: var(--ring) solid var(--squad);
+  background: var(--panel);
+  backface-visibility: hidden;
+}
+/* The words stand below the picture, which fades out before them. */
+.map {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 100%;
+  height: 70%;
+  object-fit: cover;
+  opacity: 0.75;
+  mask-image: linear-gradient(currentColor 45%, transparent);
+}
+/* The title climbs the purple edge, as on the line of the squad. */
+.front h3 {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  width: var(--section);
+  height: 100%;
+  margin: 0;
+  padding: var(--control) 0;
+  background: var(--squad);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: var(--micro);
+  text-transform: uppercase;
+}
+.card .front h3 svg {
+  color: inherit;
+}
+.front h3 span {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+}
+.tank {
+  position: absolute;
+  top: 14%;
+  right: 0;
+  left: var(--section);
+}
+.tank img {
+  display: block;
+  width: 100%;
+}
+.words {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: var(--section);
+  padding: var(--control);
+  line-height: var(--dense);
+}
+.words b,
+.words strong {
+  display: block;
+}
+.words b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.words strong {
+  font-family: var(--mono);
+  font-size: var(--figure);
+}
+.words p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--micro);
+  overflow-wrap: anywhere;
+}
+.words .you {
+  color: var(--primary);
+}
+.back {
+  display: grid;
+  place-items: center;
+  transform: rotateY(180deg);
+  color: var(--squad);
+}
+.back::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--squad);
+  mask-image:
+    repeating-linear-gradient(135deg, currentColor 0 2%, transparent 2% 5%),
+    repeating-linear-gradient(45deg, currentColor 0 2%, transparent 2% 5%);
+  opacity: 0.2;
+  content: "";
+}
+.back svg {
+  position: relative;
+}

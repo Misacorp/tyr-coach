@@ -29,6 +29,15 @@ import { useClock } from "./src/hooks/useClock"
 type Signature = (end: number, start: number, options?: Options) => ReturnType<typeof useClock>
 ```
 
+## useDeck
+
+Use when a list of cards should be dealt face down, turn over once, and lean toward the pointer.
+
+```ts
+import { useDeck } from "./src/hooks/useDeck"
+type Signature = () => ReturnType<typeof useDeck>
+```
+
 ## useFileDrop
 
 Use when files may be dropped anywhere in the window.

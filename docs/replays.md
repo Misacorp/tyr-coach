@@ -111,7 +111,7 @@ A player who survived is counted only when the recording has a scoreboard or eve
 
 The best moment is the 20 seconds in which the squad did the most damage, counted from one of its hits. At least two of them must have dealt some, so a match without that has none. It was there in 31 of 36 matches, with 1,213 to 1,584 damage in the best one of a session. The map follows whoever did the most in it.
 
-Each friend is known for the first line in which they stand out, in the order of the rules. Falling first comes last.
+Each friend is known for the first line in which they stand out, in the order of the rules. Falling first comes last. The card shows the map and the tank of the match where they did the most of it. Of several that are the same, it takes a map that no other card shows, then the newest.
 
 **Tested and left out.** Revenge on whoever destroyed a squadmate: at most 4 in 18 matches. The distance between squadmates: 213 to 800 m on average, mostly because of the tanks. The damage of the squad against the rest of the team: 1.25 to 1.34 times its share in all three sessions, so it says the same each time.
 

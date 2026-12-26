@@ -25,11 +25,11 @@ By Claude, once the owner says yes:
 
 1. Add [`@discord/embedded-app-sdk`](https://www.npmjs.com/package/@discord/embedded-app-sdk), about 46 kB compressed. Load it only when `inDiscord(location.search)` is true. Ask that first, because the app changes its address.
 2. In `main.tsx`: when the first look says "out" inside Discord, call `enter()` and look again. **Sign in** there does the same.
-3. In `public/_headers`: replace `frame-ancestors 'none'` with `frame-ancestors https://discord.com https://*.discord.com https://*.discordsays.com`.
+3. Leave `frame-ancestors 'none'` in `public/_headers`. On 26 December 2026 Discord's proxy answered with its own `Content-Security-Policy` in place of ours, so ours does not stop the frame, and other sites still cannot frame the web page. Change it only if the frame stays empty.
 4. Links to other sites need the SDK's `openExternalLink`. The app has none today.
 5. Set `"vars": { "ACTIVITY": "on" }` in `wrangler.jsonc` and deploy.
 
-By the owner, in the [Developer Portal](https://discord.com/developers/applications), in the application **Misacorp Inc.**:
+By the owner, in the [Developer Portal](https://discord.com/developers/applications), in the application **Misacorp Inc.** Steps 1 to 3 are done. On 26 December 2026 Discord's public answer about the application showed both kinds of installation and the Activity flag, and `https://<application id>.discordsays.com/` showed Tyr Coach:
 
 1. Installation: allow **User Install** and **Guild Install**.
 2. Activities, URL Mappings: `/` leads to `tyr-coach.misacorp.dev`. This does not tie the bot to Tyr, see [below](#one-name-for-several-apps).

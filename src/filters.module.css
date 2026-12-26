@@ -46,6 +46,7 @@
 .tank img {
   width: 100%;
   height: auto;
+  padding: var(--control) var(--control) 0;
 }
 .map img {
   width: 100%;

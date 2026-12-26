@@ -81,6 +81,8 @@ export function madeUp(name: string, now: Date, most: number): Report[] {
   const pick = <T>(list: T[]) =>
     // The first ones more often, as somebody has favorites.
     list[Math.floor(next() ** 2 * list.length)];
+  // Rolls of its own, so that the matches stay the same with and without them.
+  const roll = dice(most * 104729);
   const start = new Date(now);
   start.setMinutes(start.getMinutes() - 20);
   return Array.from({ length: most }, (_, i) => {
@@ -91,6 +93,17 @@ export function madeUp(name: string, now: Date, most: number): Report[] {
     // The first team of the example loses and the second one wins.
     const host = "p" + (1 + Math.floor(next() * 16));
     const map = pick(maps);
+    // One friend plays all evening. Another one comes later and leaves early.
+    const evening = i % 5;
+    const friends = ["Rowan-B", "Kit"].slice(
+      0,
+      evening === 4 ? 0 : evening === 0 || evening === 3 ? 1 : 2,
+    );
+    const first = Number(host.slice(1)) > 8 ? 9 : 1;
+    const seats = Array.from({ length: 8 }, (_, k) => "p" + (first + k))
+      .filter((id) => id !== host)
+      .sort(() => roll() - 0.5)
+      .slice(0, friends.length);
     const roster = Object.fromEntries(
       Object.entries(example.roster!).map(([id, player]) => [
         id,
@@ -99,6 +112,7 @@ export function madeUp(name: string, now: Date, most: number): Report[] {
           : { ...player, tank: pick([...others, ...garage]) },
       ]),
     );
+    seats.forEach((id, k) => (roster[id].name = friends[k]));
     const m: Report = {
       ...moved(example, map),
       roster,
@@ -111,9 +125,9 @@ export function madeUp(name: string, now: Date, most: number): Report[] {
       outcome: Number(host.slice(1)) > 8 ? "win" : "loss",
       squadSuggestion: {
         host,
-        members: [host],
-        source: "party",
-        needsReview: false,
+        members: [host, ...seats],
+        source: seats.length ? "party" : "self",
+        needsReview: !seats.length,
       },
     };
     return next() < 0.15 ? cut(m, 120 + Math.floor(next() * 80)) : m;

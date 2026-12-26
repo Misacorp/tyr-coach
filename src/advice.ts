@@ -6,19 +6,21 @@ import { shellsAt, turn, type Shell } from "./received.ts";
 import { scored, shotView } from "./shots.ts";
 import { model, type Tank } from "./tanks.ts";
 
-export type FindingKind =
-  | "outnumbered"
-  | "crossfire"
-  | "alone"
-  | "side"
-  | "unseen"
-  | "apart"
-  | "front"
-  | "turned"
-  | "hidden"
-  | "focus"
-  | "trade"
-  | "spotting";
+export const findingKinds = [
+  "outnumbered",
+  "crossfire",
+  "alone",
+  "side",
+  "unseen",
+  "apart",
+  "front",
+  "turned",
+  "hidden",
+  "focus",
+  "trade",
+  "spotting",
+] as const;
+export type FindingKind = (typeof findingKinds)[number];
 export type Finding = {
   kind: FindingKind;
   good: boolean;

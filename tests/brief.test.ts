@@ -73,8 +73,12 @@ test("a summary survives the trip, and an older kind is not read", () => {
     assert.equal(readBrief(bad), undefined, bad);
   // Without a date it has no place in a list.
   assert.equal(readBrief(JSON.stringify(briefOf({ ...example }))), undefined);
-  // Names stay in the report.
-  assert.doesNotMatch(text, /roster|"name"/);
+  // The names of squadmates, and of nobody else.
+  assert.doesNotMatch(text, /roster/);
+  assert.deepEqual(text.match(/"name":"\w+"/g), [
+    '"name":"Finch"',
+    '"name":"Rowan"',
+  ]);
 });
 test("a summary never changes the report it is made from", () => {
   const m = structuredClone(example);
@@ -116,4 +120,14 @@ test("summaries of several recordings join into one", () => {
   );
   assert.equal(joinBriefs([own, part({ place: 3 })])!.place, 3);
   assert.equal(joinBriefs([own])!.standing, "behind");
+  // Another recording of the squad may know how everybody ended.
+  const { squad } = briefOf(example);
+  const early = { ...squad!, whole: false };
+  const squadIn = (...parts: ReturnType<typeof part>[]) =>
+    joinBriefs(parts)!.squad;
+  const cut = part({ own: true, squad: early });
+  assert.equal(squadIn(cut, part({ squad })), squad);
+  assert.equal(squadIn(cut, part({ squad }, false)), early);
+  assert.equal(squadIn(part({ squad: null }), cut), early);
+  assert.equal(squadIn(part({ squad: null })), null);
 });

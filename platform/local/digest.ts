@@ -32,14 +32,14 @@ export function digest(all: Said[], server: string) {
     const at = x.t === null ? undefined : x.t;
     const place = hrefOf({ page: "replay", match: number, at });
     return [
-      `- ${plain(x.name ?? "Unknown")}, ${x.tank ?? "unknown tank"} on ${mapName(x.map)}, ` +
+      `- ${plain(x.name ?? "Unknown")}, ${plain(x.tank ?? "unknown tank")} on ${plain(mapName(x.map))}, ` +
         (x.fits === null ? "" : x.fits ? "**fits**, " : "**does not fit**, ") +
         `[${x.played.slice(0, 16).replace("T", " ")}${at === undefined ? "" : " at " + clock(at)}](${server}/${place}), rules ${x.rules}`,
       ...(x.text ? ["", quote(x.text).replace(/^/gm, "  "), ""] : []),
     ].join("\n");
   };
   const about = (rows: Said[], name: string) => [
-    "### " + name,
+    "### " + plain(name),
     "",
     ...rows.map(one),
     "",
@@ -63,7 +63,7 @@ export function digest(all: Said[], server: string) {
     "| --- | --- | --- |",
     ...tips.map(
       ([kind, rows]) =>
-        `| ${nameOf(kind)} | ${votes(rows, true)} | ${votes(rows, false)} |`,
+        `| ${plain(nameOf(kind))} | ${votes(rows, true)} | ${votes(rows, false)} |`,
     ),
     "",
     ...tips.flatMap(([kind, rows]) => about(rows, nameOf(kind))),

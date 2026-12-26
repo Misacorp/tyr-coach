@@ -1,0 +1,90 @@
+/* Friends who play together: one line on Home, and their scores beside it. */
+.tip h3 svg,
+.scores h3 svg {
+  flex: none;
+  color: var(--friendly);
+}
+.tip {
+  position: relative;
+  padding: var(--tight) var(--page) var(--tight) var(--group);
+  border-left: var(--ring) solid var(--friendly);
+  background: var(--panel);
+}
+.tip:hover {
+  background: var(--raised);
+}
+.tip p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--caption);
+}
+.tip > svg {
+  position: absolute;
+  top: 50%;
+  right: var(--control);
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+.tip:hover > svg {
+  color: var(--text);
+}
+.scores {
+  display: grid;
+  gap: var(--group);
+}
+.scores p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--caption);
+}
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tight);
+}
+.marks svg:last-of-type {
+  margin-right: var(--control);
+}
+.scores table {
+  width: 100%;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.scores th,
+.scores td {
+  padding: var(--control) 0;
+  border-bottom: var(--hair) solid var(--line);
+  text-align: right;
+}
+.scores th:first-child {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.scores thead th {
+  color: var(--muted);
+  font-size: var(--micro);
+}
+.scores .best {
+  color: var(--primary);
+  font-weight: var(--bold);
+}
+.you {
+  color: var(--primary);
+}
+.scores ul {
+  display: grid;
+  gap: var(--group);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tip h3,
+.scores h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--control);
+  margin: 0;
+  font-size: var(--body);
+}

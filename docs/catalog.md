@@ -195,6 +195,8 @@ type Props = {
   shut: string;
   open: boolean;
   close: () => void;
+  // For a table.
+  wide?: boolean;
   children: ReactNode;
 };
 ```
@@ -210,7 +212,7 @@ type Props = { label: string; open: (files: File[]) => void; wide: boolean };
 
 ## Info
 
-Use when a title needs an explanation that most visits can do without.
+Use when a title or the head of a column needs an explanation that most visits can do without.
 
 ```ts
 import { Info } from "./src/ui/Info"
@@ -219,6 +221,8 @@ type Props = {
   children: string;
   // To the left and up, where it would hide the numbers it explains.
   beside?: boolean;
+  // The label itself is what explains, where a sign beside it has no room.
+  word?: boolean;
 };
 ```
 

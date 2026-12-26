@@ -152,6 +152,8 @@ test("strangers, other sites and nonsense write nothing", async () => {
   for (const body of bad) assert.ok([400, 411].includes(await put(body)), body);
   assert.equal(await put("x".repeat(9000)), 413);
   assert.equal(await put(good, "/insights/about/Tank"), 401);
+  for (const about of ["constructor", "nonsense"])
+    assert.equal(await put(good, "/insights/about/" + about), 404);
   const other = JSON.stringify({ ...words, played: "2026-12-02T10:00:00" });
   assert.equal(await put(other), 404);
   assert.equal(base.prepare("SELECT * FROM insights").all().length, 0);
@@ -163,6 +165,37 @@ test("strangers, other sites and nonsense write nothing", async () => {
   );
 });
 
+test("a hostile text is kept as words, and changes nothing else", async () => {
+  const { page, base, owner } = await setup();
+  const ann = await page("1", 1);
+  const later = () => online(ann.open as typeof fetch).insights();
+  // Commands for a database or a page are only letters here.
+  const plain = [
+    "'); DROP TABLE insights; --",
+    "' OR 1=1 UNION SELECT discord FROM players --",
+    "<script>alert(1)</script><img src=x onerror=alert(1)>",
+    "${7*7} {{7*7}} =cmd|' /C calc'!A0 %00 \\u0000",
+    '{"fits": true, "__proto__": {"admin": true}}',
+    "Hyvä! 👩‍🚀 日本語\n\tsecond line",
+  ];
+  for (const text of plain) {
+    await ann.tell("team", { text });
+    const [kept, ...more] = await later();
+    assert.deepEqual([kept.text, more.length, kept.fits], [text, 0, null]);
+  }
+  assert.equal(base.prepare("SELECT * FROM players").all().length > 0, true);
+  // What nobody can see goes: a terminal's codes, turned text, hidden tags.
+  await ann.tell("team", {
+    text: "\0\x1b[2Jred\x07 \u202eback\u2066 \u{e0041}\ufeffhid\u200bden\r\nx\ud800",
+  });
+  const [{ text }] = await later();
+  assert.equal(text, "[2Jred back hidden\nx");
+  const [seen] = await (await owner("/insights/all")).json();
+  assert.equal(seen.text, text);
+  // Nothing but such codes is nothing.
+  await ann.tell("team", { text: "\0\u200b\u202e" });
+  assert.deepEqual(await later(), []);
+});
 test("there is a limit for a day, and the switch stops writing", async () => {
   const { page, base } = await setup();
   const ann = await page("1", 1);

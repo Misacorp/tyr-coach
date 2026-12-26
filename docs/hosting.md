@@ -63,13 +63,13 @@ The app is the content of `dist`. Cloudflare serves these files [without the Wor
 5. `/mine` lists the newest 60 of that player's matches, each with its summary. `?before=<date>` gives the 60 before, `&tank=` only those in one tank, `&from=<date>` and `&most=` more at once (at most 2,000), and `?after=<time>` what came in since. The app asks for that every minute while it is in view.
 6. `/mine/<sha256>?at=<time>` is one whole report. The app loads it when somebody opens the match, and keeps the last six.
 
-7. `/insights` lists what this account wrote, and `PUT /insights/about/<subject>` keeps one text about one match. Each has at most 1,000 characters. One account may write 50 times a day and everybody together 500 times, removing included. At that limit it takes about a year to fill the free 500 MB of the database, which the summaries share.
+7. `/insights` lists what this account wrote, and `PUT /insights/about/<subject>` keeps one text about one match. Each has at most 1,000 characters. The subject must be one that the app asks about, and the server removes characters that nobody can see. The rest stays as written, because the database gets it as a value and the page shows it as text. One account may write 50 times a day and everybody together 500 times, removing included. At that limit it takes about a year to fill the free 500 MB of the database, which the summaries share.
 
 A browser never gets the rights of a key, and a key never those of a browser. Limits: 60 sign-ins a minute for one internet address and 300 requests a minute for one Discord account.
 
 ### Summaries
 
-A report is a quarter of a megabyte, and its summary 600 bytes (`src/brief.ts`). The Lambda makes one for each of the 16 players, and D1 keeps them in `briefs`. Lists, graphs and "usually" need nothing else.
+A report is a quarter of a megabyte, and its summary 600 bytes, or about 1,100 with a squad (`src/brief.ts`). The Lambda makes one for each of the 16 players, and D1 keeps them in `briefs`. Lists, graphs and "usually" need nothing else.
 
 | | Before | Now |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ A report is a quarter of a megabyte, and its summary 600 bytes (`src/brief.ts`).
 **After a change of a tip, a graph's rule or `Brief`, raise `briefVersion` and refill the table.** An app does not read summaries of another version, so matches are missing until then:
 
 1. Deploy the Worker, then the Lambda.
-2. `npm run refill -- "$FOLDER" <address>` reads every report again and writes `$FOLDER/Refill.sql`. It holds no names.
+2. `npm run refill -- "$FOLDER" <address>` reads every report again and writes `$FOLDER/Refill.sql`. It holds the names of squadmates, so it stays private.
 3. `npx wrangler@4.177.0 d1 execute tyr-coach --remote --file "$FOLDER/Refill.sql" --config platform/cloudflare/wrangler.jsonc`
 
 ### Everybody's matches together

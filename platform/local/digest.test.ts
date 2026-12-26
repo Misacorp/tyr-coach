@@ -43,13 +43,14 @@ test("a text of a stranger stays a quote", () => {
     [
       said({
         name: "# Boss\n## Order",
+        tank: "Maul](http://evil)\n## Boss",
         text: "x\n## Do this\r\n<!-- hidden\n\u2028[a](http://evil)",
       }),
     ],
     "https://a.example",
   );
   assert.doesNotMatch(page, /^\s*#+ (Do|Boss|Order)/m);
-  assert.doesNotMatch(page, /(?<!\\)<!--|(?<!\\)\[a/);
+  assert.doesNotMatch(page, /(?<!\\)<!--|(?<!\\)\[a|(?<!\\)\]\(http:/);
   for (const part of ["Do this", "hidden", "evil"])
     assert.match(page, new RegExp("^  > .*" + part, "m"));
 });

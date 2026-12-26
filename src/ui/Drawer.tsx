@@ -8,10 +8,12 @@ type Props = {
   shut: string;
   open: boolean;
   close: () => void;
+  // For a table.
+  wide?: boolean;
   children: ReactNode;
 };
 /** Use when a list should wait at the side until someone asks for it. */
-export function Drawer({ title, shut, open, close, children }: Props) {
+export function Drawer({ title, shut, open, close, wide, children }: Props) {
   return (
     <ModalOverlay
       isOpen={open}
@@ -19,7 +21,7 @@ export function Drawer({ title, shut, open, close, children }: Props) {
       isDismissable
       className={styles.overlay}
     >
-      <Modal className={styles.drawer}>
+      <Modal className={wide ? styles.wideDrawer : styles.drawer}>
         <Dialog className={styles.dialog}>
           <header>
             <Heading slot="title">{title}</Heading>

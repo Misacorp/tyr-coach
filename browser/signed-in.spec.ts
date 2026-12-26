@@ -137,3 +137,55 @@ test("a time asks only for the matches since then", async ({ page }) => {
   await expect(view.getByText(/No matches fit/)).toBeVisible();
   expect(asked).toHaveLength(0);
 });
+test("a hostile text is shown as text", async ({ page }) => {
+  let ran = false;
+  page.on("dialog", (dialog) => {
+    ran = true;
+    return dialog.dismiss();
+  });
+  // Another subject than the test above, which may run at the same time.
+  await enter(page, "ada");
+  await page.getByRole("button", { name: /this match\?$/ }).click();
+  await page.getByRole("button", { name: "Teammates" }).click();
+  const text =
+    "<img src=x onerror=alert(1)><script>alert(1)</script>'); DROP TABLE insights; --";
+  await page.getByRole("textbox").fill(text);
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText(/^Sent/)).toBeVisible();
+  await page.reload();
+  await page.getByRole("link", { name: "Settings" }).click();
+  await expect(page.getByText(text)).toBeVisible();
+  await expect(page.locator("img[src=x]")).toHaveCount(0);
+  expect(ran).toBe(false);
+});
+test("friends see how their evening goes", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 600 });
+  await enter(page, "ada");
+  const report = page.getByRole("region", { name: "Report", exact: true });
+  await expect(page.getByText("Action replay")).toBeVisible();
+  // It still fits a small panel in Discord.
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollHeight - window.innerHeight,
+    ),
+  ).toBeLessThanOrEqual(0);
+  await report.getByRole("button", { name: /Rowan-B|You/ }).click();
+  const box = page.getByRole("dialog", { name: "This session" });
+  const rows = box.getByRole("row");
+  // The heads, the player and two friends.
+  await expect(rows).toHaveCount(4);
+  await expect(
+    rows.filter({ hasText: "Kit" }).getByRole("cell").first(),
+  ).toHaveText("2");
+  // What a column means waits behind its head, for the keyboard too.
+  await box.getByRole("button", { name: "Damage" }).hover();
+  await expect(page.getByRole("tooltip")).toHaveText("Average damage a match");
+  await expect(rows.filter({ hasText: "You" })).toContainText(/\d of 4/);
+  await clean(page);
+  await page.screenshot({ path: "test-results/session.png" });
+  // The first press takes away what explains, the next one the drawer.
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(box).toHaveCount(0);
+});

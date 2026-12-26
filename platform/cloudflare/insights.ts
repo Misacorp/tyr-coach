@@ -4,6 +4,7 @@ import {
   type Insight,
   insightBytes,
   isEmpty,
+  isSubject,
   readWords,
 } from "../../src/insight.ts";
 import { limits } from "../shared/limits.ts";
@@ -39,6 +40,7 @@ export async function tell(
   request: Request,
   now = Date.now(),
 ) {
+  if (!isSubject(about)) return 404;
   const size = Number(request.headers.get("content-length"));
   if (!(size > 0)) return 411;
   if (size > insightBytes) return 413;

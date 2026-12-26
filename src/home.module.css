@@ -103,6 +103,13 @@
 .even {
   fill: var(--canvas);
 }
+/* The map, and the evening with friends below it. */
+.beside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--control);
+  min-width: 0;
+}
 .wide {
   display: grid;
   gap: var(--control);

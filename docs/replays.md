@@ -89,6 +89,26 @@ The summary shows the scoreboard's blocked total when the recording has one. Oth
 
 **Yellow armor is not in the recordings.** The game shows yellow for a roughly even chance to penetrate. A trial matched impacts to the TyrStats armor models and compared resistance with the shooter's penetration. Clearly weaker armor stopped 3% of shells, clearly stronger armor 63%, so the method works. It placed only 328 of 912 impacts, and 12 of those were in the yellow band. That is too few to say whether such shots pay off. Better turret directions would place more.
 
+## Squad sessions
+
+Squad v1 (`src/squad.ts`) holds what each squadmate did in one match, and session v1 (`src/session.ts`) adds a series of matches up. A break of more than 20 minutes, from the end of one recording to the start of the next, begins a new session. In 49 matches the breaks within an evening were 1 to 8 minutes, and one of 27 minutes came with other squadmates.
+
+The squad is the party, or the clan while the party is unknown. Everything describes, and nothing is advice. A line appears from three matches on, and only when it is at least 1.25 times what an even split would give.
+
+| Line | Rule | In sessions of 10, 18 and 8 matches |
+| --- | --- | --- |
+| Falls first | The first of the squad to fall. Matches where nobody fell do not count. | 7 of 9, 9 of 17, 3 of 4 |
+| Last one standing | The only one left, or the last to fall. Only when everybody's end is known. Damage after the others fell is the average of the matches that have some. | too few, 10 of 10, 3 of 4 |
+| Lands the first hit | The first damage of the squad that has a known shooter | 8 of 10, 9 of 18, 5 of 8 |
+| Finishes what another starts | Destroyed a tank to which that squadmate did the most damage. At least three. | 0, 4 of 16, 5 of 7 |
+| Tanks you track get hit | Damage of squadmates to a tank while its track is broken by this player. At least 50 a match. | 0, 32, 155 a match |
+| Eyes, wall | The highest average of spotting assist (at least 500) and blocked damage (at least 200) | |
+| The same tanks | Damage within 10 seconds of a squadmate's hit on the same tank, at least 25% of all | 18%, 30%, 28% |
+
+A player who survived is counted only when the recording has a scoreboard or everybody fell. Otherwise the ones who fell would count and the ones who lived would not. Average damage uses scoreboards only.
+
+**Tested and left out.** Revenge on whoever destroyed a squadmate: at most 4 in 18 matches. The distance between squadmates: 213 to 800 m on average, mostly because of the tanks. The damage of the squad against the rest of the team: 1.25 to 1.34 times its share in all three sessions, so it says the same each time.
+
 ## Misses
 
 Misses v1 (`src/decode/misses.ts`). The game logs where nearly every shell ends, also in the ground or a wall: in 24 recordings, 2,720 of 2,741 shells have a place that fits their flight path. `missed` lists the shells that ended in the world and did nothing. The replay draws them from the gun to that place, with the word "Miss".

@@ -1,3 +1,12 @@
+// One thing that stands out in a squad. The numbers are ready to show.
+type Told = {
+  who: string;
+  you: boolean;
+  whom: string;
+  amount: string;
+  of: string;
+  more?: string;
+};
 export const msg = {
   unknownTank: "Tank unknown",
   key: "What the symbols mean",
@@ -383,6 +392,68 @@ export const msg = {
     team: (map: string) =>
       "What do you want your teammates to do on " + map + "?",
     tip: "Does this tip fit what happened?",
+  },
+  // Friends who play together, over the matches of one evening.
+  session: "This session",
+  openSession: "Show the squad's session",
+  squadWith: (names: string[]) =>
+    "With " + new Intl.ListFormat("en").format(names),
+  togetherIn: (n: number) =>
+    (n === 1 ? "1 match" : n + " matches") + " together",
+  // The head of a column, and what it means.
+  scoreColumns: [
+    ["Matches", "Matches together in this session"],
+    ["Damage", "Average damage a match"],
+    ["Spotting", "Average spotting assist a match"],
+    ["Survived", "Matches this player survived"],
+  ],
+  survivedOf: (n: number, of: number) => n + " of " + of,
+  standOut: {
+    first: (x: Told) => ({
+      title: x.who + (x.you ? " fall first" : " falls first"),
+      detail:
+        "In " + x.amount + " of " + x.of + " matches where somebody fell.",
+    }),
+    last: (x: Told) => ({
+      title: x.who + (x.you ? " are" : " is") + " the last one standing",
+      detail:
+        "In " +
+        x.amount +
+        " of " +
+        x.of +
+        " matches" +
+        (x.more ? ", with " + x.more + " damage alone." : "."),
+    }),
+    opened: (x: Told) => ({
+      title: x.who + (x.you ? " land" : " lands") + " the first hit",
+      detail: "In " + x.amount + " of " + x.of + " matches.",
+    }),
+    finish: (x: Told) => ({
+      title:
+        x.who +
+        (x.you ? " finish" : " finishes") +
+        " what " +
+        x.whom +
+        (x.whom === "you" ? " start" : " starts"),
+      detail: x.amount + " tanks in " + x.of + " matches.",
+    }),
+    followed: (x: Told) => ({
+      title: "Tanks " + (x.you ? "you track" : x.who + " tracks") + " get hit",
+      detail: "Squadmates deal them " + x.amount + " damage a match.",
+    }),
+    eyes: (x: Told) => ({
+      title: x.who + (x.you ? " are" : " is") + " the eyes of the squad",
+      detail: x.amount + " spotting assist a match.",
+    }),
+    wall: (x: Told) => ({
+      title: x.who + (x.you ? " are" : " is") + " the wall",
+      detail: x.amount + " damage blocked a match.",
+    }),
+    focus: (x: Told) => ({
+      title: "You shoot the same tanks",
+      detail:
+        x.amount + "% of the damage came within 10 s of a squadmate's hit.",
+    }),
   },
   yourInsight: "Your insight",
   yourInsights: "Your insights",

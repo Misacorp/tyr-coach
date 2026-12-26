@@ -243,6 +243,18 @@
 .info:hover {
   color: var(--text);
 }
+.word {
+  font: inherit;
+  color: inherit;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-decoration: underline dotted;
+  cursor: help;
+}
+.word:hover {
+  color: var(--text);
+}
 /* The whole surrounding card reacts, while only the title is the button. */
 .cover {
   font: inherit;
@@ -263,12 +275,16 @@
   inset: 0;
   background: var(--veil);
 }
-.drawer {
+.drawer,
+.wideDrawer {
   height: 100%;
   width: 100%;
   max-width: var(--menu);
   background: var(--panel);
   box-shadow: var(--float);
+}
+.wideDrawer {
+  max-width: var(--drawer);
 }
 .dialog {
   box-sizing: border-box;

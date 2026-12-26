@@ -470,7 +470,8 @@ test("briefs can be made again from the reports", async () => {
   assert.equal(before.length, 18);
   base.exec("DELETE FROM briefs WHERE hash LIKE 'a%'");
   const sql = refill({ ...example, ...change }, "ann", "a".repeat(64));
-  assert.doesNotMatch(sql, /Brien/);
+  // The names of the squad only, and what they hold stays a text.
+  assert.equal(sql.match(/\\"name\\":\\"O''Brien; DROP/g)?.length, 4);
   base.exec(sql);
   assert.deepEqual(rows(), before);
   // Again changes nothing, and unknown reports add nothing.

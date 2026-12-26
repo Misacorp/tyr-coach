@@ -12,6 +12,7 @@ import { Question } from "./Question";
 import { ReplayLink } from "./ReplayLink";
 import { Result } from "./Result";
 import { sceneOf, type Scene } from "./scenes";
+import { SquadTip } from "./SquadTip";
 import { Tip } from "./Tip";
 import type { Report } from "./report";
 import { msg } from "./messages";
@@ -83,16 +84,19 @@ export function Home({ matches, b, m, tip, note, tell }: Props) {
             {tell && <Question b={b} tell={tell} />}
           </div>
         </div>
-        {m && scene ? (
-          <Preview
-            m={m}
-            scenes={scenes}
-            chosen={scenes.indexOf(scene)}
-            choose={(i) => choose(scenes[i].kind ?? undefined)}
-          />
-        ) : (
-          <div className={s.waiting} aria-busy="true" />
-        )}
+        <div className={h.beside}>
+          {m && scene ? (
+            <Preview
+              m={m}
+              scenes={scenes}
+              chosen={scenes.indexOf(scene)}
+              choose={(i) => choose(scenes[i].kind ?? undefined)}
+            />
+          ) : (
+            <div className={s.waiting} aria-busy="true" />
+          )}
+          <SquadTip list={matches.list} b={b} />
+        </div>
       </section>
     </div>
   );

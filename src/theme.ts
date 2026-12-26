@@ -35,6 +35,7 @@ export const theme = {
   narrow: "var(--narrow)",
   plot: "var(--plot)",
   menu: "var(--menu)",
+  drawer: "var(--drawer)",
   chart: "var(--chart)",
   inset: "var(--inset)",
   body: "var(--body)",

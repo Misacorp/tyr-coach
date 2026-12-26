@@ -165,6 +165,14 @@ The parts must add up, because the owner read 2,206 dealt, 1,364 recorded and 11
 
 It plays the highlight behind the chosen tip. The upper left corner says so in words, "Action replay" and the name of the tip. "View full replay" is there twice, and the owner wants both: in the upper right corner of the map, next to what it opens, and at the end of the left column, where a reader arrives after the lesson. Do not remove one as a duplicate. The page must fit 1280×720 and 1024×600 without scrolling. A tip has a chevron on its right side, because it leads to its moment on that map. With only one moment there is no chevron and nothing to press, because it plays already.
 
+## An evening with friends
+
+The owner liked this on 26 December 2026. Below the small map stands one line about the squad, for example who falls first. Nothing calls it a squad tip. Each match of the session shows another one. Pressing it opens the session at the side: the friends in a table, then everything else that stands out. It is there from the second match with friends, also while looking at a match played alone in the same session.
+
+A session is a series of matches without a long break. Friends come and go, so all numbers are averages over the matches that each one played, never totals. A late joiner can lead every column. The matches of each player are a column, not a second line that makes the rows taller. That the numbers are averages stands only in the tooltip of the column heads, not in a sentence below. The drawer is wider than the others for this table.
+
+The line is below the map and not among the tips, because two tips leave no room there in a window of 1024×600.
+
 ## From match to match
 
 Previous, latest and next match stand above the result, small and gray, because the lesson is what the page is for (owner feedback of 25 December 2026). Their ends line up with the edges of what is below them. The row is only for going between matches. Until 26 December 2026, Recent matches and Patterns stood in its middle, and the owner took them out. On the newest match, the place of "next" holds a small button that looks for a new match at once. Its tooltip says how long one usually takes: 42 to 55 seconds after the end in 30 matches. Previous is the older one. An impossible step leaves its place empty, and the row does not fade in, so pressing the same spot again goes one match further. Next to the newest match leads to the address of the last match, which also follows new ones.

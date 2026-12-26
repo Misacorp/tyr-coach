@@ -11,13 +11,14 @@ import { shellsAt } from "./received.ts";
 import type { Report } from "./report.ts";
 import { scored, shotSummary } from "./shots.ts";
 import { standingOf, type Standing } from "./standing.ts";
+import { type Squad, squadOf } from "./squad.ts";
 import { model, type Tank } from "./tanks.ts";
 
 // Everything that lists and graphs say about one match, for one player. About
 // a kilobyte, where the report has a quarter of a megabyte. The server keeps
 // one for each player, so after any change of what is in here or of a rule
 // behind it, raise the version and fill them again. See docs/hosting.md.
-export const briefVersion = 1;
+export const briefVersion = 2;
 export type Pair = [number, number];
 export type Brief = {
   version: typeof briefVersion;
@@ -46,6 +47,8 @@ export type Brief = {
   // For each opposing tank: dealt, taken, hits.
   rivals: [Tank, number, number, number][];
   // Shells that did damage and shells that were stopped.
+  // Who played together, or nothing for a player alone.
+  squad: Squad | null;
   armor: { heavy: boolean; sides: Pair[]; front: Pair; rest: Pair } | null;
 };
 
@@ -128,6 +131,7 @@ function make(m: Report): Brief {
     ranges,
     unseen,
     rivals: [...rivals].map(([name, sum]) => [name, ...sum]),
+    squad: squadOf(m),
     armor: armorOf(m, host, tank),
   };
 }
@@ -171,6 +175,12 @@ export function joinBriefs(parts: { b: Brief; team: boolean }[]) {
     outcome,
     standing: outcome ? null : first.standing,
     total: total && Math.max(total, first.sums?.dealt ?? 0),
+    // The one that knows how everybody ended. The other team never sees it.
+    squad:
+      [first, ...more].find((b) => b.squad?.whole)?.squad ??
+      first.squad ??
+      more.find((b) => b.squad)?.squad ??
+      null,
     place: first.place ?? more.find((b) => b.place !== null)?.place ?? null,
   };
 }

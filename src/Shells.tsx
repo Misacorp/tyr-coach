@@ -21,7 +21,8 @@ export function Shells({ m, time, speed, view, about, only }: Props) {
   const lead = 0.25 * speed,
     linger = 1.6 * speed;
   const hits = recentHits(m, only?.row.t ?? time, lead, linger).filter(
-    (h) => !only || (h.t === only.row.t && h.victim === only.victim),
+    (h) =>
+      !only || (h.victim && h.t === only.row.t && h.victim === only.victim),
   );
   const told = (h: (typeof hits)[number]) =>
     h.age >= 0 && (!about || h.victim === about || h.shooter === about);
@@ -38,7 +39,7 @@ export function Shells({ m, time, speed, view, about, only }: Props) {
           (o) =>
             o.index < h.index &&
             told(o) &&
-            (o.victim === h.victim ||
+            ((h.victim && o.victim === h.victim) ||
               (Math.abs(view.x(o.at.x) - x) < 70 &&
                 Math.abs(view.y(o.at.y) - y) < 40)),
         ).length;
@@ -88,7 +89,9 @@ export function Shells({ m, time, speed, view, about, only }: Props) {
                     ? msg.minus + count(h.amount)
                     : h.broke
                       ? msg.outOfOrder[h.broke]
-                      : msg.blocked}
+                      : h.victim
+                        ? msg.blocked
+                        : msg.miss}
                 </text>
               </g>
             )}

@@ -22,11 +22,22 @@ export function recentHits(m: Match, t: number, lead: number, linger: number) {
         !hits.some((h) => h.victim === b.player && Math.abs(h.t - b.t) <= 0.15),
     )
     .map((b) => ({ ...b, victim: b.player, amount: 0, heading: null }));
-  return [...hits, ...stopped, ...tracks].flatMap((hit, index) => {
+  const missed = (m.missed ?? []).map((shell) => ({
+    ...shell,
+    victim: null,
+    amount: 0,
+    heading: null,
+  }));
+  return [...hits, ...stopped, ...tracks, ...missed].flatMap((hit, index) => {
     const age = t - hit.t;
     if (age < -lead || age > linger) return [];
-    const track = m.players.find((p) => p.id === hit.victim)!.positions;
-    const at = position(track, hit.t);
+    const at =
+      "endX" in hit
+        ? { x: hit.endX, y: hit.endY }
+        : position(
+            m.players.find((p) => p.id === hit.victim)!.positions,
+            hit.t,
+          );
     if (!at) return [];
     let from =
       hit.x !== null && hit.y !== null ? { x: hit.x, y: hit.y } : undefined;

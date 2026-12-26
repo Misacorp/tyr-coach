@@ -699,6 +699,7 @@ test("recordings of one match become one, also when one comes late", async () =>
     spotted: example.spotted!.filter(early(40)),
     modules: [],
     blocked: [],
+    missed: [],
   };
   const page = browser();
   await add("ann", "a", 28e6, { game: id, change: short });

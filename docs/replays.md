@@ -89,6 +89,19 @@ The summary shows the scoreboard's blocked total when the recording has one. Oth
 
 **Yellow armor is not in the recordings.** The game shows yellow for a roughly even chance to penetrate. A trial matched impacts to the TyrStats armor models and compared resistance with the shooter's penetration. Clearly weaker armor stopped 3% of shells, clearly stronger armor 63%, so the method works. It placed only 328 of 912 impacts, and 12 of those were in the yellow band. That is too few to say whether such shots pay off. Better turret directions would place more.
 
+## Misses
+
+Misses v1 (`src/decode/misses.ts`). The game logs where nearly every shell ends, also in the ground or a wall: in 24 recordings, 2,720 of 2,741 shells have a place that fits their flight path. `missed` lists the shells that ended in the world and did nothing. The replay draws them from the gun to that place, with the word "Miss".
+
+An impact carries a mark for the world (bit 16 of its flags). A drone, a wreck or an unknown tank lacks it. Of 685 shells with the mark and no tank, 40 still belonged to a recorded loss and 1 to a blocked shell. So a shell has no word at all when:
+
+- no logged end is within 5 m of its path and half a second of its arrival,
+- any of its possible ends is a tank or lacks the mark,
+- a hit, a blocked shell or a broken module belongs to it or to another shell of the same trigger pull (0.3 s),
+- an opponent lost health to an unknown shooter at that moment.
+
+The same 24 recordings hold 547 misses, next to 1,514 hits with a known shooter and 203 blocked shells. 51 of the misses are from the recording player, who had 113 hits. Shots of opponents are in the recording only while our team sees them, so never compare the accuracy of the two teams. Reports from before 26 December 2026 have no misses, and an absent list never means that nobody missed. No tip uses them.
+
 ## Shot view
 
 Shot view v1 (`src/shots.ts`) says whether a tank was hidden when it fired and stayed hidden, was spotted within a second, or was already spotted. Of 237 shots from hidden tanks, 49 were followed by spotted status within one second and only 4 more within two. Ten seconds before those shots, 6 of 206 tanks became spotted within two seconds anyway, so a few of the 49 are chance. Shots by opponents we did not see are not in the recording. They show up as unseen hits on our side. Damage dealt while hidden is unknown when the status is unknown for any of the shots.

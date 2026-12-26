@@ -24,6 +24,19 @@ test("hits appear around their moment and only with a known target", () => {
   hidden.players.find((p) => p.id === hit.victim)!.positions = [];
   assert.equal(at(hit.t, hidden), 0);
 });
+test("a miss is drawn from the gun to where the shell ended", () => {
+  const miss = example.missed![0];
+  const at = (t: number, m = example) =>
+    recentHits(m, t, 0.25, 1.6).filter((h) => h.victim === null);
+  const [shown, ...others] = at(miss.t + 0.1);
+  assert.equal(others.length, 0);
+  assert.deepEqual(shown.from, { x: miss.x, y: miss.y });
+  assert.deepEqual(shown.at, { x: miss.endX, y: miss.endY });
+  assert.deepEqual([shown.amount, shown.shooter], [0, miss.shooter]);
+  assert.equal(at(miss.t + 3).length, 0);
+  // A report from before says nothing about misses.
+  assert.equal(at(miss.t, { ...example, missed: undefined }).length, 0);
+});
 test("a hit on the crit module is marked, other hits are not", () => {
   const hit = example.hits![0];
   const first = (module: "bonus" | "track", late = 0) =>

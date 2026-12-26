@@ -7,6 +7,7 @@ import {
   findContacts,
   readCharges,
 } from "../src/decode/contact.ts";
+import { findMisses } from "../src/decode/misses.ts";
 import { attribute, readModules, spans } from "../src/decode/modules.ts";
 import { hold, vehicleCode } from "../src/decode/normalize.ts";
 import {
@@ -29,7 +30,14 @@ import type { Row } from "../src/decode/scoreboard.ts";
 import { labelSources } from "../src/decode/sources.ts";
 import { readSpotting } from "../src/decode/spotting.ts";
 import { Groups, State, TagUpdates, Track } from "../src/decode/state.ts";
-import type { Hit, Player, Position, Shot } from "../src/decode/types.ts";
+import type {
+  Broken,
+  Hit,
+  Landing,
+  Player,
+  Position,
+  Shot,
+} from "../src/decode/types.ts";
 
 // Expected values in the first tests come from Python, where the rules began.
 test("rounding goes to the even neighbour on a tie", () => {
@@ -207,6 +215,52 @@ test("only an impact without any effect is blocked", () => {
   assert.equal(stopped({ hp: [50, 53, 56] }).length, 1);
   assert.equal(stopped({ died: true }).length, 0);
   assert.equal(stopped({ shots: [shell({ player: "p2" })] }).length, 0);
+});
+test("a miss needs a shell that ended in the world and did nothing", () => {
+  const land = (change: Partial<Landing> = {}): Landing => ({
+    t: 10,
+    x: 200,
+    y: 0,
+    world: true,
+    tank: false,
+    ...change,
+  });
+  const missed = ({
+    shots = [shell({ speed: 400 })],
+    landings = [land()],
+    hits = [] as Hit[],
+    modules = [] as Broken[],
+  } = {}) =>
+    findMisses(shots, landings, { hits, blocked: [], modules }, PLAYERS);
+  const [row, ...others] = missed();
+  assert.equal(others.length, 0);
+  assert.deepEqual(
+    [row.shooter, row.fired, row.t, row.endX, row.endY],
+    ["p3", 9.5, 10, 200, 0],
+  );
+  // Nothing is said without a place where this very shell ended.
+  assert.equal(missed({ landings: [] }).length, 0);
+  assert.equal(missed({ landings: [land({ y: 20 })] }).length, 0);
+  assert.equal(missed({ landings: [land({ t: 12 })] }).length, 0);
+  assert.equal(missed({ landings: [land({ x: -200 })] }).length, 0);
+  // It struck a tank first, or a drone or a wreck.
+  const through = land({ x: 190, world: false, tank: true });
+  assert.equal(missed({ landings: [land(), through] }).length, 0);
+  assert.equal(missed({ landings: [land({ world: false })] }).length, 0);
+  // A hit of this shell, or a loss that could be from it.
+  const hit = loss(10.1, { shooter: "p3", fired: 9.5 });
+  assert.equal(missed({ hits: [hit] }).length, 0);
+  assert.equal(missed({ hits: [loss(10.1)] }).length, 0);
+  assert.equal(missed({ hits: [loss(12)] }).length, 1);
+  const { x, y } = shell();
+  const track = { t: 10, end: 14, player: "p1", module: "track" as const };
+  assert.equal(
+    missed({ modules: [{ ...track, shooter: "p3", x, y }] }).length,
+    0,
+  );
+  // Several shells of one trigger pull are one miss.
+  const volley = [0, 0.1].map((d) => shell({ speed: 400, t: 9.5 + d }));
+  assert.equal(missed({ shots: volley }).length, 1);
 });
 test("a loss names a shooter only for one clear flight path", () => {
   const readings = [100, 100, 40].map((hp, i) => ({

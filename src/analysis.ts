@@ -74,6 +74,17 @@ export interface Match {
     heading: number;
     side: number | null;
   }[];
+  // Shells that ended in the ground or a wall and did nothing. Fired at x and y.
+  // Missing in reports from before 26 December 2026.
+  missed?: {
+    t: number;
+    shooter: string;
+    x: number;
+    y: number;
+    fired: number;
+    endX: number;
+    endY: number;
+  }[];
   // Status changes. null means the recording does not say.
   // A null shooter means the recording does not name one.
   modules?: {

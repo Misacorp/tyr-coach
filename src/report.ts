@@ -107,6 +107,7 @@ function validateMatch(
       (Object.hasOwn(Object(m), "spotted") ? " spotted" : "") +
       (Object.hasOwn(Object(m), "modules") ? " modules" : "") +
       (Object.hasOwn(Object(m), "blocked") ? " blocked" : "") +
+      (Object.hasOwn(Object(m), "missed") ? " missed" : "") +
       (Object.hasOwn(Object(m), "counts") ? " counts" : "") +
       (Object.hasOwn(Object(m), "reloads") ? " reloads" : "") +
       (Object.hasOwn(Object(m), "camo") ? " camo" : "") +
@@ -277,6 +278,15 @@ function validateMatch(
                 launched(b.fired, b.t),
         );
       },
+    );
+  if (m.missed !== undefined)
+    series(m.missed, "t shooter x y fired endX endY", 10000, m.durationS, (b) =>
+      check(
+        roster.has(b.shooter) &&
+          location(b.x, b.y) &&
+          location(b.endX, b.endY) &&
+          launched(b.fired, b.t),
+      ),
     );
   if (m.spotted !== undefined)
     series(m.spotted, "t player seen", 10000, m.durationS, (s) =>

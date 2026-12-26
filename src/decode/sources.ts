@@ -4,7 +4,7 @@ import { pushTo, spend } from "./exact.ts";
 import { ABILITIES } from "./properties.ts";
 import { type BitReader, recover } from "./reader.ts";
 import { type State } from "./state.ts";
-import type { Hit } from "./types.ts";
+import type { Hit, Landing } from "./types.ts";
 
 const CUES = ["NetMulticast_InvokeGameplayCueExecuted_WithParams", "field25"];
 const SHELL = "GameplayCue.Vehicle.ShellImpact.";
@@ -20,8 +20,8 @@ const BURN_GAP = 1.6;
 export const degrees = (y: number, x: number) =>
   Math.atan2(y, x) * (180 / Math.PI);
 
-/** The tank named in a shell impact, and the direction of the shell. */
-function struck(bits: BitReader, pawns: Set<number>) {
+/** Where a shell ended, its direction, and the tank it struck, if any. */
+function landed(bits: BitReader, pawns: Set<number>) {
   bits.skip(23);
   // Needs an instigator, a causer and a hit result.
   if ((bits.bits(7) & 0b0100011) !== 0b0100011) return undefined;
@@ -35,15 +35,18 @@ function struck(bits: BitReader, pawns: Set<number>) {
   if (!(flags & 8)) bits.skip(48);
   const [ax, ay] = bits.vector(1);
   const [bx, by] = bits.vector(1);
+  // Found by comparing 3,350 impacts: ground, walls and water have this mark.
+  const world = (flags & 16) !== 0;
+  const end = { x: bx / 100, y: by / 100, world };
   const heading = degrees(by - ay, bx - ax);
   if (!(flags & 64)) bits.skip(32);
   const start = bits.pos;
   for (const offset of ACTOR_OFFSETS) {
     bits.pos = start + offset;
     const pawn = bits.packed();
-    if (pawns.has(pawn)) return { pawn, heading };
+    if (pawns.has(pawn)) return { ...end, pawn, heading };
   }
-  return undefined;
+  return { ...end, pawn: undefined, heading };
 }
 
 /** Tag names by number, as this recording lists them. */
@@ -53,11 +56,13 @@ export function tagNames(state: State): Map<number, string> {
   return new Map();
 }
 
-/** Shell impacts on known tanks, and the player states that crashed, by time. */
+/** Shell impacts on known tanks, where every shell ended, and the player states
+ * that crashed, by time. */
 export function readCues(state: State, pawns: Set<number>) {
   const names = tagNames(state);
   const impacts: { t: number; pawn: number; heading: number }[] = [];
   const crashes: { t: number; actor: number }[] = [];
+  const landings: Landing[] = [];
   for (const { t, actor, group, payload } of CUES.flatMap(
     (name) => state.calls.get(name) ?? [],
   )) {
@@ -71,8 +76,11 @@ export function readCues(state: State, pawns: Set<number>) {
       const context = fields.get(2);
       if (cue === CRASH) crashes.push({ t, actor });
       else if (cue.startsWith(SHELL) && context) {
-        const found = struck(context, pawns);
-        if (found) impacts.push({ t, ...found });
+        const found = landed(context, pawns);
+        if (!found) continue;
+        const { pawn, heading, x, y, world } = found;
+        landings.push({ t, x, y, world, tank: pawn !== undefined });
+        if (pawn !== undefined) impacts.push({ t, pawn, heading });
       }
     } catch (error) {
       recover(error);
@@ -80,7 +88,8 @@ export function readCues(state: State, pawns: Set<number>) {
   }
   impacts.sort((a, b) => a.t - b.t || a.pawn - b.pawn || a.heading - b.heading);
   crashes.sort((a, b) => a.t - b.t || a.actor - b.actor);
-  return { impacts, crashes };
+  landings.sort((a, b) => a.t - b.t);
+  return { impacts, crashes, landings };
 }
 
 /** True when one of the sorted times is close before or after t. */

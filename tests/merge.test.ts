@@ -92,6 +92,7 @@ const cut = (m: Report, end: number): Report => ({
   ...(m.health && { health: until(m.health, end) }),
   ...(m.hits && { hits: until(m.hits, end) }),
   ...(m.blocked && { blocked: until(m.blocked, end) }),
+  ...(m.missed && { missed: until(m.missed, end) }),
   ...(m.spotted && { spotted: until(m.spotted, end) }),
   ...(m.counts && { counts: until(m.counts, end) }),
   ...(m.camo && { camo: until(m.camo, end) }),

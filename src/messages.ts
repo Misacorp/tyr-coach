@@ -11,6 +11,7 @@ export const msg = {
     spotted: "Fired while spotted",
   },
   blocked: "Blocked",
+  miss: "Miss",
   minus: "−",
   sides: { front: "front", right: "right", rear: "rear", left: "left" },
   hitSide: (side: string) => "Hit on the " + side,

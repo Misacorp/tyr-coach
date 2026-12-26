@@ -150,6 +150,15 @@ export function complete(m: Report, other: Report): Report {
       ...(typeof row.fired === "number" && { fired: when(row.fired) }),
     }));
   if (m.blocked) result.blocked = [...m.blocked, ...paired(other.blocked)];
+  if (m.missed)
+    result.missed = [
+      ...m.missed,
+      ...later(other.missed).map((row) => ({
+        ...row,
+        shooter: id(row.shooter),
+        fired: when(row.fired),
+      })),
+    ];
   if (m.hits)
     result.hits = [
       ...m.hits,

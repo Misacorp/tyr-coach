@@ -43,6 +43,17 @@ export type Blocked = {
   heading: number;
   side: number | null;
 };
+/** A shell that ended in the ground or a wall and did nothing. `x` and `y` are
+ * where it was fired, `endX` and `endY` where it ended. */
+export type Miss = {
+  t: number;
+  shooter: string;
+  x: number;
+  y: number;
+  fired: number;
+  endX: number;
+  endY: number;
+};
 export type Module =
   "ability" | "bonus" | "engine" | "fire" | "gun" | "track" | "turret";
 export type Broken = {
@@ -100,6 +111,7 @@ export type DecodedMatch = {
   spotted: { t: number; player: string; seen: boolean | null }[];
   modules: Broken[];
   blocked: Blocked[];
+  missed: Miss[];
   counts: Count[];
   reloads: Reload[];
   camo: Camo[];
@@ -126,5 +138,14 @@ export type Shot = Position & {
 };
 /** A shell that reached a tank, and where it was going in degrees. */
 export type Impact = { t: number; heading: number };
+/** Where a shell ended. `world` is ground, a wall or water. A drone or a wreck
+ * is neither that nor a tank. */
+export type Landing = {
+  t: number;
+  x: number;
+  y: number;
+  world: boolean;
+  tank: boolean;
+};
 /** Where the hull of a tank pointed, in degrees. */
 export type Turn = { t: number; yaw: number };

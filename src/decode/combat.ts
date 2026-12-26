@@ -123,6 +123,24 @@ export function rivalShots(
   );
 }
 
+/** Whether an opponent lost health at this moment and nobody knows to whom. */
+export function rivalLoss(
+  hits: Hit[],
+  players: Player[],
+  shooter: string,
+  t: number,
+): boolean {
+  const teams = teamsOf(players);
+  return hits.some(
+    (h) =>
+      !h.shooter &&
+      h.source !== "fire" &&
+      teams.get(h.victim) !== teams.get(shooter) &&
+      h.t - t > -0.3 &&
+      h.t - t < 0.6,
+  );
+}
+
 export const teamsOf = (players: Player[]) =>
   new Map(players.map((p) => [p.id, p.team]));
 export const tracksOf = (players: Player[]) =>

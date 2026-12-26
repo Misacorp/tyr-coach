@@ -6,6 +6,7 @@ import { findContacts, FUSE, readCharges } from "./contact.ts";
 import { type Container } from "./container.ts";
 import { readCounts } from "./counts.ts";
 import { headings } from "./headings.ts";
+import { findMisses } from "./misses.ts";
 import { attribute, readModules } from "./modules.ts";
 import { addTo, after, pushTo, round, spend } from "./exact.ts";
 import {
@@ -291,6 +292,16 @@ export function normalize(
     return player ? [{ ...span, player }] : [];
   });
   const modules = attribute(broken, hits, impacts, deaths, list, shots);
+  const blocked = findBlocked(
+    shells,
+    turns,
+    hits,
+    modules,
+    readings,
+    deaths,
+    list,
+    shots,
+  );
   const match: DecodedMatch = {
     version: 1,
     scoreboard: status,
@@ -304,15 +315,10 @@ export function normalize(
     hits,
     spotted,
     modules,
-    blocked: findBlocked(
-      shells,
-      turns,
-      hits,
-      modules,
-      readings,
-      deaths,
-      list,
-      shots,
+    blocked,
+    missed: ordered(
+      findMisses(shots, cues.landings, { hits, blocked, modules }, list),
+      durationS,
     ),
     counts: ordered(readCounts(state, ids), durationS),
     camo: ordered(readCamo(state, owners), durationS),

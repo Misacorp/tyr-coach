@@ -877,6 +877,15 @@ test("the report shows its map, and tips lead to their moment", async ({
   const tip = top.getByRole("heading", { name: "Fired from hiding" });
   await expect(tip.locator("xpath=ancestor::div[1]/svg")).toHaveCount(0);
 });
+test("a shell that hits nothing says so where it ended", async ({ page }) => {
+  const m = dated(1, "2026-01-01T10:00:00", "WindValley");
+  const shell = { t: 20, shooter: "p1", x: 0, y: 0, fired: 19.5 };
+  await load(page, [{ ...m, missed: [{ ...shell, endX: 40, endY: 0 }] }]);
+  await page.goto("/#/match/1/replay?t=20.2");
+  await expect(page.getByText("Miss", { exact: true })).toBeVisible();
+  await page.goto("/#/match/1/replay?t=23");
+  await expect(page.getByText("Miss", { exact: true })).toHaveCount(0);
+});
 test("tanks turn on the map, and numbers show who dealt and who took", async ({
   page,
 }) => {

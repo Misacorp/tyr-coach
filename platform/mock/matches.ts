@@ -41,6 +41,11 @@ function moved(m: Report, map: string): Report {
     hits: m.hits?.map(shift),
     blocked: m.blocked?.map(shift),
     modules: m.modules?.map(shift),
+    missed: m.missed?.map((shell) => ({
+      ...shift(shell),
+      endX: shell.endX + x,
+      endY: shell.endY + y,
+    })),
   };
 }
 /** What a recording holds when its player left after some seconds. */
@@ -63,6 +68,7 @@ function cut(m: Report, end: number): Report {
     health: early(m.health),
     hits: early(m.hits),
     blocked: early(m.blocked),
+    missed: early(m.missed),
     modules: early(m.modules),
     spotted: early(m.spotted),
   };

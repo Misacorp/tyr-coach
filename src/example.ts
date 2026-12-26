@@ -149,6 +149,20 @@ const blocked = encounters
   })
   .sort((a, b) => a.t - b.t);
 
+// The shell before that one lands beside the tank.
+const missed = blocked.map(({ t, victim, shooter, x, y, fired }) => {
+  const target = players.find((p) => p.id === victim)!.positions[t - 4];
+  return {
+    t: t - 4,
+    shooter,
+    x,
+    y,
+    fired: fired - 4,
+    endX: target.x + 12,
+    endY: target.y + 12,
+  };
+});
+
 // The first hit of each exchange breaks a part for a few seconds.
 const modules = hits
   .filter((h) => h.amount === 310)
@@ -176,6 +190,7 @@ export const example: Report = {
   hits,
   modules,
   blocked,
+  missed,
   version: 1,
   roster: Object.fromEntries(
     players.map((p, index) => [

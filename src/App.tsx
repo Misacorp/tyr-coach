@@ -5,7 +5,7 @@ import { AskPlayer } from "./AskPlayer";
 import { Board } from "./Board";
 import { type Brief, briefOf } from "./brief";
 import { firstSeen } from "./data";
-import { doors } from "./online";
+import { Enter } from "./Enter";
 import { Home } from "./Home";
 import { useFileDrop } from "./hooks/useFileDrop";
 import { useIntake, type Saved } from "./hooks/useIntake";
@@ -138,9 +138,7 @@ export function App({ saved, online }: Props) {
               text: trouble,
               alert: true,
               help: hosted.out && (
-                <Link variant="small" href={doors.in}>
-                  {msg.signInAgain}
-                </Link>
+                <Enter variant="small">{msg.signInAgain}</Enter>
               ),
             },
             route.page === "match" &&

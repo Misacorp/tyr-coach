@@ -1,3 +1,4 @@
+import { inDiscord } from "./activity";
 import { useState } from "react";
 import { msg } from "./messages";
 import type { Insights } from "./hooks/useInsights";
@@ -31,11 +32,14 @@ export function Settings({ name, insights }: Props) {
         <h3>{msg.yourInsights}</h3>
         <InsightList insights={insights} />
       </section>
-      <section className={s.card}>
-        <h3>{msg.account}</h3>
-        <p>{msg.aboutAccount}</p>
-        <SignOut />
-      </section>
+      {/* Discord says who this is, and would sign the same person in again. */}
+      {!inDiscord(location.search) && (
+        <section className={s.card}>
+          <h3>{msg.account}</h3>
+          <p>{msg.aboutAccount}</p>
+          <SignOut />
+        </section>
+      )}
     </section>
   );
 }

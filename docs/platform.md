@@ -7,7 +7,7 @@ The owner wants the same app inside Discord later. The web page came first. This
 | Part | Where | State |
 | --- | --- | --- |
 | Sign in from inside Discord | `platform/cloudflare/activity.ts` and `viewer.ts` | Built and tested with a stand-in for Discord. Answers nothing until `ACTIVITY` is `on` |
-| The page's half of that | `src/activity.ts` | Built and tested. No page calls it yet |
+| The page's half of that | `src/activity.ts`, `src/main.tsx` | Built and tested in a frame, with Discord played by the test |
 | Matches, reports, insights | The same as on the web | Nothing to do |
 | A layout for a small window | [Design](design.md) | Done, made for a Discord panel |
 
@@ -21,13 +21,14 @@ It works like the web page: Discord says which account this is, and the same lin
 
 The numbers and rules come from Discord's documents and were not tried here.
 
-By Claude, once the owner says yes:
+By Claude, once the owner says yes: set `"vars": { "ACTIVITY": "on" }` in `wrangler.jsonc` and deploy. Until then the app in Discord shows that signing in failed.
 
-1. Add [`@discord/embedded-app-sdk`](https://www.npmjs.com/package/@discord/embedded-app-sdk), about 46 kB compressed. Load it only when `inDiscord(location.search)` is true. Ask that first, because the app changes its address.
-2. In `main.tsx`: when the first look says "out" inside Discord, call `enter()` and look again. **Sign in** there does the same.
-3. Leave `frame-ancestors 'none'` in `public/_headers`. On 26 December 2026 Discord's proxy answered with its own `Content-Security-Policy` in place of ours, so ours does not stop the frame, and other sites still cannot frame the web page. Change it only if the frame stays empty.
-4. Links to other sites need the SDK's `openExternalLink`. The app has none today.
-5. Set `"vars": { "ACTIVITY": "on" }` in `wrangler.jsonc` and deploy.
+Two things differ from the first plan:
+
+- **No package from Discord.** `@discord/embedded-app-sdk` 2.5.0 was installed on 26 December 2026 and removed again. It needs a version of `zod` with a [known weakness](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5) rated high and without a fix, and our weekly check refuses those. The app needs one greeting and one question from it, so `src/activity.ts` sends these itself. They were compared with what the package sends. If the app ever needs more of Discord, such as who else is there, look at the package again.
+- **Our `frame-ancestors 'none'` stays** in `public/_headers`. On 26 December 2026 Discord's proxy answered with its own `Content-Security-Policy` in place of ours, so ours does not stop the frame, and other sites still cannot frame the web page. Change it only if the frame stays empty.
+
+Links to other sites would need Discord's `OPEN_EXTERNAL_LINK`. The app has none today. Inside Discord it has no **Sign out**, because Discord would sign the same person in again.
 
 By the owner, in the [Developer Portal](https://discord.com/developers/applications), in the application **Misacorp Inc.** Steps 1 to 3 are done. On 26 December 2026 Discord's public answer about the application showed both kinds of installation and the Activity flag, and `https://<application id>.discordsays.com/` showed Tyr Coach:
 

@@ -1,9 +1,9 @@
+import { inDiscord } from "./activity";
+import { Enter } from "./Enter";
 import { Logo } from "./Logo";
 import { PlayerChoice } from "./PlayerChoice";
 import { Scenery } from "./Scenery";
-import { Link } from "./ui/Link";
 import { msg } from "./messages";
-import { doors } from "./online";
 import { SignOut } from "./SignOut";
 import s from "./board.module.css";
 type Props = {
@@ -27,12 +27,10 @@ export function SignIn({ fresh, failed }: Props) {
             <h2>{msg.whoAreYou}</h2>
             <p>{msg.welcome}</p>
             <PlayerChoice />
-            <SignOut other />
+            {!inDiscord(location.search) && <SignOut other />}
           </>
         ) : (
-          <Link variant="primary" href={doors.in}>
-            {msg.signIn}
-          </Link>
+          <Enter variant="primary">{msg.signIn}</Enter>
         )}
       </main>
     </div>

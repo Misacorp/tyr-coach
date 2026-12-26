@@ -4,6 +4,7 @@ import { gzipSync } from "node:zlib";
 import { example } from "../../src/example.ts";
 import {
   enter as enterFrame,
+  greet,
   inDiscord,
   type Sdk,
 } from "../../src/activity.ts";
@@ -815,4 +816,59 @@ test("inside Discord there is nothing until it is switched on", async () => {
 test("the app knows when it runs inside Discord", () => {
   assert.equal(inDiscord("?frame_id=1&instance_id=2"), true);
   assert.equal(inDiscord("?failed"), false);
+});
+/** The window of the frame, with Discord around it. */
+function framed(query: string) {
+  const said: [number, Record<string, unknown>][] = [];
+  let hear: (event: object) => void;
+  const view = {
+    location: { hostname: "1.discordsays.com", search: query },
+    parent: { postMessage: (data: (typeof said)[0]) => said.push(data) },
+    addEventListener: (_: string, to: typeof hear) => (hear = to),
+  } as unknown as Window;
+  const tell = (data: unknown, origin = "https://discord.com") =>
+    hear({ data, origin });
+  return { view, said, tell };
+}
+const question = {
+  client_id: "1",
+  response_type: "code",
+  state: "s",
+  prompt: "none",
+  scope: ["identify"],
+  code_challenge: "c",
+  code_challenge_method: "S256",
+} as const;
+test("only Discord can answer the frame", async () => {
+  const { view, said, tell } = framed("?frame_id=3&platform=desktop");
+  const discord = greet(view);
+  assert.equal(said[0][1].sdk_version, "2.5.0");
+  let ready = false;
+  const waits = discord.ready().then(() => (ready = true));
+  const hello = [1, { cmd: "DISPATCH", evt: "READY", nonce: null }];
+  tell(hello, "https://b.example");
+  tell(hello, "https://discord.com.b.example");
+  for (const odd of [null, "x", [], [1], [1, null], [9, {}], {}]) tell(odd);
+  await new Promise((done) => setTimeout(done));
+  assert.equal(ready, false);
+  tell(hello);
+  await waits;
+  const asked = discord.commands.authorize(question);
+  const { nonce } = said[1][1];
+  tell([1, { nonce, data: { code: "wrong" } }], "https://b.example");
+  tell([1, { nonce: "other", data: { code: "wrong" } }]);
+  tell([1, { nonce, evt: null, data: { code: "right" } }]);
+  assert.deepEqual(await asked, { code: "right" });
+});
+test("a frame does not wait for ever, and hears a no", async () => {
+  await assert.rejects(greet(framed("").view, 1).ready(), /silent/);
+  const { view, said, tell } = framed("?frame_id=3&platform=mobile");
+  const discord = greet(view, 1);
+  assert.equal("sdk_version" in said[0][1], false);
+  const no = discord.commands.authorize(question);
+  tell([1, { nonce: said[1][1].nonce, evt: "ERROR", data: { code: 4002 } }]);
+  await assert.rejects(no, /said no/);
+  const cut = discord.commands.authorize(question);
+  tell([2, { code: 1000 }]);
+  await assert.rejects(cut, /ended/);
 });

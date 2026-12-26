@@ -28,4 +28,4 @@ A library that answers in place of the server, such as Mock Service Worker (MSW)
 | `npm run mock -- --built` | The built app from `dist`, with the security headers of the live one       |
 | `npm run mock -- <file>`  | Your own matches from a `.tyr.json`. Keep that file outside the project    |
 
-`npm run browser` starts it by itself for `browser/signed-in.spec.ts`. Add a test there when a change is only visible to somebody signed in.
+`npm run browser` starts it by itself for `browser/signed-in.spec.ts`. Add a test there when a change is only visible to somebody signed in. `browser/discord.spec.ts` uses it too, and plays Discord around a frame with the app in it.

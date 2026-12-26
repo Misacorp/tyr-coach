@@ -100,6 +100,7 @@ export async function mockServer(now: Date, real?: Report[]) {
     STORAGE_KEY: "x",
     STORAGE_SECRET: "x",
     DISCORD_ID: "1",
+    ACTIVITY: "on",
     DISCORD_SECRET: "x",
     SESSION: "0".repeat(64),
   };
@@ -156,7 +157,7 @@ export async function mockServer(now: Date, real?: Report[]) {
 }
 
 const ours =
-  /^\/(sign-in|signed-in|sign-out|made-up-discord|players|player|mine|insights)(\/|\?|$)/;
+  /^\/(sign-in|signed-in|sign-out|activity|made-up-discord|players|player|mine|insights)(\/|\?|$)/;
 /** Between Vite, which has the files of the app, and the code above. */
 function plugin(answer: (request: Request) => Promise<Response>): Plugin {
   // What Cloudflare adds to each file. Without a certificate, not all of it.
@@ -172,13 +173,15 @@ function plugin(answer: (request: Request) => Promise<Response>): Plugin {
     const origin = headers.get("origin");
     if (origin) headers.set("origin", origin.replace("http:", "https:"));
     // Browsers keep such cookies only over https.
+    // A test that plays Discord's address has them, and says which it is.
+    const played = headers.get("x-played-host");
     const cookies = headers.get("cookie")?.replaceAll("made-up-", "__Host-");
     if (cookies) headers.set("cookie", cookies);
     const body = /^(PUT|POST)$/.test(from.method!)
       ? Readable.toWeb(from)
       : undefined;
     const found = await answer(
-      new Request("https://" + from.headers.host + from.url, {
+      new Request("https://" + (played ?? from.headers.host) + from.url, {
         method: from.method,
         headers,
         body,
@@ -192,7 +195,9 @@ function plugin(answer: (request: Request) => Promise<Response>): Plugin {
       found.headers
         .getSetCookie()
         .map((line) =>
-          line.replace("__Host-", "made-up-").replace("; Secure", ""),
+          played
+            ? line
+            : line.replace("__Host-", "made-up-").replace("; Secure", ""),
         ),
     );
     to.statusCode = found.status;

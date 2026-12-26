@@ -23,10 +23,8 @@ const average = (what: string, x: Counted) =>
 export const msg = {
   unknownTank: "Tank unknown",
   key: "What the symbols mean",
-  timelineKey:
-    "Timeline: team health and lost tanks. Yellow and green bars: your tips. Faded tank: hidden from the enemy. Yellow icon: broken module. Dotted shell: unseen shooter. Circles around a tank: how far it sees, and how close an enemy must be to spot it. Cover and bushes are not counted.",
-  spotted: "Spotted",
-  until: "–",
+  symbols:
+    "Timeline: blue while our team has more health left, salmon while it has less. Skulls are lost tanks, theirs above and ours below. Map: a faded tank is hidden from the enemy, a yellow icon is a broken module, and a dotted shell comes from an unseen shooter. Circles around a tank: how far it sees, and how close an enemy must be to spot it. Cover and bushes are not counted.",
   views: {
     hidden: "Fired while hidden and stayed hidden",
     revealed: "This shot gave the position away",
@@ -47,9 +45,6 @@ export const msg = {
   about: "~",
   keep: "Keep doing this",
   change: "Try next time",
-  watch: "Watch this moment",
-  shells: (hit: number, stopped: number) =>
-    hit + " shells did damage, " + stopped + " were blocked. Front is up.",
   // Each entry says what happened first, then what to do with it.
   advice: {
     crossfire: (n: string) => ({
@@ -155,7 +150,6 @@ export const msg = {
   goodGround: "We dealt more",
   badGround: "We took more",
   evidence: (n: number) => n + (n === 1 ? " match" : " matches"),
-  groundNote: "Where our team dealt or took more damage on this map",
   // On a tank under the pointer, for what its looks already say.
   unspotted: "Unspotted",
   sees: (n: string) => "Sees " + n + " m",
@@ -187,14 +181,24 @@ export const msg = {
   crashNote: "Collision or fall",
   unknownNote: "The recording does not show the cause",
   zoomLevel: "Map zoom",
-  zoomTo: (level: number) => "Zoom " + level + "×",
+  zoomIn: "Zoom in",
+  zoomOut: "Zoom out",
   unseen: "Unseen",
   fire: "Fire",
   crash: "Crash",
   destroyed: "Destroyed",
   damagedBy: "comes from",
   damaged: "goes to",
-  fullLog: "Every hit",
+  fights: "Fights",
+  against: (tanks: string[]) =>
+    tanks.length ? "against " + new Intl.ListFormat("en").format(tanks) : "",
+  hits: (n: number) => n + " hits",
+  tanksLeft: "tanks left,",
+  healthLeft: (n: string) => n + " health",
+  lostAt: (at: string) => "Destroyed at " + at,
+  ahead: "Ahead",
+  behind: "Behind",
+  onMap: "On the map",
   noHits: "No damage taken or dealt",
   unknownSource: "Unknown",
   zoom: "Follow selected tank",
@@ -214,12 +218,12 @@ export const msg = {
   notLoaded: "That match is not loaded here, so this is the last one.",
   explain: (name: string) => "About " + name,
   inReplay: "In replay",
-  notInReplay: "Not in replay",
   inReplayOf: (n: string, usual?: string) =>
     n + " in replay" + (usual ? ", usually " + usual : ""),
   aboutDealt:
     "The scoreboard counts every hit. The replay file misses some, so its hits add up to less.",
-  aboutParts: " Unspotted, Ramming and Glom are parts of those hits.",
+  dealtParts: (found: string, missing: string) =>
+    " In the replay: " + found + ". Not in it: " + missing + ".",
   tally: (
     wins: number,
     losses: number,
@@ -615,11 +619,9 @@ export const msg = {
   you: "You",
   rivals: "Opponents",
   yourTeam: "Our team",
-  health: "Health",
   meters: "m",
   separator: " · ",
   dash: "—",
-  startOver: "Restart",
   next: "Forward 10 seconds",
 };
 export function clock(t: number) {

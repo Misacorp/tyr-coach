@@ -7,12 +7,14 @@ type Props = {
   b: Pick<Brief, "number" | "tank" | "map">;
   // One of many in a list needs to say which match it is about.
   listed?: boolean;
+  // Beside the result of a match, on its picture.
+  small?: boolean;
 };
 /** Use when a player can go to the report of a match. */
-export function ReportLink({ b, listed }: Props) {
+export function ReportLink({ b, listed, small }: Props) {
   return (
     <Link
-      variant={listed ? "badge" : "accent"}
+      variant={listed || small ? "badge" : "accent"}
       href={hrefOf({ page: "match", match: b.number })}
       label={
         listed
@@ -21,7 +23,7 @@ export function ReportLink({ b, listed }: Props) {
       }
       tip={listed ? "" : undefined}
     >
-      <ClipboardList size={listed ? 14 : 18} />
+      <ClipboardList size={listed || small ? 14 : 18} />
       {msg.report}
     </Link>
   );

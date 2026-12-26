@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { exposures, hitRange, spottedAt } from "../src/exposure.ts";
+import { hitRange, spottedAt } from "../src/exposure.ts";
 import type { Match } from "../src/analysis.ts";
 
 const still = (x: number) =>
@@ -44,30 +44,6 @@ const match = (): Match => ({
   ],
 });
 
-test("a spotted stretch pairs its cost with what was dealt in it", () => {
-  const { rows, rest } = exposures(match(), "p1");
-  assert.deepEqual(
-    rows.map((r) => [r.start, r.end, r.taken, r.dealt, r.kills]),
-    [
-      [10, 20, 100, 100, 0],
-      [50, 60, 100, 0, 0],
-    ],
-  );
-  assert.deepEqual(
-    rest.map((h) => h.t),
-    [30],
-  );
-});
-test("later events cannot change an earlier stretch", () => {
-  const m = match();
-  m.spotted!.length = 3;
-  m.hits!.length = 2;
-  m.deaths = [];
-  assert.deepEqual(
-    exposures(m, "p1").rows[0],
-    exposures(match(), "p1").rows[0],
-  );
-});
 test("missing or unclear status is not unspotted", () => {
   const m = match();
   assert.equal(spottedAt(m, "p1", 5), false);
@@ -77,8 +53,6 @@ test("missing or unclear status is not unspotted", () => {
   assert.equal(spottedAt(m, "p1", 12), null);
   delete m.spotted;
   assert.equal(spottedAt(m, "p1", 12), null);
-  assert.equal(exposures(m, "p1").rows.length, 0);
-  assert.equal(exposures(m, "p1").rest.length, 3);
 });
 test("range needs a launch point and a fresh target position", () => {
   const m = match();

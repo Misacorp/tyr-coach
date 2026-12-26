@@ -33,14 +33,13 @@ touch | 48px | primary action | other roles
 content | 1360px | page limit | other roles
 sidebar | 328px | review column | other roles
 roster | 208px | team lists beside the map | other roles
-dock | 56px | playback bar | other roles
-hull | 96px | hit side figure | other roles
-log | 248px | exchange list height | other roles
+dock | 56px | folded menu | other roles
+bar | 80px | playback bar with the timeline | other roles
+rail | 72px | tanks of one team beside the map | other roles
 narrow | 256px | minimum board | other roles
 plot | 720px | maximum board | other roles
 menu | 380px | menu width | other roles
 drawer | 960px | drawer with a table and a map | other roles
-chart | 40px | health plot | other roles
 inset | 12px | inner gutter | other roles
 body | 16px | body | other roles
 caption | 14px | captions | other roles

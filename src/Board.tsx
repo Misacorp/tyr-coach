@@ -4,7 +4,6 @@ import { ourSide, projection } from "./data";
 import { position } from "./analysis";
 import { briefOf } from "./brief";
 import { magnify } from "./camera";
-import { endingName } from "./ending";
 import { useCamera } from "./hooks/useCamera";
 import type { Matches } from "./hooks/useMatches";
 import { useGround } from "./hooks/useGround";
@@ -12,16 +11,19 @@ import { useSpaceKey } from "./hooks/useSpaceKey";
 import { useSpotlight } from "./hooks/useSpotlight";
 import type { Interaction } from "./interactions";
 import { ZoomControls } from "./ZoomControls";
-import { GroundPanel } from "./GroundPanel";
 import type { Report } from "./report";
-import { mapName, msg, when } from "./messages";
 import { ReportLink } from "./ReportLink";
-import { Coach } from "./Coach";
 import { MatchSteps } from "./MatchSteps";
 import { Plot } from "./Plot";
 import { Playback } from "./Playback";
-import { TeamList } from "./TeamList";
-import s from "./board.module.css";
+import { FightList } from "./FightList";
+import { MapMenu, type Shown } from "./MapMenu";
+import { type Moment, momentsOf } from "./moments";
+import { PlayerCard } from "./PlayerCard";
+import { Result } from "./Result";
+import { Subtitle } from "./Subtitle";
+import { TeamRail } from "./TeamRail";
+import s from "./replay.module.css";
 export type Light = Omit<
   ReturnType<typeof useSpotlight>,
   "toggle" | "clear"
@@ -39,15 +41,12 @@ export function Board({ matches, m, start, keep, tell }: Props) {
   const timer = useClock(m.durationS, Math.min(m.durationS, start));
   useSpaceKey(timer.toggle);
   useEffect(() => keep(timer.time), [timer.time]);
-  const [layers, setLayers] = useState({
-    routes: false,
-    deaths: true,
-    key: false,
-  });
+  const [shown, show] = useState<Shown>({ routes: false, deaths: true });
   const [focus, select] = useState(m.squadSuggestion.host);
   const side = ourSide(m);
   const brief = briefOf(m);
-  const heat = useGround(matches, m);
+  const ground = useGround(matches, m);
+  const moments = useMemo(() => momentsOf(m), [m]);
   const full = useMemo(() => projection(m), [m]);
   function place(t: number, id = focus || m.squadSuggestion.host) {
     const track = m.players.find((p) => p.id === id)!.positions;
@@ -74,9 +73,14 @@ export function Board({ matches, m, start, keep, tell }: Props) {
     const at = place(t, host);
     if (at) camera.look(at);
   }
-  const { toggle, clear, ...shown } = useSpotlight(timer.time, timer.playing);
+  // The whole moment decides, so the words do not jump while it plays.
+  function covered({ scene }: Moment) {
+    const at = place(scene.start, m.squadSuggestion.host);
+    return zoom === 1 && !!at && at.y > 520;
+  }
+  const { toggle, clear, ...rest } = useSpotlight(timer.time, timer.playing);
   const light: Light = {
-    ...shown,
+    ...rest,
     choose(id, row) {
       if (!toggle(id, row)) return;
       timer.pause();
@@ -84,19 +88,11 @@ export function Board({ matches, m, start, keep, tell }: Props) {
     },
   };
   // A press anywhere else lets go of the chosen exchange. On the empty map it
-  // does only that, so the tank and its list stay open.
+  // does only that. The next one returns to the player's own tank.
   const released = useRef(false);
-  const list = (team: number) => (
-    <TeamList
-      m={m}
-      team={team}
-      title={team === side ? msg.yourTeam : msg.rivals}
-      time={timer.time}
-      focus={focus}
-      select={select}
-      seek={jump}
-      light={light}
-    />
+  const id = focus || m.squadSuggestion.host;
+  const rail = (team: number) => (
+    <TeamRail m={m} team={team} time={timer.time} chosen={id} select={select} />
   );
   return (
     <div
@@ -108,46 +104,39 @@ export function Board({ matches, m, start, keep, tell }: Props) {
       }}
       onKeyDown={(e) => e.key === "Escape" && clear()}
     >
-      <div className={s.ours}>
-        <div className={s.title}>
-          <ReportLink b={brief} />
+      <div className={s.column}>
+        <Result b={brief} slim>
           <MatchSteps matches={matches} number={m.number} page="replay" />
-        </div>
-        <Coach m={m} start={start} time={timer.time} seek={teach} />
-        {list(side)}
+          <ReportLink b={brief} small />
+        </Result>
+        <PlayerCard m={m} id={id} time={timer.time} />
+        <FightList m={m} id={id} time={timer.time} seek={jump} light={light} />
       </div>
+      {rail(side)}
       <div className={s.map}>
         <Plot
           m={m}
           time={timer.time}
           speed={timer.speed}
-          focus={focus}
+          focus={id}
           select={(id) => (id || !released.current) && select(id)}
           spot={light.spot}
           view={view}
           drag={camera.drag}
           pannable={zoom > 1}
-          routes={layers.routes}
-          deaths={layers.deaths}
-          cells={heat.cells}
+          routes={shown.routes}
+          deaths={shown.deaths}
+          cells={ground.cells}
         />
         <ZoomControls camera={camera} />
-        <GroundPanel {...heat} />
-        {layers.key && <p className={s.legend}>{msg.timelineKey}</p>}
+        <Subtitle moments={moments} time={timer.time} above={covered} />
       </div>
-      <div className={s.rivals}>
-        <p className={s.title}>
-          {[mapName(m.map), endingName(brief), when(m)]
-            .filter(Boolean)
-            .join(msg.separator)}
-        </p>
-        {list(1 - side)}
-      </div>
+      {rail(1 - side)}
       <Playback
         m={m}
+        moments={moments}
         timer={timer}
-        layers={layers}
-        change={setLayers}
+        teach={teach}
         tell={
           tell &&
           (() => {
@@ -155,7 +144,9 @@ export function Board({ matches, m, start, keep, tell }: Props) {
             tell(undefined, timer.time);
           })
         }
-      />
+      >
+        <MapMenu shown={shown} change={show} ground={ground} />
+      </Playback>
     </div>
   );
 }

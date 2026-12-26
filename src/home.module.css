@@ -90,7 +90,8 @@
   font-size: var(--figure);
   line-height: var(--dense);
 }
-.duel > svg {
+.bar {
+  display: block;
   width: 100%;
   height: var(--section);
 }
@@ -136,4 +137,25 @@
     opacity: 0;
     transform: translateY(12px);
   }
+}
+/* A strip above the story of a replay. Two rows, each with one thing to press,
+ * because the column can be narrow. */
+.slim {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--control);
+  padding: var(--tight) var(--control);
+}
+.slim > div {
+  display: contents;
+}
+.slim .verdict {
+  font-size: var(--body);
+  white-space: nowrap;
+}
+.slim small {
+  position: relative;
+  grid-row: 2;
+  align-self: center;
+  line-height: var(--dense);
 }

@@ -1,0 +1,623 @@
+/* The square map takes the height above the bar. One column tells the story of
+ * one tank, and both teams stand on either side of the map. */
+.layout {
+  display: grid;
+  height: 100dvh;
+  grid-template-columns:
+    minmax(0, 1fr)
+    var(--rail)
+    min(
+      100dvh - var(--bar),
+      100vw - var(--dock) - 2 * var(--rail) - var(--narrow)
+    )
+    var(--rail);
+  grid-template-rows: minmax(0, 1fr) var(--bar);
+}
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--control);
+  justify-self: end;
+  width: 100%;
+  max-width: calc(2 * var(--narrow));
+  min-height: 0;
+  padding: var(--control);
+}
+.column > * {
+  flex: none;
+}
+.map {
+  position: relative;
+  align-self: center;
+  aspect-ratio: 1;
+  background: var(--surface);
+}
+/* The tank that the page is about. Its side has the color of the edge. */
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--control);
+  padding: var(--control) var(--group);
+  border: var(--hair) solid var(--line);
+  border-left: var(--ring) solid currentColor;
+  background: var(--panel);
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: var(--group);
+}
+.who > img {
+  width: 28%;
+  max-width: var(--portrait);
+}
+.who > div {
+  flex: 1;
+  min-width: 0;
+}
+.who h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.who p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--caption);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.health {
+  display: flex;
+  align-items: center;
+  gap: var(--control);
+}
+.health span {
+  display: flex;
+  align-items: center;
+  gap: var(--tight);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: var(--caption);
+  font-weight: var(--bold);
+}
+.life {
+  display: block;
+  width: 100%;
+  height: var(--tight);
+}
+.trade {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  color: var(--text);
+}
+.trade div:last-child {
+  text-align: right;
+}
+.trade dt {
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--micro);
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+}
+.trade div:last-child dt {
+  justify-content: flex-end;
+}
+.trade dd {
+  margin: 0;
+  font-size: var(--heading);
+  font-weight: var(--bold);
+  line-height: var(--dense);
+}
+.card > svg {
+  height: var(--inset);
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--group);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: var(--caption);
+}
+.facts li {
+  display: flex;
+  align-items: center;
+  gap: var(--tight);
+}
+.facts b {
+  color: var(--text);
+}
+/* One line for each fight. Only the one at the playhead shows its hits. */
+.column > .fights {
+  position: relative;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  border: var(--hair) solid var(--line);
+  background: var(--panel);
+  font-size: var(--caption);
+}
+.none {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--caption);
+}
+.fight + .fight {
+  border-top: var(--hair) solid var(--line);
+}
+.open {
+  background: var(--raised);
+}
+.brief {
+  flex: 1;
+  display: grid;
+  grid-template-columns:
+    var(--target) minmax(0, 1.4fr) var(--target) minmax(0, 1fr)
+    var(--target);
+  align-items: center;
+  gap: var(--control);
+  color: var(--text);
+}
+.brief,
+.volley b {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.brief svg {
+  width: 100%;
+  height: var(--control);
+}
+.brief .dealt {
+  text-align: right;
+}
+.brief time {
+  color: var(--muted);
+  font-weight: var(--normal);
+}
+.open time,
+.later time {
+  color: var(--text);
+}
+.open time {
+  font-weight: var(--bold);
+}
+/* Up to three tanks, one behind the other where there is no room. */
+.foes {
+  display: flex;
+}
+.foes img {
+  flex: 0 1 auto;
+  min-width: 0;
+  object-fit: contain;
+}
+.dealt {
+  color: var(--friendly);
+}
+.taken {
+  color: var(--ember);
+}
+.later .brief,
+.ahead .volley {
+  opacity: 0.8;
+}
+.now {
+  background: var(--line);
+}
+.volley {
+  flex: 1;
+  display: grid;
+  grid-template-columns: var(--touch) auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--control);
+}
+.volley b {
+  display: flex;
+  justify-content: flex-end;
+}
+.volley > span {
+  display: flex;
+  align-items: center;
+  gap: var(--tight);
+  color: var(--text);
+}
+.volley small {
+  padding-left: var(--tight);
+  font-weight: var(--normal);
+}
+.volley .marks {
+  color: var(--muted);
+}
+.marks .warn {
+  display: flex;
+  color: var(--highlight);
+}
+/* One team, from top to bottom beside the map. */
+.rail {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--panel);
+}
+.rail header {
+  display: grid;
+  justify-items: center;
+  padding: var(--control) 0;
+  border-bottom: var(--hair) solid var(--line);
+  line-height: var(--dense);
+}
+.rail header b {
+  font-size: var(--heading);
+}
+.rail h2 {
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: var(--micro);
+  font-weight: var(--normal);
+  text-transform: uppercase;
+}
+.rail > div {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+.rail img {
+  width: 80%;
+  height: 50%;
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.rail button > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rail .life {
+  width: 80%;
+  margin-top: var(--tight);
+}
+.unseen img {
+  opacity: 0.6;
+}
+.gone img {
+  opacity: 0.3;
+  filter: grayscale(1);
+}
+.gone button > span {
+  color: var(--muted);
+  font-weight: var(--normal);
+}
+/* On the faded picture. */
+.gone button > svg:first-of-type {
+  position: absolute;
+  top: 24%;
+}
+.us {
+  color: var(--friendly);
+}
+.them {
+  color: var(--opponent);
+}
+.zoom {
+  position: absolute;
+  top: var(--control);
+  right: var(--control);
+  display: grid;
+  justify-items: center;
+  background: var(--veil);
+  font-family: var(--mono);
+  font-size: var(--micro);
+}
+/* A tip, as words on the map while its moment plays. */
+.subtitle {
+  position: absolute;
+  bottom: var(--group);
+  left: 50%;
+  translate: -50%;
+  display: flex;
+  align-items: center;
+  gap: var(--control);
+  width: max-content;
+  max-width: 76%;
+  padding: var(--control) var(--group);
+  border-left: var(--ring) solid currentColor;
+  background: var(--veil);
+  pointer-events: none;
+}
+.high {
+  top: var(--group);
+  bottom: auto;
+}
+.subtitle svg {
+  flex: none;
+}
+.subtitle p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--caption);
+  text-wrap: pretty;
+}
+.subtitle b {
+  display: block;
+  color: var(--text);
+  font-size: var(--body);
+}
+.good {
+  color: var(--gain);
+}
+.better {
+  color: var(--highlight);
+}
+/* The bar below everything. */
+.bar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--group);
+  padding: 0 var(--control);
+  border-top: var(--hair) solid var(--guide);
+  background: var(--panel);
+  font-size: var(--caption);
+}
+.keys {
+  display: flex;
+  align-items: center;
+  gap: var(--tight);
+}
+.clock {
+  min-width: var(--dock);
+  padding-left: var(--control);
+  font-family: var(--mono);
+  font-size: var(--heading);
+  font-weight: var(--bold);
+  font-variant-numeric: tabular-nums;
+}
+.story {
+  flex: 1;
+  display: grid;
+  /* Words, and the line itself with the tips above it. */
+  grid-template-columns: var(--dock) minmax(0, 1fr);
+  min-width: 0;
+}
+.lessons {
+  grid-column: 2;
+  display: flex;
+}
+.lessons > * {
+  flex: 0 1 auto;
+  white-space: nowrap;
+}
+.lessons > span {
+  min-width: 0;
+}
+.lessons .now {
+  background: currentColor;
+}
+.lessons button {
+  color: inherit;
+  border-left: var(--ring) solid currentColor;
+}
+.lessons .now button,
+.lessons .now button:hover {
+  background: transparent;
+  color: var(--ink);
+}
+.timeline {
+  display: contents;
+}
+.timeline p {
+  grid-column: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  margin: 0;
+  font-family: var(--mono);
+  font-size: var(--micro);
+}
+.timeline svg {
+  pointer-events: none;
+}
+.timeline [role="group"] > div > svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+.even {
+  color: var(--line);
+}
+.fell {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+.fell.ours {
+  top: auto;
+  bottom: 0;
+}
+.fell svg {
+  margin-right: calc(-1 * var(--control));
+}
+.fell.later {
+  opacity: 0.6;
+}
+.layers {
+  position: relative;
+}
+.layers section {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  z-index: 2;
+  width: var(--narrow);
+  margin-bottom: var(--group);
+  padding: var(--control);
+  border: var(--hair) solid var(--line);
+  background: var(--panel);
+  box-shadow: var(--float);
+}
+.layers section button[aria-pressed="true"] svg {
+  color: var(--primary);
+}
+.layers p {
+  margin: 0;
+  padding: var(--tight) var(--control);
+  color: var(--muted);
+  font-size: var(--micro);
+}
+/* Squarer windows have no room on both sides. Everything stands to the right
+ * of the map, and each team is a block of tanks. */
+@media (max-aspect-ratio: 3/2) {
+  .layout {
+    grid-template-columns:
+      min(100dvh - var(--bar), 100vw - var(--dock) - var(--roster))
+      minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto minmax(0, 1fr) var(--bar);
+  }
+  .map {
+    grid-column: 1;
+    grid-row: 1 / 6;
+  }
+  .column {
+    display: contents;
+  }
+  .column > *,
+  .rail {
+    grid-column: 2;
+  }
+  .column > :nth-child(1) {
+    grid-row: 1;
+  }
+  .column > :nth-child(2) {
+    grid-row: 4;
+  }
+  .column > :nth-child(3) {
+    grid-row: 5;
+    align-self: start;
+    max-height: 100%;
+  }
+  .rail {
+    grid-row: 2;
+  }
+  .rail.them {
+    grid-row: 3;
+  }
+  .bar {
+    grid-row: 6;
+  }
+  .card {
+    padding: var(--control);
+  }
+  .rail header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-direction: row-reverse;
+    padding: var(--tight) var(--control);
+  }
+  .rail header b {
+    font-size: var(--body);
+  }
+  .rail > div {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: var(--dock);
+    gap: 0 var(--tight);
+  }
+  .rail button > span {
+    font-weight: var(--normal);
+  }
+  .brief {
+    grid-template-columns: var(--target) minmax(0, 1fr) var(--target) var(
+        --target
+      );
+    gap: var(--tight);
+  }
+  .brief svg {
+    display: none;
+  }
+}
+/* Low ones as well: the pictures are enough, and names wait in the tooltip. */
+@media (max-aspect-ratio: 3/2) and (max-height: 700px) {
+  .rail > div {
+    grid-auto-rows: var(--target);
+  }
+  .rail button > span {
+    display: none;
+  }
+  .rail img {
+    height: 70%;
+  }
+  .card {
+    gap: var(--tight);
+  }
+  .who > img {
+    width: 20%;
+  }
+}
+/* Upright windows scroll, with the map on top. */
+@media (max-aspect-ratio: 4/5), (max-width: 600px) {
+  .layout {
+    height: auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  .map {
+    grid-row: 1;
+  }
+  .bar {
+    grid-row: 2;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding: var(--control);
+  }
+  .story {
+    order: 1;
+    flex: 1 0 100%;
+  }
+  .column > *,
+  .rail {
+    grid-column: 1;
+  }
+  .column > :nth-child(1) {
+    grid-row: 3;
+  }
+  .rail {
+    grid-row: 4;
+  }
+  .rail.them {
+    grid-row: 5;
+  }
+  .column > :nth-child(2) {
+    grid-row: 6;
+  }
+  .column > :nth-child(3) {
+    grid-row: 7;
+    max-height: none;
+  }
+  .subtitle {
+    width: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    max-width: none;
+    translate: none;
+  }
+  .high {
+    top: 0;
+    bottom: auto;
+  }
+}

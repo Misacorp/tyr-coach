@@ -1,12 +1,6 @@
 import type { Match, ModuleName } from "./analysis.ts";
-import { exposures, hitRange, type Exposure } from "./exposure.ts";
-import {
-  revealAt,
-  shotView,
-  sideOfHit,
-  type ShotView,
-  type Side,
-} from "./shots.ts";
+import { hitRange } from "./exposure.ts";
+import { shotView, sideOfHit, type ShotView, type Side } from "./shots.ts";
 
 type Hit = NonNullable<Match["hits"]>[number];
 type Broken = NonNullable<Match["modules"]>[number];
@@ -143,52 +137,6 @@ export function interactions(m: Match, id: string): Interaction[] {
       });
   }
   return rows.sort((a, b) => a.t - b.t);
-}
-
-type Stretch = Pick<Exposure, "start" | "end">;
-export type Group = { stretch: Stretch | null; rows: Interaction[] };
-
-// Split a log at every spotted change. A shot that gave the tank away belongs
-// to the stretch it started. Quiet stretches stay, to show every change.
-export function grouped(m: Match, id: string, rows: Interaction[]): Group[] {
-  const stretches = exposures(m, id).rows;
-  const of = (row: Interaction) => {
-    const start =
-      row.view === "revealed" && row.fired !== null
-        ? revealAt(m, id, row.fired)
-        : undefined;
-    return (
-      stretches.find((s) =>
-        start === undefined
-          ? row.t >= s.start - 0.3 && row.t <= s.end + 0.5
-          : s.start === start,
-      ) ?? null
-    );
-  };
-  const groups: Group[] = [];
-  for (const row of rows) {
-    const stretch = of(row);
-    const last = groups.at(-1);
-    if (last && last.stretch === stretch) last.rows.push(row);
-    else groups.push({ stretch, rows: [row] });
-  }
-  const empty = stretches.filter((s) => !groups.some((g) => g.stretch === s));
-  const at = (g: Group) => g.stretch?.start ?? g.rows[0].t;
-  // A quiet stretch can fall between two hidden rows. Split them there.
-  const split = groups.flatMap((g) => {
-    if (g.stretch) return g;
-    const parts: Group[] = [{ stretch: null, rows: [] }];
-    for (const row of g.rows) {
-      const before = parts.at(-1)!.rows.at(-1);
-      if (before && empty.some((s) => s.start > before.t && s.start <= row.t))
-        parts.push({ stretch: null, rows: [] });
-      parts.at(-1)!.rows.push(row);
-    }
-    return parts;
-  });
-  return [...split, ...empty.map((s) => ({ stretch: s, rows: [] }))].sort(
-    (a, b) => at(a) - at(b),
-  );
 }
 
 // Parts of one tank that do not work at this moment.

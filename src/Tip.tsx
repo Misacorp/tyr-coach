@@ -1,7 +1,6 @@
 import {
   ChevronRight,
   MessageSquareText,
-  Play,
   ThumbsUp,
   TrendingUp,
 } from "lucide-react";
@@ -9,13 +8,11 @@ import type { ReactNode } from "react";
 import type { Finding } from "./advice";
 import { Button } from "./ui/Button";
 import { Link } from "./ui/Link";
-import { clock, count, msg } from "./messages";
+import { count, msg } from "./messages";
 import s from "./board.module.css";
 type Props = {
   finding: Omit<Finding, "weight">;
-  // Jump to the moment in the replay on screen.
-  seek?: (t: number) => void;
-  // Or let the whole tip choose what a preview shows.
+  // Let the whole tip choose what a preview shows.
   choose?: () => void;
   chosen?: boolean;
   // Or lead to the report, where it plays.
@@ -26,10 +23,9 @@ type Props = {
 };
 /** Use when telling a player one thing to repeat or to try, with its moment. */
 export function Tip(props: Props) {
-  const { finding: f, seek, choose, chosen, href, tell, children } = props;
+  const { finding: f, choose, chosen, href, tell, children } = props;
   const { title, detail } = msg.advice[f.kind](count(f.amount), count(f.of));
   const Icon = f.good ? ThumbsUp : TrendingUp;
-  const t = f.t;
   return (
     <div
       className={[s.advice, f.good ? s.keep : s.change, chosen && s.chosenTip]
@@ -52,12 +48,6 @@ export function Tip(props: Props) {
           </Link>
         ) : (
           title
-        )}
-        {t !== null && seek && (
-          <Button variant="small" tip={msg.watch} action={() => seek(t)}>
-            <Play size={12} />
-            {clock(t)}
-          </Button>
         )}
         {tell && (
           <span className={s.over}>

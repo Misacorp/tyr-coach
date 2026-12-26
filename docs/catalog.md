@@ -185,6 +185,8 @@ type Props = {
     | "cover"
     // A picture with its name.
     | "tile"
+    // A tank above its name.
+    | "unit"
     | "nav";
   pressed?: boolean;
   // For a button that shows or hides what follows it.

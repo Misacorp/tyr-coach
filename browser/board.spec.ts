@@ -8,8 +8,16 @@ async function replay(page: Page) {
   await page.goto("/");
   await page.getByRole("link", { name: "View full replay" }).first().click();
   // It opens at the moment of the tip. The tests start at the beginning.
-  await page.getByRole("button", { name: "Restart" }).click();
+  await page.getByRole("slider").press("Home");
   await page.mouse.move(0, 0);
+}
+/** One of the switches behind the button for the map. */
+async function layer(page: Page, name: string) {
+  const all = page.getByRole("region", { name: "On the map" });
+  if (!(await all.count()))
+    await page.getByRole("button", { name: "On the map" }).click();
+  await all.getByRole("button", { name }).click();
+  return all.getByRole("button", { name });
 }
 const clean = async (page: Page, part = "html") => {
   const axe = new AxeBuilder({ page }).include(part);
@@ -28,11 +36,13 @@ for (const [width, height] of sizes) {
     const slider = page.getByRole("slider");
     await expect(slider).toBeVisible();
     await expect(page.getByRole("region", { name: "Our team" })).toBeVisible();
-    // The numbers have a name, and nothing in the header is cut off.
+    // The number has a name, and nothing in the header is cut off.
     for (const name of ["Our team", "Opponents"]) {
-      const head = page.getByRole("region", { name }).locator("header");
-      await expect(head.getByText("Health")).toBeVisible();
+      const team = page.getByRole("region", { name });
+      const head = team.locator("header");
+      await expect(head).toHaveText(/^8/);
       expect(await head.evaluate((x) => x.scrollWidth - x.clientWidth)).toBe(0);
+      await expect(team.getByRole("button")).toHaveCount(8);
     }
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
@@ -42,7 +52,7 @@ for (const [width, height] of sizes) {
       .getByRole("img", { name: "Replay positions in metres" })
       .boundingBox())!;
     if (width > height) {
-      expect(plot.height).toBe(height - 56);
+      expect(plot.height).toBe(height - 80);
       expect(
         await page.evaluate(() => document.documentElement.scrollHeight),
       ).toBe(height);
@@ -60,10 +70,15 @@ for (const [width, height] of sizes) {
     const zoom = page.getByRole("button", { name: "Follow selected tank" });
     await zoom.click();
     await expect(zoom).toHaveAttribute("aria-pressed", "true");
-    await page.getByRole("button", { name: "Routes" }).click();
+    await layer(page, "Routes");
+    await clean(page);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Routes" })).toHaveCount(0);
     await slider.focus();
     await page.keyboard.press("Home");
-    await expect(page.getByRole("button", { name: "Restart" })).toBeDisabled();
+    await expect(
+      page.getByRole("button", { name: "Back 10 seconds" }),
+    ).toBeDisabled();
     await slider.press("ArrowRight");
     await expect(slider).toHaveValue("1");
     await page.getByRole("button", { name: "Play", exact: true }).click();
@@ -89,9 +104,10 @@ test("select, deselect, scrub and inspect hits", async ({ page }) => {
   await expect(map.getByText("Ikarus", { exact: true })).toBeVisible();
   await expect(map.getByText("Leaf", { exact: true })).toBeVisible();
   await enemy.click();
-  const row = page.getByRole("button", { name: /Ikarus.*Leaf/ });
+  const row = page.getByRole("button", { name: /^Ikarus · Leaf/ });
   await expect(row).toHaveAttribute("aria-pressed", "true");
   // One hit row jumps to its exact time and names both tanks on the map.
+  await slider.fill("160");
   await page
     .getByRole("button", { name: /comes from/ })
     .first()
@@ -100,21 +116,26 @@ test("select, deselect, scrub and inspect hits", async ({ page }) => {
   await expect(map.getByText("Parallax", { exact: true })).toBeVisible();
   await clean(page);
   // The first press on the empty map ends the focus on that hit, the next one
-  // lets go of the tank.
+  // returns to the own tank.
   await map.click({ position: { x: 12, y: 200 } });
   await expect(row).toHaveAttribute("aria-pressed", "true");
   await map.click({ position: { x: 12, y: 200 } });
   await expect(row).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByRole("button", { name: / · You · / })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 });
 test("the hit list holds everything and follows the playhead", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1024, height: 500 });
   await replay(page);
   // Your own tank is open from the start, with its summary.
   await expect(
     page.getByRole("region", { name: "Match summary" }),
   ).toBeVisible();
-  const log = page.getByRole("toolbar", { name: "Every hit" }).locator("..");
+  const log = page.getByRole("toolbar", { name: "Fights" }).locator("..");
   const place = () => log.evaluate((box) => box.scrollTop);
   await expect(log).toBeVisible();
   expect(await place()).toBe(0);
@@ -141,9 +162,9 @@ test("good and bad ground is one switch over the replay", async ({ page }) => {
   const colors = map.locator("[data-ground]");
   const tanks = map.locator("[data-player]");
   const before = await tanks.count();
-  const button = page.getByRole("button", { name: "Good and bad ground" });
   await expect(colors).toHaveCount(0);
-  await button.click();
+  const button = await layer(page, "Good and bad ground");
+  await expect(button).toHaveAttribute("aria-pressed", "true");
   await expect(colors).toBeVisible();
   await expect(page.getByText("1 match")).toBeVisible();
   await expect(tanks).toHaveCount(before);
@@ -331,7 +352,7 @@ test("zoom levels, dragging and following", async ({ page }) => {
   const tank = map.locator('[data-player="p15"]');
   const place = () => tank.getAttribute("transform");
   const start = await place();
-  await page.getByRole("button", { name: "2×" }).click();
+  await page.getByRole("button", { name: "Zoom in" }).click();
   const zoomed = await place();
   expect(zoomed).not.toBe(start);
   const box = (await map.boundingBox())!;
@@ -342,7 +363,7 @@ test("zoom levels, dragging and following", async ({ page }) => {
   await page.mouse.move(x + 60, y - 60, { steps: 3 });
   await page.mouse.up();
   expect(await place()).not.toBe(zoomed);
-  await page.getByRole("button", { name: "1×" }).first().click();
+  await page.getByRole("button", { name: "Zoom out" }).click();
   expect(await place()).toBe(start);
 });
 test("errors and recovery", async ({ page }) => {
@@ -376,10 +397,10 @@ test("errors and recovery", async ({ page }) => {
 test("a summary finding opens its moment", async ({ page }) => {
   await replay(page);
   const summary = page.getByRole("region", { name: "Match summary" });
-  await expect(summary.getByRole("img", { name: /shells/ })).toBeVisible();
+  await expect(summary).toBeVisible();
   await page
     .getByRole("region", { name: "Your tips" })
-    .getByRole("button", { name: /\d:\d\d/ })
+    .getByRole("button")
     .first()
     .click();
   await expect(page.getByRole("slider")).not.toHaveValue("0");
@@ -390,7 +411,7 @@ test("one chosen hit stands out until something else is pressed", async ({
 }) => {
   await replay(page);
   const map = page.getByRole("img", { name: "Replay positions in metres" });
-  const log = page.getByRole("toolbar", { name: "Every hit" });
+  const log = page.getByRole("toolbar", { name: "Fights" });
   const strong = () =>
     map
       .locator("[data-player]")
@@ -399,7 +420,7 @@ test("one chosen hit stands out until something else is pressed", async ({
       );
   const everyone = await strong();
   expect(everyone).toBeGreaterThan(10);
-  const hit = log.getByRole("button").first();
+  const hit = log.locator("[data-row]").getByRole("button").first();
   // Pointing at a row does nothing while the playhead is elsewhere.
   await hit.hover();
   expect(await strong()).toBe(everyone);
@@ -419,7 +440,7 @@ test("one chosen hit stands out until something else is pressed", async ({
   const undo = [
     () => page.keyboard.press("Escape"),
     () => map.click({ position: { x: 12, y: 200 } }),
-    () => page.getByRole("button", { name: "Lost tanks" }).click(),
+    () => layer(page, "Lost tanks"),
     () => page.getByRole("button", { name: "Play", exact: true }).click(),
   ];
   for (const act of undo) {
@@ -575,7 +596,7 @@ test("space plays and pauses the replay whatever has the focus", async ({
   page,
 }) => {
   await replay(page);
-  const routes = page.getByRole("button", { name: "Routes" });
+  const routes = await layer(page, "Lost tanks");
   const pause = page.getByRole("button", { name: "Pause" });
   for (const place of [
     routes,
@@ -773,7 +794,7 @@ test("the hit list is one tab stop with arrow keys inside", async ({
   page,
 }) => {
   await replay(page);
-  const log = page.getByRole("toolbar", { name: "Every hit" });
+  const log = page.getByRole("toolbar", { name: "Fights" });
   const rows = log.getByRole("button");
   await rows.first().focus();
   await page.keyboard.press("ArrowDown");
@@ -958,26 +979,24 @@ test("the scoreboard's damage leads, next to what the replay holds", async ({
   const summary = page.getByRole("region", { name: "Match summary" });
   const lessons = page.getByRole("region", { name: "Your tips" });
   await lessons.getByRole("button", { name: "Good trade" }).click();
-  await expect(lessons.getByText(tip)).toBeVisible();
+  // The words of a tip lie on the map while its moment plays.
+  await expect(page.getByText(tip)).toBeVisible();
   await expect(summary.getByText("4,321", { exact: true })).toBeVisible();
   // The two parts add up to the total, and a popup says why there are two.
-  const amount = async (name: string) =>
-    Number(
-      (await summary
-        .getByText(name, { exact: true })
-        .locator("xpath=following-sibling::dd")
-        .textContent())!.replace(",", ""),
-    );
-  expect((await amount("In replay")) + (await amount("Not in replay"))).toBe(
-    4321,
-  );
   // A real pointer comes from somewhere else first.
   await summary.getByText("Taken", { exact: true }).hover();
   await summary.getByRole("button", { name: "About Dealt" }).hover();
-  await expect(page.getByRole("tooltip")).toContainText("scoreboard");
+  const why = page.getByRole("tooltip");
+  await expect(why).toContainText("scoreboard");
+  const [found, missing] = (await why.textContent())!
+    .match(/[\d,]+(?=\.)/g)!
+    .map((n) => Number(n.replace(",", "")));
+  expect(found + missing).toBe(4321);
 });
 
-test("both teams stay in view in a square window", async ({ page }) => {
+test("both teams and the fights stay in view in squarer windows", async ({
+  page,
+}) => {
   await page.goto("/#/match/1/replay");
   for (const [width, height] of [
     [900, 1000],
@@ -986,23 +1005,60 @@ test("both teams stay in view in a square window", async ({ page }) => {
     [1450, 1000],
     [1000, 760],
     [900, 800],
+    [900, 620],
+    [1024, 600],
   ]) {
     await page.setViewportSize({ width, height });
-    const box = async (name: string) =>
-      (await page.getByRole("region", { name }).locator("..").boundingBox())!;
-    for (const name of ["Our team", "Opponents"]) {
-      const { x, y, width: wide, height: tall } = await box(name);
-      expect(y + tall).toBeLessThanOrEqual(height);
-      expect(tall).toBeGreaterThan(200);
-      // No empty strip beside the lists.
-      expect(Math.round(x + wide)).toBe(width);
-    }
-    const rivals = page.getByRole("region", { name: "Opponents" });
-    for (const tank of await rivals.getByRole("button").all())
-      await expect(tank).toBeInViewport({ ratio: 1 });
+    // Every tank of both teams, and at least one line of the fights.
+    for (const name of ["Our team", "Opponents"])
+      for (const tank of await page
+        .getByRole("region", { name })
+        .getByRole("button")
+        .all())
+        await expect(tank).toBeInViewport({ ratio: 1 });
+    const {
+      x,
+      y,
+      width: wide,
+      height: tall,
+    } = (await page
+      .getByRole("toolbar", { name: "Fights" })
+      .locator("..")
+      .boundingBox())!;
+    expect(tall).toBeGreaterThan(48);
+    expect(y + tall).toBeLessThanOrEqual(height - 80);
+    // Nothing is cut off at the side.
+    expect(x + wide).toBeLessThanOrEqual(width);
+    const map = (await page
+      .getByRole("img", { name: "Replay positions in metres" })
+      .boundingBox())!;
+    expect(map.width).toBeGreaterThan(0.6 * Math.min(width, height));
   }
 });
-
+test("the words of a tip show with its moment, clear of the own tank", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 600 });
+  await replay(page);
+  const tips = page
+    .getByRole("region", { name: "Your tips" })
+    .getByRole("button");
+  const map = page.getByRole("img", { name: "Replay positions in metres" });
+  const around = map.locator("..");
+  expect(await tips.count()).toBeGreaterThan(0);
+  for (const tip of await tips.all()) {
+    const name = (await tip.textContent())!;
+    await tip.click();
+    const words = around.getByText(name, { exact: true });
+    await expect(words).toBeVisible();
+    const box = (await words.locator("../..").boundingBox())!;
+    const tank = (await map.locator('[data-player="p1"]').boundingBox())!;
+    const middle = tank.y + tank.height / 2;
+    expect(middle < box.y || middle > box.y + box.height).toBe(true);
+    await page.getByRole("slider").press("End");
+    await expect(words).toHaveCount(0);
+  }
+});
 test("controls next to each other keep a gap", async ({ page }) => {
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height });

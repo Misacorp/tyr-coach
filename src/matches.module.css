@@ -119,35 +119,6 @@
   flex: 1;
   min-width: 0;
 }
-/* The player's own lessons in the replay. */
-.coach {
-  display: grid;
-  gap: var(--tight);
-  padding: var(--control) 0;
-}
-.coach h2 {
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: var(--micro);
-  letter-spacing: var(--tracking);
-  text-transform: uppercase;
-}
-.coach > div {
-  padding-left: 0;
-  background: var(--panel);
-}
-.coach p {
-  margin: 0;
-  padding: 0 var(--control) var(--control);
-  color: var(--muted);
-  font-size: var(--caption);
-}
-.coach .now {
-  background: var(--raised);
-}
-.grow {
-  flex: 1;
-}
 @media (max-width: 900px) {
   .page {
     grid-template-columns: minmax(0, 1fr);

@@ -85,7 +85,7 @@ Everything in the menu reaches from edge to edge, the logo too, so that the whol
 | Home           | How did it go, and what now? | The report of the newest match, and a quiet button that looks for a newer one                 |
 | Recent matches | Which match was that?        | Every match, a page of 20 at a time, with a quick look at the one under the pointer           |
 | Report         | How did this match go?       | Result, one tip to try and one to repeat, dealt against taken, an action replay of the moment |
-| Replay         | What exactly happened there? | The map as large as possible, both teams, exchanges in step with the timeline                 |
+| Replay         | What exactly happened there? | The map as large as possible, one tank and its fights beside it, tips on the timeline         |
 | Patterns       | What keeps happening?        | Five graphs, for any tank, map and time                                                       |
 | Settings       | Who am I here?               | The player, own insights, and signing out                                                     |
 
@@ -138,28 +138,43 @@ Recent matches and Patterns share one **Filter** button (`src/Filters.tsx`, owne
 
 ## The replay page
 
-The tips stand above the own team as **Your tips**, whichever tank is open. A press goes to the moment. A second press, while that moment is on screen, closes the tip.
+The owner found this page crowded: scoreboard, controls and team lists all asked for attention at once. Two drafts were shown on 26 December 2026. **Story** won over **Broadcast**, which laid the teams over the map like a sports program and hid tanks behind them.
+
+The page tells the match of **one tank** at a time. Your own is open at the start, and a press on the empty map returns to it.
+
+| Part             | What it says                                          | File                 |
+| ---------------- | ----------------------------------------------------- | -------------------- |
+| Strip on top     | How the match ended, and the way to its report        | `src/Result.tsx`     |
+| Card             | Whose story this is: health now, dealt against taken  | `src/PlayerCard.tsx` |
+| Fights           | One line for each fight. Only the current one is open | `src/FightList.tsx`  |
+| Teams            | A strip of tanks on each side of the map              | `src/TeamRail.tsx`   |
+| Words on the map | A tip, only while its moment plays                    | `src/Subtitle.tsx`   |
+| Bar              | Who was ahead, who was lost when, and your tips       | `src/Playback.tsx`   |
+
+- **Details wait.** Player names, exact health and the time a tank was lost show on pointing. A line of the fights says who and how much. Its popup lists each hit.
+- **Teams.** The number on top counts the tanks left. The bar under a tank is its health, and a lost one is faded, with a skull.
+- **Tips stand at their moment**, above the timeline, whichever tank is open. A press plays the moment. The words then lie on the map, at the bottom, or at the top when your tank would be under them. A tip about the whole match has no moment, so it stands only in the report.
+- **The line shows who was ahead** in team health: blue above for us, salmon below for them. It starts at the first loss. Skulls of opponents stand above it and ours below.
+- **Layers** of the map wait behind one button, "On the map": good and bad ground, routes, lost tanks and what the symbols mean.
+- **Windows.** A wide one has the story on the left and a team on each side. A squarer one has everything to the right of the map, with each team as two rows of four, because strips on both sides would shrink the map. A low one drops the names there. An upright one scrolls, with the map and the bar first.
 
 A tank under the pointer shows two circles: a faint one for how far it sees, and a yellow one for how close an opponent must be to spot it. They appear only then, because sixteen pairs would hide the map. The number stands on the circle. What the numbers rest on is in [replays](replays.md#sight). Bushes and hills are not in the recording, so no tip uses the circles.
 
-## Team lists in the replay
+Dropped with this layout. Do not bring these back without the owner:
 
-The owner found that the team names blended in with the tanks and that nothing said what the numbers were (version 19). Now:
-
-- The header is a band in monospaced capitals. It stays in view while the list scrolls, and names the numbers below it once: Health.
-- Everything in that column is health. A lost tank shows a skull above the time it was lost, in a muted color, so a time never reads as health.
-- The name, the player and the health bar of one tank are closer together than two tanks are.
-- The open tank has a lighter background around everything that belongs to it.
-- What a number is stands above it, not beside it. In a column of 192 pixels, a word beside the number cut off the names of tanks.
-- In a window that is about square, both lists stand to the right of the map, one above the other, and use all the room there is. The team without the open tank stays whole, in rows of one line. The team with the open tank scrolls. Before 25 December 2026 the opponents got a quarter of the height there, and the owner could not find them.
+- **Lists of both teams with name, player and health in numbers.** Sixteen names and sixteen numbers, and most of them answered nothing at that moment.
+- **The circle that showed on which side shells landed.** The map shows each shell and its direction.
+- **Stretches of being spotted** as headings between hits. A fight is what a player remembers.
+- **The Restart button.** The line goes back to the start with a drag or the Home key.
+- **Tips about other players' tanks.** The page teaches the one who looks at it.
 
 ## Damage dealt
 
 The parts must add up, because the owner read 2,206 dealt, 1,364 recorded and 110 ramming as numbers that contradict each other. So:
 
-- **Dealt** is the total of the scoreboard. **In replay** and **Not in replay** stand below it and add up to it.
-- **Unspotted**, **Ramming** and **Glom** are parts of what is in the replay, so they are indented below that.
-- An icon beside Dealt explains why there are two amounts. It is there only when they differ.
+- **Dealt** is the total of the scoreboard, and stands alone on the card.
+- An icon beside it says how much of that is in the replay and how much is not. The two add up to it. The icon is there only when they differ.
+- **Unspotted**, **Ramming**, **Glom** and **Blocked** stand below the bar, with an icon each. They are parts of what is in the replay.
 - "Recorded" was the old word. It did not say by whom, and the scoreboard records too.
 
 ## The small map on the home page

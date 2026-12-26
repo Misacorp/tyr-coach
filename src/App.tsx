@@ -106,7 +106,7 @@ export function App({ saved, online }: Props) {
       <div className={s.skip}>
         <Button action={() => top.current?.focus()}>{msg.skip}</Button>
       </div>
-      {!over && <Scenery />}
+      <Scenery />
       <div ref={bar} className={s.contents}>
         <Menu
           wide={menu.wide}

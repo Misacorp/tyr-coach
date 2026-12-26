@@ -95,6 +95,10 @@
   display: flex;
   margin-left: auto;
 }
+/* On the picture of a map, which can be bright. */
+.arrows a {
+  background: var(--veil);
+}
 .arrows span {
   width: var(--page);
 }

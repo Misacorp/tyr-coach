@@ -1,4 +1,5 @@
 import type { Brief } from "./brief";
+import { TradeBar } from "./TradeBar";
 import { Info } from "./ui/Info";
 import { count, msg } from "./messages";
 import s from "./home.module.css";
@@ -11,14 +12,11 @@ export function Duel({ b, usual }: Props) {
   const { total, sums: found, tank } = b;
   const sums = found ?? { dealt: 0, taken: 0 };
   const shown = { ...sums, dealt: total ?? sums.dealt };
-  const all = shown.dealt + shown.taken;
   // The usual amount comes from recordings, so it stands beside the one in the replay.
   const below = (key: keyof Sums) =>
     shown[key] !== sums[key]
       ? msg.inReplayOf(count(sums[key]), usual && count(usual[key]))
       : usual && msg.usually(count(usual[key]), tank ?? "");
-  // The slanted edge needs room on both sides.
-  const x = all ? Math.min(98, Math.max(2, (100 * shown.dealt) / all)) : 50;
   return (
     <div className={s.duel}>
       <dl>
@@ -38,12 +36,7 @@ export function Duel({ b, usual }: Props) {
           </div>
         ))}
       </dl>
-      {/* The mark in the middle is an even trade. */}
-      <svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
-        <path className={s.dealt} d={`M0 0H${x + 1}L${x - 1.4} 10H0Z`} />
-        <path className={s.taken} d={`M${x + 1.6} 0H100V10H${x - 0.8}Z`} />
-        <rect className={s.even} x="49.8" width=".4" height="10" />
-      </svg>
+      <TradeBar dealt={shown.dealt} taken={shown.taken} />
     </div>
   );
 }

@@ -152,155 +152,16 @@ small {
   fill: currentColor;
   stroke: var(--canvas);
 }
-/* Closer together inside a tank than between two tanks. */
-.team {
-  display: flex;
-  flex-direction: column;
-  gap: var(--control);
-  min-width: 0;
-}
-/* Stays in view, so the numbers below always have a name. */
-.head {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: var(--control);
-  padding: var(--tight) var(--control);
-  border-bottom: var(--hair) solid var(--line);
-  background: var(--panel);
-}
-.head h2,
-.head small {
-  font-family: var(--mono);
-  font-size: var(--micro);
-  letter-spacing: var(--tracking);
-  text-transform: uppercase;
-}
-.head h2 {
-  flex: 1;
-  font-size: var(--caption);
-  white-space: nowrap;
-}
-.open {
-  background: var(--panel);
-}
-.portrait,
-.lost {
-  display: flex;
-}
-.unseen {
-  display: flex;
-  opacity: 0.55;
-}
-.lost {
-  opacity: 0.35;
-  filter: grayscale(1);
-}
 .icon {
   width: var(--touch);
   height: var(--section);
   object-fit: contain;
   flex: none;
 }
-.who {
-  flex: 1;
-  line-height: var(--dense);
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.who b,
-.who small {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.who small {
-  color: var(--muted);
-  font-weight: var(--normal);
-}
-.hp,
-.stack {
-  color: var(--text);
-  font-family: var(--mono);
-  font-variant-numeric: tabular-nums;
-}
-/* What a number is, above the number. Beside it, names would lose their room. */
-.stack {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  margin: 0;
-  font-size: var(--caption);
-  line-height: var(--dense);
-  color: var(--muted);
-}
-.life {
-  display: block;
-  width: 100%;
-  height: var(--tight);
-}
-.hits {
-  padding: var(--control) var(--tight);
-  color: var(--text);
-}
-.flow {
-  flex: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--control);
-}
-.payload {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--tight);
-}
-/* Words need more room than a tank, so they use the padding of the row. */
-.cause {
-  display: flex;
-  align-items: center;
-  gap: var(--tight);
-  margin-right: calc(-1 * var(--control));
-  font-size: var(--micro);
-}
-.cause svg {
-  flex: none;
-}
-.broken {
-  display: flex;
-  color: var(--highlight);
-}
-.ahead .flow {
-  color: var(--text);
-  opacity: 0.5;
-}
-.ahead .broken {
-  color: inherit;
-}
-.ahead .portrait {
-  filter: grayscale(1);
-}
-.next {
-  border-top: var(--ring) solid var(--primary);
-}
-.now {
-  background: var(--raised);
-}
 .pannable {
   cursor: grab;
   touch-action: none;
   user-select: none;
-}
-.chart {
-  width: 100%;
-  height: var(--chart);
-  display: block;
-  pointer-events: none;
 }
 .measure {
   font-size: var(--caption);
@@ -400,7 +261,7 @@ h2 {
 .floating {
   position: absolute;
   /* frontend-ignore token -- it stands on the playback bar */
-  bottom: var(--dock);
+  bottom: var(--bar);
   left: 50%;
   margin-bottom: var(--control);
   z-index: 2;
@@ -455,18 +316,6 @@ h2 {
   width: var(--dock);
   min-height: var(--dock);
 }
-.title {
-  display: flex;
-  align-items: center;
-  gap: var(--control);
-  min-height: var(--target);
-  margin: var(--control) 0 0;
-  color: var(--muted);
-  font-size: var(--caption);
-}
-.title a {
-  flex: none;
-}
 /* Covers the page while a file is held over it or being read. */
 .drop {
   position: fixed;
@@ -501,71 +350,10 @@ h2 {
   font-size: var(--caption);
   font-weight: var(--bold);
 }
-/* The square map takes the full height. Team lists share what is left. */
-.layout {
-  display: grid;
-  height: 100dvh;
-  grid-template-columns:
-    minmax(0, 1fr)
-    min(100dvh - var(--dock), 100vw - var(--dock) - 2 * var(--roster))
-    minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) var(--dock);
-}
-.ours,
-.rivals {
-  min-width: 0;
-  max-width: var(--menu);
-  width: 100%;
-  overflow-y: auto;
-  padding: 0 var(--control);
-  display: flex;
-  flex-direction: column;
-}
-.ours {
-  justify-self: end;
-}
-.map {
-  position: relative;
-  align-self: center;
-  aspect-ratio: 1;
-  background: var(--surface);
-}
 .plot {
   display: block;
   width: 100%;
   height: 100%;
-}
-.zoom,
-.ground,
-.legend {
-  position: absolute;
-  background: var(--veil);
-}
-.zoom {
-  top: var(--control);
-  right: var(--control);
-  display: flex;
-  align-items: center;
-  gap: var(--tight);
-}
-.zoom > svg {
-  margin: 0 var(--tight) 0 var(--control);
-  color: var(--muted);
-}
-.ground {
-  top: var(--control);
-  left: var(--control);
-}
-.ground {
-  max-width: 72%;
-}
-.key {
-  display: flex;
-  gap: var(--control);
-  margin: 0;
-  padding: 0 var(--control) var(--tight);
-  font-size: var(--micro);
-  color: var(--muted);
 }
 .gain {
   color: var(--gain);
@@ -573,109 +361,8 @@ h2 {
 .harm {
   color: var(--harm);
 }
-.legend {
-  right: var(--control);
-  bottom: var(--control);
-  margin: 0;
-  max-width: 60%;
-  padding: var(--control);
-  font-size: var(--micro);
-}
 .plain {
   filter: grayscale(0.85) brightness(0.6);
-}
-/* Half a row shows at the edge, and the bar stays visible: there is more. */
-.scroll {
-  position: relative;
-  max-height: var(--log);
-  overflow-y: scroll;
-}
-.scroll::-webkit-scrollbar {
-  width: var(--control);
-}
-.scroll::-webkit-scrollbar-thumb {
-  background: var(--guide);
-}
-.stretch {
-  display: flex;
-  align-items: center;
-  gap: var(--tight);
-  margin: 0;
-  color: var(--highlight);
-  font-family: var(--mono);
-  font-size: var(--micro);
-  line-height: var(--readable);
-}
-.spotted,
-.unspotted {
-  border-left: var(--ring) solid transparent;
-  padding-left: var(--tight);
-}
-.spotted {
-  border-color: var(--highlight);
-  margin: var(--tight) 0;
-}
-.summary {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--control);
-  padding-bottom: var(--control);
-  color: var(--text);
-}
-.totals {
-  display: flex;
-  align-items: center;
-  gap: var(--control);
-  padding-right: var(--tight);
-}
-.totals dl {
-  flex: 1 0 auto;
-  margin: 0;
-  font-size: var(--caption);
-}
-.totals dl div {
-  display: flex;
-  gap: var(--control);
-  justify-content: space-between;
-}
-.totals dt {
-  color: var(--muted);
-}
-.totals dd {
-  margin: 0;
-  font-family: var(--mono);
-  font-weight: var(--bold);
-}
-.totals dt {
-  display: flex;
-  align-items: center;
-}
-.part {
-  padding-left: var(--control);
-}
-.deeper {
-  padding-left: var(--group);
-}
-.hull {
-  width: var(--hull);
-  min-width: 0;
-  flex: 0 1 auto;
-  fill: none;
-}
-.rim {
-  stroke: var(--guide);
-}
-.tank {
-  fill: var(--text);
-}
-.pierced {
-  stroke: var(--highlight);
-  stroke-linecap: round;
-  opacity: 0.85;
-}
-.stopped {
-  stroke: var(--muted);
-  stroke-width: var(--ring);
 }
 .keep,
 .change {
@@ -927,86 +614,9 @@ h2 {
 .lead {
   color: var(--highlight);
 }
-.playback {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: var(--group);
-  padding: 0 var(--control);
-  border-top: var(--hair) solid var(--guide);
-  background: var(--panel);
-  font-size: var(--caption);
-  white-space: nowrap;
-}
-.group {
-  display: flex;
-  gap: var(--tight);
-}
 /* Squarer windows put both teams beside the map, one above the other. */
-@media (max-aspect-ratio: 3/2) {
-  .layout {
-    grid-template-columns:
-      min(100dvh - var(--dock), 100vw - var(--dock) - var(--roster))
-      minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) var(--dock);
-  }
-  .map {
-    grid-column: 1;
-    grid-row: 1 / 3;
-  }
-  .ours,
-  .rivals {
-    grid-column: 2;
-    justify-self: stretch;
-    max-width: none;
-  }
-}
 /* The team without the open tank stays whole, in short rows. The other one
  * scrolls in what is left. */
-@media (max-aspect-ratio: 3/2) and (min-aspect-ratio: 801/1000) and (min-width: 601px) {
-  .layout:has(.ours .hits) {
-    grid-template-rows: minmax(0, 1fr) fit-content(55%) var(--dock);
-  }
-  .layout:has(.rivals .hits) {
-    grid-template-rows: fit-content(55%) minmax(0, 1fr) var(--dock);
-  }
-  .team {
-    gap: var(--tight);
-  }
-  .team > div > button {
-    min-height: var(--page);
-    padding-block: 0;
-  }
-  .who {
-    display: flex;
-    align-items: baseline;
-    gap: var(--control);
-  }
-  .who b {
-    flex: none;
-  }
-}
-@media (max-aspect-ratio: 4/5), (max-width: 600px) {
-  .layout {
-    height: auto;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: auto;
-  }
-  .map {
-    grid-column: 1 / -1;
-    grid-row: 1;
-  }
-  .playback {
-    grid-row: 2;
-    flex-wrap: wrap;
-    padding: var(--control);
-  }
-  .ours,
-  .rivals {
-    grid-column: auto;
-    overflow: visible;
-  }
-}
 @media (max-width: 600px) {
   .app {
     display: block;
@@ -1027,17 +637,6 @@ h2 {
     margin: 0 0 0 auto;
     padding: 0;
     border: 0;
-  }
-  .team .icon {
-    display: none;
-  }
-  /* Both corners at the top would meet. */
-  .zoom {
-    top: auto;
-    bottom: var(--control);
-  }
-  .legend {
-    bottom: 15%;
   }
 }
 /* Drawn behind everything. It must stay dark enough for text on top. */

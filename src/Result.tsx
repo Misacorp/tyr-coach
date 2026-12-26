@@ -1,4 +1,5 @@
 import { CircleHelp, LogOut, ShieldX, Trophy } from "lucide-react";
+import type { ReactNode } from "react";
 import type { Brief } from "./brief";
 import { bannerOf } from "./banners";
 import { endingOf } from "./ending";
@@ -10,9 +11,12 @@ type Props = {
   note?: string;
   // Next to a list that has the date already.
   undated?: boolean;
+  // Above something more important, with what leads elsewhere beside it.
+  slim?: boolean;
+  children?: ReactNode;
 };
 /** Use when a match should show at a glance how it ended. */
-export function Result({ b, note, undated }: Props) {
+export function Result({ b, note, undated, slim, children }: Props) {
   const banner = bannerOf(b.map);
   const { title, look, guess } = endingOf(b);
   const Icon = guess
@@ -24,7 +28,7 @@ export function Result({ b, note, undated }: Props) {
         : CircleHelp;
   return (
     <header
-      className={[s.result, look && s[look], guess && s.guessed]
+      className={[s.result, slim && s.slim, look && s[look], guess && s.guessed]
         .filter(Boolean)
         .join(" ")}
     >
@@ -41,15 +45,21 @@ export function Result({ b, note, undated }: Props) {
           <path d="M370 0H400V100H320Z" opacity=".3" />
         </svg>
       )}
-      {b.tank && <TankIcon tank={b.tank} large />}
+      {b.tank && !slim && <TankIcon tank={b.tank} large />}
       <div>
         <p className={s.verdict}>
-          <Icon size={24} />
+          <Icon size={slim ? 16 : 24} />
           {title}
         </p>
-        <h2>{msg.drove(b.tank ?? msg.unknownTank, mapName(b.map))}</h2>
+        {!slim && (
+          <h2>{msg.drove(b.tank ?? msg.unknownTank, mapName(b.map))}</h2>
+        )}
         <small>
-          {[note, !undated && when(b), !look && !guess && msg.noWinner]
+          {[
+            slim ? mapName(b.map) : note,
+            !undated && when(b),
+            !look && !guess && msg.noWinner,
+          ]
             .filter(Boolean)
             .join(msg.separator)}
           {guess && (
@@ -60,6 +70,7 @@ export function Result({ b, note, undated }: Props) {
           )}
         </small>
       </div>
+      {children}
     </header>
   );
 }

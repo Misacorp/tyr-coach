@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { returnFire, shotSummary, shotView, sideOfHit } from "../src/shots.ts";
-import { grouped, interactions } from "../src/interactions.ts";
+import { interactions } from "../src/interactions.ts";
 import { ground } from "../src/ground.ts";
 import { example } from "../src/example.ts";
 import type { Report } from "../src/report.ts";
@@ -98,7 +98,7 @@ test("hit side splits around the hull", () => {
     "rear",
   ]);
 });
-test("the log keeps a revealing shot with the stretch it started", () => {
+test("every exchange says how it was seen and where it hit", () => {
   const m = match([dealt(10), dealt(20), taken(30, 0), dealt(50)]);
   m.blocked = [
     {
@@ -121,18 +121,6 @@ test("the log keeps a revealing shot with the stretch it started", () => {
       [null, "front", false],
       [null, "rear", true],
       ["hidden", "front", false],
-    ],
-  );
-  assert.deepEqual(
-    grouped(m, "p1", rows).map((g) => [
-      g.stretch?.start ?? null,
-      g.rows.length,
-    ]),
-    [
-      [null, 1],
-      [20.6, 3],
-      [null, 1],
-      [60, 0],
     ],
   );
 });

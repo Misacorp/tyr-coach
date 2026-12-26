@@ -224,15 +224,23 @@ A gun that breaks with no hit and no impact is left out. This happened 42 times,
 
 Checks over ten matches: at 1,018 shots the gun pointed along the shell's path within 0.4 to 0.7 degrees (median per match, 90% within 3). While a tank drove, its hull pointed along or against the way within 1.3 degrees (median of 74,349 samples).
 
+## Fights and the lead
+
+Fights v1 (`src/fights.ts`) puts the exchanges of one tank into fights. A pause of 10 s without a hit ends one. A fire counts until it stops. Blocked shells count as exchanges.
+
+Over 49 matches (26 December 2026), pauses between two exchanges became rare at that length: 38 lasted 8 to 10 s and 12 lasted 10 to 12 s. The result is four fights in a match (median), and seven or fewer in 90%. A fight describes what is in the recording. It does not say who started it, and no tip uses it.
+
+Inside a fight, hits in a row on the same tank, by the same source and seen in the same way, become one line.
+
+The lead (`src/lead.ts`) is the health of our team minus that of the other. It starts at the first loss, because tanks appear one by one in the first seconds and the sums still grow. Without the health of both teams there is no line.
+
 ## Spotted status
 
 `spotted` lists when each player becomes spotted or unspotted, on both teams and for hidden opponents. Other players carry it as replicated effect tags (`Gameplay.Vision.Spotted` and `Gameplay.Vision.UnSpotted`). The recording player has a full effect list instead, so `src/decode/spotting.ts` follows its additions and removals. `seen` is null when a reading does not say. If any update of the effect list fails to parse, that player gets no status. The board must never show unknown as unspotted.
 
 All 16 players had a status in each of ten recordings on build 43444, with no unclear readings. An opponent's tank only appears in a recording while spotted, which gives an independent check: status and appearance agreed in 15,541 of 15,834 sampled seconds (98%).
 
-Exposure v1 (`src/exposure.ts`) turns this into stretches. Each one runs from spotted to unspotted, death or replay end. It lists damage taken, damage dealt and kills in that time. A hit up to 0.3 s before or 0.5 s after still belongs to the stretch, because status and health arrive separately. Damage dealt is a minimum, since hits without a known shooter are left out. The stretch describes what happened. It does not claim that being spotted caused the damage.
-
-Baseline over ten matches: an ally's stretch lasts 12 s (median), 53% include a hit, and the first hit comes after 4.7 s (median).
+Exposure v1 cut a match into stretches, from spotted to unspotted, with the damage in each. The replay page showed them until 26 December 2026. Fights replaced them. Over ten matches an ally's stretch lasted 12 s (median), 53% held a hit, and the first hit came after 4.7 s (median).
 
 **Chases were tested and left out.** A trial rule looked for a player moving 50 m or more towards an opponent below 40% health within 8 s. It found 55 cases. The target died in 27 of them, 4 to the chaser. The chaser died in 4. Movement towards a weak opponent does not prove intent, and 55 cases are too few to judge the choice. Run the trial again once about 50 recordings are available, and compare with moves towards healthy opponents.
 

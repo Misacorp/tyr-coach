@@ -3,6 +3,7 @@ import { position } from "./analysis.ts";
 import { choice, extra, localOdds, standing } from "./odds.ts";
 import { between, shared as both } from "./pincer.ts";
 import { ourSide } from "./data.ts";
+import { gaveAway } from "./hiding.ts";
 import { expected } from "./known.ts";
 import type { Report } from "./report.ts";
 import { shellsAt, turn, type Shell } from "./received.ts";
@@ -17,6 +18,7 @@ export const findingKinds = [
   "alone",
   "side",
   "unseen",
+  "revealed",
   "apart",
   "front",
   "turned",
@@ -41,7 +43,7 @@ export type Finding = {
   until?: number;
 };
 
-// Player advice v5. Reasons, evidence and rejected ideas: docs/replays.md.
+// Player advice v6. Reasons, evidence and rejected ideas: docs/replays.md.
 const window = 10;
 export const apart = 60;
 // Two shells are only one crossfire if the tank had not moved on in between.
@@ -206,6 +208,16 @@ export function findings(m: Report, id: string): Finding[] {
       ),
     );
     const assist = m.players.find((p) => p.id === id)!.assist ?? 0;
+    const shot = gaveAway(m, id, share * health);
+    if (shot)
+      found.push({
+        kind: "revealed",
+        good: false,
+        t: Math.max(0, shot.t - 2),
+        amount: shot.amount,
+        of: health,
+        weight: 1 + shot.amount / health,
+      });
     // Goes first. Everything after it began with this decision.
     const way = flanked(m, id);
     if (

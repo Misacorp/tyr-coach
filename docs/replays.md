@@ -152,7 +152,7 @@ Shot view v1 (`src/shots.ts`) says whether a tank was hidden when it fired and s
 
 ## Player summary
 
-Player advice v5 (`src/advice.ts`) describes one player in a finished match. It shows at most one thing to repeat and one to try, the one with the most damage behind it. When nothing qualifies it says nothing. In ten matches 103 of 160 players got at least one. Unless noted, a finding to try needs at least two hits and 30% of the tank's health, and opens its costliest ten seconds.
+Player advice v6 (`src/advice.ts`) describes one player in a finished match. It shows at most one thing to repeat and one to try, the one with the most damage behind it. When nothing qualifies it says nothing. In ten matches 103 of 160 players got at least one. Unless noted, a finding to try needs at least two hits and 30% of the tank's health, and opens its costliest ten seconds.
 
 | Finding | Rule | Evidence |
 |---|---|---|
@@ -164,6 +164,7 @@ Player advice v5 (`src/advice.ts`) describes one player in a finished match. It 
 | Fought your own battle | Our team only. At least five exchanges, in three quarters no teammate hit the same opponent within 20 s, and less damage and spotting assist than the tank's own health. Shown last. | A description. Twelve such players did no worse than the rest, so there is no proof that it costs matches. |
 | Side left open | Tanks with a strong front only. A shell beyond 60° that followed one from the same direction by 1.5 to 15 s, with no other direction in play and track and engine working. | The blocked shares above. Rare, 2 of 160 players. |
 | Unseen shooters | Shells without a visible shooter. Our team only, with the same limits on tanks left as Crossfire. Not when the team had seen a living opponent within 3° of that direction in the last 20 s. | The recording shows every opponent our team has spotted. For 35% of 1,220 such shells there was one in that direction, against 6% by chance. |
+| The shot gave you away | Our team only, with the same limits on tanks left as Crossfire (Hiding v1, `src/hiding.ts`). A shell fired from hiding, whether it hit or not, with an opponent seen in the last 5 s within 200 m, and the tank is spotted within a second. In the 10 s after that shot it takes at least two hits and more than it deals. Of several such shots the costliest counts, never their sum. | In 113 matches 155 of 300 shots that near gave the tank away, against 139 of 1,018 from farther. In the next 10 s those tanks lost 15% of their health, against 1% of the ones that stayed hidden (+10 to +18), and 10% against 1% fell within 20 s (+4 to +16). Both dealt the same, 21% and 20%. |
 | Front to the enemy | Tanks with a strong front, at least four shells, 75% within 60°, blocked or not | The blocked shares above |
 | Turned toward the fire | Tanks with a strong front. A first shell from beyond 45°, then at least two from the same direction within 25 s, all within 45° | The blocked shares above. Tanks whose later shells all met the front lost 10% of their health to them, others 20% (11 and 24 cases, too few to rely on). |
 | Fired from hiding | At least 30% of the tank's health dealt while hidden before and after the shot | After such a hit the shooter lost 32 health in the next 10 s, against 202 when already spotted (79 and 559 hits) |
@@ -249,7 +250,7 @@ Tanks move off at second 8 to 9, so there is about half a minute.
 - **It does lead to bad odds.** 38% of them stood alone against two or more known opponents within 90 s, against 22% (+6 to +29).
 - **When it goes wrong, it goes wrong more often.** See Took a flank alone in the table of tips. It shows for 9 of 904 players, and all nine lost their tank.
 - **Driving back in time is not proven.** Tanks that were alone at second 40 and close to a teammate 15 s later fell in 9% of cases in the next minute, against 19% (−21 to +3, 36 and 129 cases). At seconds 35 and 45 it was the other way round.
-- **A shot that gives a hidden scout away.** Of the first shots from hiding, those that got the tank spotted cost 34% of its health in 40 s, against 17% (+7 to +30, 71 and 205 cases). There is no tip about it yet.
+- **A shot that gives a hidden scout away.** Of the first shots from hiding, those that got the tank spotted cost 34% of its health in 40 s, against 17% (+7 to +30, 71 and 205 cases). That became The shot gave you away.
 - **Many light tanks on the other side.** The owner thought that heavy tanks should then stay near the base. Matches against five or more were won 17 times of 22, against two or fewer 8 of 19. How far our heavy tanks went made no clear difference.
 
 What players said about the tips, so that a rule does not go back:

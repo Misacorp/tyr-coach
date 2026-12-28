@@ -115,6 +115,15 @@ export const msg = {
         n +
         " damage from places where nobody had seen a tank. Get behind cover after the first hit.",
     }),
+    revealed: (n: string, of: string) => ({
+      title: "The shot gave you away",
+      detail:
+        "It got you spotted and cost " +
+        n +
+        " of " +
+        of +
+        " health in 10 seconds. Hold your fire when an enemy is within 200 m.",
+    }),
     front: (n: string, of: string) => ({
       title: "Front to the enemy",
       detail: n + " of " + of + " shells met the front, your strongest side.",

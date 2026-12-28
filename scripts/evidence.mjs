@@ -15,7 +15,7 @@ import { extra, localOdds } from "../src/odds.ts";
 import { pointed } from "../src/pincer.ts";
 import { shellsAt, turn } from "../src/received.ts";
 import { parseReports } from "../src/report.ts";
-import { returnFire } from "../src/shots.ts";
+import { returnFire, shotView } from "../src/shots.ts";
 import { model, tanks } from "../src/tanks.ts";
 
 const armored = ["Atlas", "Fortis", "Helio", "Maul", "Pyre", "Rook", "Tricera"];
@@ -133,6 +133,23 @@ const comparisons = {
         side.push(p.after(found, found + 45));
       }
       return [solo, team];
+    },
+  "The shot gave you away: 20 s after a hit from hiding with a known opponent within 200 m, spotted within a second / not":
+    (all) => {
+      const [seen, hidden] = [[], []];
+      for (const p of all.filter((x) => x.ours)) {
+        const track = p.m.players.find((x) => x.id === p.id).positions;
+        for (const { shooter, source, fired: t } of p.m.hits) {
+          if (shooter !== p.id || source !== "shell") continue;
+          const view = shotView(p.m, p.id, t);
+          const me = position(track, t);
+          if (!me || !["hidden", "revealed"].includes(view)) continue;
+          const known = knownTo(p.m, p.id, t, 5);
+          if (!known.some((at) => metres(at, me) <= 200)) continue;
+          (view === "revealed" ? seen : hidden).push(p.after(t, t + 20));
+        }
+      }
+      return [seen, hidden];
     },
   "Turned toward the fire: later shells on the front / not": (all) => {
     const [front, other] = [[], []];

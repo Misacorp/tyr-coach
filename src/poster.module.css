@@ -134,7 +134,7 @@
 }
 /* Without that room it is a strip. The title lies along the bottom, and what
  * the number counts waits in the drawer. */
-@container (max-height: 189px) or (max-width: 449px) {
+@container (max-height: 189px) and ((min-width: 450px) or (max-height: 159px)) {
   .low {
     aspect-ratio: auto;
     height: var(--rail);
@@ -178,9 +178,23 @@
     object-fit: contain;
   }
 }
+/* Three in a row on a phone. What the number counts waits in the drawer. */
+@container (max-width: 449px) and (min-height: 160px) {
+  .low {
+    aspect-ratio: auto;
+    height: 100cqh;
+  }
+  .low .words strong {
+    font-size: var(--body);
+  }
+  .low .words p,
+  .low .watch {
+    display: none;
+  }
+}
 /* Too narrow for the title as well. The icon stands for it, and a screen reader
  * still finds it. */
-@container (max-width: 449px) {
+@container (max-width: 449px) and (max-height: 159px) {
   .low .front h3 span {
     position: absolute;
     clip-path: inset(50%);

@@ -101,6 +101,10 @@ small {
   stroke-width: var(--tight);
   paint-order: stroke;
 }
+/* Two fingers change the level, and one still scrolls the page. */
+.plot:not(.pannable) {
+  touch-action: pan-y;
+}
 .plate,
 .combat {
   pointer-events: none;
@@ -192,6 +196,16 @@ h2 {
   isolation: isolate;
   display: flex;
   min-height: 100dvh;
+  /* Clear of the notch, and of what Discord draws over an Activity. */
+  /* frontend-ignore token -- the phone and Discord say how much they cover */
+  padding-top: var(--discord-safe-area-inset-top, env(safe-area-inset-top));
+  /* frontend-ignore token -- the phone and Discord say how much they cover */
+  padding-left: var(--discord-safe-area-inset-left, env(safe-area-inset-left));
+  /* frontend-ignore token -- the phone and Discord say how much they cover */
+  padding-right: var(
+    --discord-safe-area-inset-right,
+    env(safe-area-inset-right)
+  );
 }
 .page {
   position: relative;
@@ -407,9 +421,19 @@ h2 {
 .fit {
   container-type: inline-size;
 }
-@container (max-width: 800px) {
-  .home.home {
-    grid-template-columns: minmax(0, 1fr);
+/* One column: the lesson, its moment on the map, then the numbers. */
+@media (min-height: 481px), (max-width: 600px) {
+  @container (max-width: 800px) {
+    .home.home {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--group);
+    }
+    .home .lesson {
+      display: contents;
+    }
+    .lesson > :nth-child(n + 3) {
+      order: 2;
+    }
   }
 }
 .home {
@@ -428,6 +452,7 @@ h2 {
 .lesson,
 .tips {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--group);
 }
 .tips {
@@ -508,6 +533,7 @@ h2 {
   pointer-events: none;
 }
 .billing a {
+  flex: none;
   pointer-events: auto;
 }
 .billing p {
@@ -625,24 +651,52 @@ h2 {
  * scrolls in what is left. */
 @media (max-width: 600px) {
   .app {
-    display: block;
+    flex-direction: column;
   }
-  .menu,
-  .items {
+  /* The menu is a bar at the bottom, where a thumb reaches it. */
+  .menu {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    order: 1;
     width: 100%;
-    height: auto;
+    border-top: var(--hair) solid var(--line);
+    background: var(--panel);
+    /* frontend-ignore token -- the phone and Discord say how much they cover */
+    padding-bottom: var(
+      --discord-safe-area-inset-bottom,
+      env(safe-area-inset-bottom)
+    );
   }
   .items {
     position: static;
     flex-direction: row;
+    width: 100%;
+    height: auto;
   }
-  .items span {
-    display: none;
+  .items > * {
+    flex: 1;
   }
   .bottom {
-    margin: 0 0 0 auto;
-    padding: 0;
+    margin: 0;
     border: 0;
+  }
+  .floating {
+    position: fixed;
+  }
+  .home {
+    padding: var(--control) var(--group) var(--section);
+  }
+  .preview {
+    /* frontend-ignore token -- the menu covers this much of the page */
+    scroll-margin-bottom: var(--bar);
+  }
+}
+/* A phone on its side: the words and the map share the width. */
+@media (max-height: 480px) and (min-width: 601px) {
+  .home {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--group);
   }
 }
 /* Drawn behind everything. It must stay dark enough for text on top. */

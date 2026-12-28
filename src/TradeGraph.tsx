@@ -1,6 +1,7 @@
 import { Mark } from "./Mark";
 import { MatchCard } from "./MatchCard";
 import { count, mapName, msg, when } from "./messages";
+import { useMedia } from "./hooks/useMedia";
 import { hrefOf } from "./routes";
 import { Story } from "./Story";
 import { tradeStory, trades } from "./stories";
@@ -11,11 +12,11 @@ import { Steps } from "./ui/Steps";
 import s from "./patterns.module.css";
 type Props = { matches: Brief[] };
 const text = msg.stories.trade;
-// More would leave no room between the bars.
-const longest = 30;
 const percent = (n: number) => n.toFixed(2) + "%";
 /** Use when asking if each match brought more than it cost. */
 export function TradeGraph({ matches }: Props) {
+  // More would leave no room between the bars, or for a finger on one.
+  const longest = useMedia("(max-width: 600px)") ? 15 : 30;
   const all = trades(matches);
   const { ahead, of, open } = tradeStory(all);
   const rows = all.slice(-longest);

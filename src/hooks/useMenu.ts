@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
+import { useMedia } from "./useMedia";
 const place = "tyr-coach-menu";
-const roomy = matchMedia("(min-width: 1100px)");
 function saved() {
   try {
     const text = localStorage.getItem(place);
@@ -14,14 +14,7 @@ function saved() {
 export function useMenu(over: boolean) {
   const [chosen, choose] = useState(saved);
   // Until someone chooses, it follows the width of the window.
-  const [room, setRoom] = useState(roomy.matches);
-  useEffect(() => {
-    const change = () => setRoom(roomy.matches);
-    roomy.addEventListener("change", change);
-    // The window can have changed since the first drawing.
-    change();
-    return () => roomy.removeEventListener("change", change);
-  }, []);
+  const room = useMedia("(min-width: 1100px)");
   const wide = chosen ?? room;
   // Over a map it starts closed each time and is not worth remembering.
   const [peek, setPeek] = useState(false);

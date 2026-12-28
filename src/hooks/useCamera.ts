@@ -1,5 +1,5 @@
 import { useRef, useState, type PointerEvent } from "react";
-import { steer } from "../camera";
+import { steer, zoomLevels } from "../camera";
 import type { Point } from "../analysis";
 /** Use when a map needs set zoom levels, dragging and an optional tank to follow. */
 export function useCamera(target?: Point) {
@@ -7,10 +7,13 @@ export function useCamera(target?: Point) {
   const [follow, setFollow] = useState(false);
   const [rest, setRest] = useState<Point>({ x: 400, y: 400 });
   const grip = useRef<{ at: Point; from: Point; moved: boolean }>(null);
+  const fingers = useRef(new Map<number, Point>());
+  // How far apart two fingers were at the last change of the level.
+  const gap = useRef(0);
   const center = steer(follow && target ? target : rest, zoom);
-  function level(next: number) {
+  function level(next: number, at?: Point) {
     // Zoom in on the tank that matters first, then keep the current place.
-    setRest(zoom === 1 && target ? target : center);
+    setRest(at ?? (zoom === 1 && target ? target : center));
     setZoom(next);
     if (next === 1) setFollow(false);
   }
@@ -19,14 +22,49 @@ export function useCamera(target?: Point) {
     setRest(center);
     setFollow(!follow);
   }
+  const apart = () => {
+    const [a, b] = fingers.current.values();
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  };
+  // The same steps as the buttons. What is between the fingers stays there.
+  function pinch(box: DOMRect) {
+    const ratio = apart() / gap.current;
+    const by = ratio > 1.4 ? 1 : ratio < 1 / 1.4 ? -1 : 0;
+    const next = zoomLevels[zoomLevels.indexOf(zoom) + by];
+    if (!by || !next) return;
+    gap.current = apart();
+    const [a, b] = fingers.current.values();
+    const shift = (800 / box.width) * (1 / zoom - 1 / next);
+    setFollow(false);
+    level(next, {
+      x: center.x + ((a.x + b.x) / 2 - box.x - box.width / 2) * shift,
+      y: center.y + ((a.y + b.y) / 2 - box.y - box.height / 2) * shift,
+    });
+  }
+  const lift = (e: PointerEvent) => {
+    fingers.current.delete(e.pointerId);
+  };
   const drag = {
+    onPointerUp: lift,
+    onPointerCancel: lift,
     onPointerDown(e: PointerEvent<SVGSVGElement>) {
+      if (e.pointerType === "touch")
+        fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (fingers.current.size === 2) {
+        gap.current = apart();
+        grip.current = null;
+        return;
+      }
       grip.current =
         zoom > 1 && e.button === 0
           ? { at: { x: e.clientX, y: e.clientY }, from: center, moved: false }
           : null;
     },
     onPointerMove(e: PointerEvent<SVGSVGElement>) {
+      if (fingers.current.has(e.pointerId))
+        fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (fingers.current.size === 2)
+        return pinch(e.currentTarget.getBoundingClientRect());
       const held = grip.current;
       if (!held || !e.buttons) return;
       const x = e.clientX - held.at.x,

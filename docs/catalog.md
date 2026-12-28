@@ -92,6 +92,15 @@ import { useMatches } from "./src/hooks/useMatches"
 type Signature = (opened: Report[], online: ReturnType<typeof useOnline>, pool?: Pool) => ReturnType<typeof useMatches>
 ```
 
+## useMedia
+
+Use when the content depends on the window, and a style alone cannot do it.
+
+```ts
+import { useMedia } from "./src/hooks/useMedia"
+type Signature = (query: string) => ReturnType<typeof useMedia>
+```
+
 ## useMenu
 
 Use when the menu should stay as its user left it.

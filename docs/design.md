@@ -4,7 +4,7 @@ Read this before changing a screen. It holds what the owner chose, why, and what
 
 ## What the app is for
 
-A player finishes a match and wants to know one thing to repeat and one to try. The home page answers that in ten seconds. The replay is for looking closer, and Patterns is for patterns over many matches. The window is usually a small desktop panel in Discord, so the map gets the space. Phones must work, but do not design for them first.
+A player finishes a match and wants to know one thing to repeat and one to try. The home page answers that in ten seconds. The replay is for looking closer, and Patterns is for patterns over many matches. The window is usually a small desktop panel in Discord, so the map gets the space. Phones must work well too (owner request of 28 December 2026), see [phones](#phones).
 
 ## Rules that decide most questions
 
@@ -57,6 +57,17 @@ Each state has its own sign, so that two at once never draw two boxes around eac
 | Keyboard focus    | A white ring in the place of the border |
 
 A click followed by the space key leaves no ring: `useSpaceKey` lets go of a button that was only clicked. Buttons side by side keep at least the `tight` gap, text next to a button the `control` gap. A browser test measures this on every page. Marks for the current page keep their room when they are off, so text does not shift.
+
+### Phones
+
+`browser/phone.spec.ts` checks 360×640, 390×844 and 844×390 with touch.
+
+- **The menu is a bar at the bottom**, with a name below each icon. It has no "Open replay", because the files are on the computer with the game.
+- **Home is one column**: result, tips, action replay, then the numbers and the squad. A press on a tip brings the map into view.
+- **The map of a replay stays at the top** while the page scrolls, if the screen is high enough. A chosen fight always plays in view.
+- **Nothing depends on a pointer that rests.** A pressed tank shows its circles until the next press. Two fingers zoom in the same steps as the buttons.
+- **On its side**, the names of the tanks replace their pictures, and a tip is one line.
+- Buttons are at least 40 pixels high for a finger, by `pointer: coarse` and not by width, so a small Discord window with a mouse stays dense.
 
 ### Menu and scroll bars
 

@@ -66,6 +66,7 @@
 .duel dl {
   display: flex;
   justify-content: space-between;
+  gap: var(--section);
   margin: 0;
 }
 .duel dl div:last-child {
@@ -110,6 +111,13 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--control);
   min-width: 0;
+}
+@media (min-height: 481px), (max-width: 600px) {
+  @container (max-width: 800px) {
+    .beside {
+      order: 1;
+    }
+  }
 }
 /* Each group arrives a little after the one before it. */
 .group {
@@ -159,4 +167,18 @@
   grid-row: 2;
   align-self: center;
   line-height: var(--dense);
+}
+@media (max-width: 600px), (max-height: 480px) {
+  .result {
+    gap: var(--group);
+  }
+  .result > img:not(.banner) {
+    width: 30%;
+  }
+  .result:not(.slim) .verdict {
+    font-size: var(--heading);
+  }
+  .result:not(.slim) h2 {
+    font-size: var(--body);
+  }
 }

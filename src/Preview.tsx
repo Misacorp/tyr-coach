@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Pause, Play } from "lucide-react";
 import { useClock } from "./hooks/useClock";
 import { useSpaceKey } from "./hooks/useSpaceKey";
@@ -31,11 +31,20 @@ export function Preview({ m, scenes, chosen, choose }: Props) {
   useSpaceKey(toggle);
   // Another tip starts at its own beginning.
   useEffect(() => seek(loop.start), [loop.start]);
+  // On a phone the map can be below the tip that somebody chose.
+  const box = useRef<HTMLDivElement>(null);
+  const shown = useRef(chosen);
+  useEffect(() => {
+    if (shown.current === chosen) return;
+    shown.current = chosen;
+    const behavior = still() ? "auto" : "smooth";
+    box.current?.scrollIntoView({ block: "nearest", behavior });
+  }, [chosen]);
   const swing = useMemo(() => swingMoment(m), [m]);
   const first = useMemo(() => moveOff(m), [m]);
   const x = (t: number) => (1000 * (t - first)) / (m.durationS - first);
   return (
-    <div className={s.preview}>
+    <div ref={box} className={s.preview}>
       <div className={s.billing}>
         <p>
           <strong>{loop.kind ? msg.actionReplay : msg.wholeMatch}</strong>

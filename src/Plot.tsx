@@ -122,6 +122,7 @@ export function Plot({
     };
   });
   const tops = arrange(named);
+  const seer = items.find((p) => p.id === hover && !p.lost);
   return (
     <svg
       className={s.plot + (pannable ? " " + s.pannable : "")}
@@ -129,25 +130,16 @@ export function Plot({
       viewBox="0 0 800 800"
       role="img"
       aria-label={msg.map}
-      onClick={() => select("")}
+      onClick={() => {
+        setHover("");
+        select("");
+      }}
     >
       <Outlines />
       <Backdrop map={m.map} view={view} plain={cells.length > 0} />
       {cells.length > 0 && <GroundLayer cells={cells} view={view} />}
-      {items.map(
-        (p) =>
-          p.id === hover &&
-          p.at &&
-          !p.lost && (
-            <SightRings
-              key={p.id}
-              m={m}
-              id={p.id}
-              time={time}
-              at={p.at}
-              view={view}
-            />
-          ),
+      {seer?.at && (
+        <SightRings m={m} id={hover} time={time} at={seer.at} view={view} />
       )}
       {items.map((p) => (
         <Trail
@@ -173,7 +165,8 @@ export function Plot({
                 select(p.id);
               }}
               onPointerEnter={() => setHover(p.id)}
-              onPointerLeave={() => setHover("")}
+              // A finger leaves at once, so its tank waits for the next press.
+              onPointerLeave={(e) => e.pointerType === "mouse" && setHover("")}
             >
               <g opacity={p.faded ? 0.55 : 1}>
                 <Marker

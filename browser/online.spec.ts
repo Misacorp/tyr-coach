@@ -450,8 +450,11 @@ test("the report takes one column where two do not fit", async ({ page }) => {
     await page.goto("/");
     const words = await page.getByText("Taken", { exact: true }).boundingBox();
     const map = await page.getByText("Action replay").boundingBox();
-    expect(map!.y > words!.y).toBe(below);
-    if (!below) expect(map!.x).toBeGreaterThan(words!.x + words!.width);
+    // In one column the moment comes first, and the numbers below it.
+    if (below) {
+      expect(map!.x).toBeLessThan(words!.x);
+      expect(map!.y).toBeLessThan(words!.y);
+    } else expect(map!.x).toBeGreaterThan(words!.x + words!.width);
   }
 });
 test("each graph is one stop for the keyboard", async ({ page }) => {

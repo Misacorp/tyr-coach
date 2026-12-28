@@ -361,6 +361,15 @@
   line-height: var(--dense);
 }
 @media (max-width: 600px) {
+  .page {
+    padding: var(--group);
+  }
+  .rivals li {
+    grid-template-columns: var(--touch) minmax(0, 1fr) minmax(0, 1fr) var(
+        --dock
+      );
+    min-height: var(--touch);
+  }
   .range tbody th {
     padding: 0;
     font-size: var(--micro);

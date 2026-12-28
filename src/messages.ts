@@ -166,6 +166,8 @@ export const msg = {
     };
   },
   recent: "Recent matches",
+  // Where there is room for one word.
+  matches: "Matches",
   otherMatches: "Other matches",
   report: "Report",
   reportOf: (match: string) => "Report: " + match,

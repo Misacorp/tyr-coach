@@ -12,6 +12,7 @@ import { Import } from "./ui/Import";
 import { Link } from "./ui/Link";
 import { hrefOf } from "./routes";
 import { msg } from "./messages";
+import { useMedia } from "./hooks/useMedia";
 import s from "./board.module.css";
 type Props = {
   // Icons with text, or only icons.
@@ -29,13 +30,15 @@ type Props = {
 export function Menu(props: Props) {
   const { wide, over, toggle, here } = props;
   const home = hrefOf({ page: "match" });
+  // A bar of icons with names, where a thumb reaches them.
+  const phone = useMedia("(max-width: 600px)");
   const inside = (Icon: LucideIcon, label: string) => (
     <>
       <Icon size={20} />
-      {wide && <span>{label}</span>}
+      {(wide || phone) && <span>{label}</span>}
     </>
   );
-  const shown = (label: string) => ({ label, tip: wide ? "" : label });
+  const shown = (label: string) => ({ label, tip: wide || phone ? "" : label });
   return (
     <nav
       aria-label={msg.menu}
@@ -46,21 +49,23 @@ export function Menu(props: Props) {
           .filter(Boolean)
           .join(" ")}
       >
-        <div className={s.brand}>
-          <Button
-            variant="nav"
-            label={wide ? msg.fold : msg.unfold}
-            action={toggle}
-          >
-            <Lines size={20} />
-          </Button>
-          {wide && (
-            <Link variant="brand" href={home}>
-              <Logo size={26} />
-              {msg.title}
-            </Link>
-          )}
-        </div>
+        {!phone && (
+          <div className={s.brand}>
+            <Button
+              variant="nav"
+              label={wide ? msg.fold : msg.unfold}
+              action={toggle}
+            >
+              <Lines size={20} />
+            </Button>
+            {wide && (
+              <Link variant="brand" href={home}>
+                <Logo size={26} />
+                {msg.title}
+              </Link>
+            )}
+          </div>
+        )}
         <Link
           variant="nav"
           {...shown(msg.home)}
@@ -75,7 +80,7 @@ export function Menu(props: Props) {
           href={hrefOf({ page: "matches" })}
           current={here === "matches"}
         >
-          {inside(List, msg.recent)}
+          {inside(List, phone ? msg.matches : msg.recent)}
         </Link>
         <Link
           variant="nav"
@@ -85,7 +90,8 @@ export function Menu(props: Props) {
         >
           {inside(ChartNoAxesCombined, msg.patterns)}
         </Link>
-        <Import label={msg.open} wide={wide} open={props.open} />
+        {/* The files are on the computer with the game. */}
+        {!phone && <Import label={msg.open} wide={wide} open={props.open} />}
         {props.settings && (
           <div className={s.bottom}>
             <Link

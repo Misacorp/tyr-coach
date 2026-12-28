@@ -24,7 +24,7 @@ export function ReportLink({ b, listed, small }: Props) {
       tip={listed ? "" : undefined}
     >
       <ClipboardList size={listed || small ? 14 : 18} />
-      {msg.report}
+      <span>{msg.report}</span>
     </Link>
   );
 }

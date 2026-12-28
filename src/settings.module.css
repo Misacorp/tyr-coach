@@ -59,3 +59,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+@media (max-width: 600px) {
+  .page {
+    padding: var(--group);
+  }
+}

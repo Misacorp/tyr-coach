@@ -133,6 +133,19 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+@media (max-width: 600px) {
+  .scores th,
+  .scores td {
+    padding-left: var(--control);
+    font-size: var(--caption);
+  }
+  .scores th:first-child {
+    padding-left: 0;
+  }
+  .scores thead th {
+    font-size: var(--micro);
+  }
+}
 .moment {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -164,6 +177,11 @@
   list-style: none;
   container-type: size;
   min-height: var(--rail);
+}
+@media (max-width: 600px) {
+  .hand {
+    min-height: calc(2 * var(--bar));
+  }
 }
 /* Low strips share the width. */
 .hand li {

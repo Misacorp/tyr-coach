@@ -639,15 +639,15 @@
 /* Upright windows scroll, with the map on top. */
 @media (max-aspect-ratio: 4/5), (max-width: 600px) {
   .layout {
+    display: flex;
+    flex-direction: column;
     height: auto;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
   }
   .map {
-    grid-row: 1;
+    align-self: stretch;
   }
   .bar {
-    grid-row: 2;
+    order: 1;
     flex-wrap: wrap;
     justify-content: space-between;
     padding: var(--control);
@@ -657,24 +657,21 @@
     flex: 1 0 100%;
     height: var(--bar);
   }
-  .column > *,
-  .rail {
-    grid-column: 1;
-  }
   .column > :nth-child(1) {
-    grid-row: 3;
+    order: 2;
   }
   .rail {
-    grid-row: 4;
+    order: 3;
   }
   .rail.them {
-    grid-row: 5;
+    order: 4;
   }
   .column > :nth-child(2) {
-    grid-row: 6;
+    order: 5;
   }
   .column > :nth-child(3) {
-    grid-row: 7;
+    order: 6;
+    align-self: stretch;
     max-height: none;
   }
   .subtitle {
@@ -688,5 +685,48 @@
   .high {
     top: 0;
     bottom: auto;
+  }
+}
+/* The map stays while somebody reads the fights below it. */
+@media (max-aspect-ratio: 4/5) and (min-height: 700px) {
+  .map {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+}
+/* A phone on its side. A name and its health say more than a tiny picture, and
+ * the words of a tip stay on one line, as the map is all there is to see. */
+@media (max-height: 480px) and (min-aspect-ratio: 3/2) {
+  .rail header {
+    padding: 0;
+  }
+  .rail header b {
+    font-size: var(--body);
+  }
+  .rail img {
+    display: none;
+  }
+  .gone button > svg:first-of-type {
+    top: 0;
+    left: var(--tight);
+    height: 100%;
+    width: var(--inset);
+  }
+  .subtitle {
+    bottom: 0;
+    max-width: 100%;
+    width: 100%;
+    padding: var(--tight) var(--control);
+  }
+  .high {
+    top: 0;
+    bottom: auto;
+  }
+  .subtitle b {
+    font-size: var(--caption);
+  }
+  .subtitle span {
+    display: none;
   }
 }

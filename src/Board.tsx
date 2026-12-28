@@ -61,6 +61,7 @@ export function Board({ matches, m, start, keep, tell }: Props) {
     const at = position(track, t) ?? track.findLast((p) => p.t <= t);
     return at && { x: full.x(at.x), y: full.y(at.y) };
   }
+  const map = useRef<HTMLDivElement>(null);
   const camera = useCamera(place(timer.time));
   const { zoom, center } = camera;
   const view = useMemo(
@@ -72,6 +73,8 @@ export function Board({ matches, m, start, keep, tell }: Props) {
     timer.seek(t);
     const at = place(t);
     if (at) camera.look(at);
+    // On a phone the list is below the map.
+    map.current?.scrollIntoView({ block: "nearest" });
   }
   // The player's own lesson is about their own tank.
   function teach(t: number) {
@@ -120,7 +123,7 @@ export function Board({ matches, m, start, keep, tell }: Props) {
         <FightList m={m} id={id} time={timer.time} seek={jump} light={light} />
       </div>
       {rail(side)}
-      <div className={s.map}>
+      <div ref={map} className={s.map}>
         <Plot
           m={m}
           time={timer.time}

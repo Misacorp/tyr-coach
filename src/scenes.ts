@@ -1,5 +1,7 @@
 import { outnumbered, type Finding } from "./advice.ts";
+import { position, type Point } from "./analysis.ts";
 import { struckAt } from "./combat.ts";
+import { ourSide } from "./data.ts";
 import type { Report } from "./report.ts";
 import type { Burst } from "./squad.ts";
 import type { Swing } from "./swing.ts";
@@ -20,6 +22,8 @@ export type Scene = {
 // The findings point at ten seconds and start two seconds before them.
 const usual = 14;
 const longest = 30;
+// From the choice of a way to what came of it.
+const opening = 60;
 // Long enough to see the tank burn, before the loop starts again.
 const after = 3;
 
@@ -33,7 +37,10 @@ export function sceneOf(m: Report, id: string, f: Finding): Scene | undefined {
     end = Math.max(end, Math.min(f.t + longest, last + after));
   }
   if (f.until !== undefined)
-    end = Math.max(end, Math.min(f.t + longest, f.until + after));
+    end = Math.max(
+      end,
+      Math.min(f.t + (f.kind === "flank" ? opening : longest), f.until + after),
+    );
   const death = m.deaths.find((d) => d.victim === id && d.t > f.t!)?.t;
   end = Math.min(end, (death ?? Infinity) + after, m.durationS);
   const { kind, good, t: start, guns } = f;
@@ -67,8 +74,14 @@ export const swingScene = (m: Report, { start, end }: Swing): Scene => ({
 });
 
 /** The middle and size of the part of the map that shows all of the damage a
- * scene is about. Nothing when it follows one tank. */
-export function frameOf(m: Report, { by, start, end }: Scene) {
+ * scene is about, or the whole team when it is about another way than theirs.
+ * Nothing when it follows one tank. */
+export function frameOf(m: Report, scene: Scene) {
+  const { by, start, end } = scene;
+  if (scene.kind === "flank") {
+    const ours = m.players.filter((p) => p.team === ourSide(m));
+    return around(ours.flatMap((p) => position(p.positions, start) ?? []));
+  }
   if (!by) return;
   const ends = (m.hits ?? []).flatMap((h) => {
     if (h.t < start || h.t > end || !by.includes(h.shooter ?? "")) return [];
@@ -76,6 +89,10 @@ export function frameOf(m: Report, { by, start, end }: Scene) {
     const from = h.x === null || h.y === null ? [] : [{ x: h.x, y: h.y }];
     return target ? [target, ...from] : from;
   });
+  return around(ends);
+}
+
+function around(ends: Point[]) {
   if (!ends.length) return;
   const middle = (list: number[]) =>
     (Math.min(...list) + Math.max(...list)) / 2;

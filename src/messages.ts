@@ -43,6 +43,14 @@ export const msg = {
   change: "Try next time",
   // Each entry says what happened first, then what to do with it.
   advice: {
+    flank: (n: string, of: string) => ({
+      title: "Took a flank alone",
+      detail:
+        n +
+        " damage. The nearest teammate was " +
+        of +
+        " m away when the first enemy showed up. Go with the team or stay hidden.",
+    }),
     between: (n: string, of: string) => ({
       title: "Two sides had their guns on you",
       detail:
@@ -93,7 +101,7 @@ export const msg = {
       title: "Fought alone",
       detail:
         n +
-        " damage with no teammate within 150 m. Let one catch up before you show yourself.",
+        " damage with an enemy near and no teammate within 150 m. Get behind cover, then let one catch up.",
     }),
     side: (n: string) => ({
       title: "Side left open",
@@ -105,7 +113,7 @@ export const msg = {
       title: "Unseen shooters",
       detail:
         n +
-        " damage from tanks nobody had spotted. Get behind cover after the first hit.",
+        " damage from places where nobody had seen a tank. Get behind cover after the first hit.",
     }),
     front: (n: string, of: string) => ({
       title: "Front to the enemy",

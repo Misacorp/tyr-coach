@@ -2,7 +2,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   advice,
-  alone,
   crossfire,
   findings,
   outnumbered,
@@ -132,25 +131,34 @@ test("crossfire needs two directions close in time", () => {
   ];
   assert.equal(crossfire(m, "p1", shellsAt(m, "p1")).length, 2);
 });
-test("fighting alone needs four living teammates with known places", () => {
-  const far = [300, 310, 320, 330];
-  const hits = [hit(10, 0, 0), hit(30, 0, 0)];
-  assert.deepEqual(kinds(match(hits, "Ark", far)), ["alone"]);
-  assert.deepEqual(kinds(match(hits, "Ark")), []);
-  assert.deepEqual(kinds(match(hits, "Fuse", far)), ["alone"]);
-  const lost = match(hits, "Ark", far);
-  lost.deaths = [{ t: 5, victim: "p2", killer: "p6", x: null, y: null }];
-  assert.deepEqual(alone(lost, "p1"), []);
-  const unknown = match(hits, "Ark", far);
-  unknown.players[1].positions = [];
-  assert.deepEqual(alone(unknown, "p1"), []);
-});
 test("unseen shooters only count for the team that recorded", () => {
   const hits = [hit(10, 0, 0, 200, null), hit(12, 0, 0, 200, null)];
   assert.deepEqual(kinds(match(hits)), ["unseen"]);
   const other = match(hits);
   other.squadSuggestion.host = "p6";
   assert.deepEqual(kinds(other), []);
+});
+test("a shell from where an opponent was just seen is no surprise", () => {
+  // Heading 180 comes from the right, where the opponent stands.
+  const hits = [hit(40, 180, 0, 200, null), hit(44, 180, 0, 200, null)];
+  const seen = (from: number, until: number, list = hits) => {
+    const m = match(list);
+    const rival = m.players[5];
+    rival.positions = rival.positions.filter(
+      (p) => p.t >= from && p.t <= until,
+    );
+    return kinds(m);
+  };
+  assert.deepEqual(seen(0, 25), []);
+  // Seen too long ago, only afterwards, or in another direction.
+  assert.deepEqual(seen(0, 15), ["unseen"]);
+  assert.deepEqual(seen(45, 99), ["unseen"]);
+  const other = hits.map((h) => ({ ...h, heading: 170 }));
+  assert.deepEqual(seen(0, 99, other), ["unseen"]);
+  // A tank that had fallen by then fired nothing.
+  const m = match(hits);
+  m.deaths = [{ t: 30, victim: "p6", killer: "p1", x: null, y: null }];
+  assert.deepEqual(kinds(m), ["unseen"]);
 });
 test("a narrow angle is praise for an armored tank, blocked or not", () => {
   const m = match([

@@ -1,13 +1,16 @@
-import { position, spacing } from "./analysis.ts";
+import { alone, flanked } from "./alone.ts";
+import { position } from "./analysis.ts";
 import { choice, extra, localOdds, standing } from "./odds.ts";
-import { between, shared as flanked } from "./pincer.ts";
+import { between, shared as both } from "./pincer.ts";
 import { ourSide } from "./data.ts";
+import { expected } from "./known.ts";
 import type { Report } from "./report.ts";
 import { shellsAt, turn, type Shell } from "./received.ts";
 import { scored, shotView } from "./shots.ts";
 import { model, type Tank } from "./tanks.ts";
 
 export const findingKinds = [
+  "flank",
   "between",
   "outnumbered",
   "crossfire",
@@ -38,8 +41,7 @@ export type Finding = {
   until?: number;
 };
 
-// Player advice v4. Reasons, evidence and rejected ideas: docs/replays.md.
-const close = 150;
+// Player advice v5. Reasons, evidence and rejected ideas: docs/replays.md.
 const window = 10;
 export const apart = 60;
 // Two shells are only one crossfire if the tank had not moved on in between.
@@ -168,22 +170,6 @@ export function sideShown(m: Report, id: string, list: Shell[]) {
   );
 }
 
-// Losses while no living teammate was within reach. Spacing is unknown unless
-// every living teammate has a fresh position. Four must be left to stand with.
-export function alone(m: Report, id: string) {
-  const team = m.players.find((p) => p.id === id)!.team;
-  return (m.hits ?? []).filter((h) => {
-    if (h.victim !== id || (spacing(m, id, h.t) ?? 0) <= close) return false;
-    const alive = m.players.filter(
-      (p) =>
-        p.id !== id &&
-        p.team === team &&
-        !m.deaths.some((d) => d.victim === p.id && d.t <= h.t),
-    );
-    return alive.length >= 4;
-  });
-}
-
 /** Everything one finished match supports about one player, clearest first. */
 export function findings(m: Report, id: string): Finding[] {
   const health = Math.max(
@@ -214,9 +200,30 @@ export function findings(m: Report, id: string): Finding[] {
   if (ours) {
     cost(
       "unseen",
-      shells.filter((h) => !h.shooter && !h.blocked && choice(m, id, h.t)),
+      shells.filter(
+        (h) =>
+          !h.shooter && !h.blocked && choice(m, id, h.t) && !expected(m, id, h),
+      ),
     );
-    // Goes first. It names a decision, and what was known at that moment.
+    const assist = m.players.find((p) => p.id === id)!.assist ?? 0;
+    // Goes first. Everything after it began with this decision.
+    const way = flanked(m, id);
+    if (
+      way &&
+      way.shells > 1 &&
+      way.amount >= share * health &&
+      assist < health
+    )
+      found.push({
+        kind: "flank",
+        good: false,
+        t: Math.max(0, way.t - 2),
+        amount: way.amount,
+        of: Math.round(way.gap),
+        weight: 3 + way.amount / health,
+        until: way.until,
+      });
+    // Goes next. It names a decision, and what was known at that moment.
     const caught = between(m, id, share * health);
     if (caught.length) {
       const { t, amount, guns, end: until } = most(caught);
@@ -239,7 +246,6 @@ export function findings(m: Report, id: string): Finding[] {
       });
     // Only when little came of it. It never outranks a costlier mistake.
     const { all, list } = unshared(m, id);
-    const assist = m.players.find((p) => p.id === id)!.assist ?? 0;
     if (
       all >= 5 &&
       list.length >= 0.75 * all &&
@@ -304,7 +310,7 @@ export function findings(m: Report, id: string): Finding[] {
     shared.length ? peak(shared) : null,
   );
   // Without a fallen target there is little to celebrate.
-  const pairs = flanked(m, id);
+  const pairs = both(m, id);
   const won = pairs.filter((x) => x.fell);
   praise(
     "pincer",

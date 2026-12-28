@@ -128,8 +128,8 @@ export interface Match {
   clockEnd?: number;
 }
 
-// Only use fresh observations available by the time of the decision.
-export function position(track: Sample[], t: number) {
+/** The last place on a track by then, however old. */
+export function lastPlace(track: Sample[], t: number): Sample | undefined {
   // Tracks are time-sorted by the adapter.
   let lo = 0,
     hi = track.length;
@@ -138,7 +138,12 @@ export function position(track: Sample[], t: number) {
     if (track[mid].t <= t) lo = mid + 1;
     else hi = mid;
   }
-  const p = track[lo - 1];
+  return track[lo - 1];
+}
+
+// Only use fresh observations available by the time of the decision.
+export function position(track: Sample[], t: number) {
+  const p = lastPlace(track, t);
   return p && t - p.t <= 1 ? p : undefined;
 }
 

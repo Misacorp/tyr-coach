@@ -555,6 +555,8 @@ test("a tip plays its own moment in a loop", async ({ page }) => {
       fired: null,
       source: "shell" as const,
       amount: 200,
+      // No opponent was seen that way.
+      heading: 135,
     })),
   );
   m.hits.sort((a, b) => a.t - b.t);

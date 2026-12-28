@@ -1,6 +1,7 @@
-import { position, type Match, type Point } from "./analysis.ts";
+import { position, type Match } from "./analysis.ts";
 import { spottedAt } from "./exposure.ts";
 import { headingAt } from "./headings.ts";
+import { metres, toward } from "./known.ts";
 import { choice } from "./odds.ts";
 import { turn } from "./received.ts";
 
@@ -16,9 +17,6 @@ const quiet = 8;
 const early = 3;
 const late = 21;
 
-/** The direction from one place to another, as headings have it. */
-const toward = (from: Point, to: Point) =>
-  (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
 const widest = (directions: number[]) =>
   Math.max(0, ...directions.flatMap((a) => directions.map((b) => turn(a, b))));
 
@@ -29,7 +27,7 @@ function aiming(m: Match, id: string, t: number) {
   if (!me) return [];
   return m.players.flatMap((p) => {
     const at = p.team === self.team ? undefined : position(p.positions, t);
-    if (!at || Math.hypot(at.x - me.x, at.y - me.y) > near) return [];
+    if (!at || metres(at, me) > near) return [];
     if (m.deaths.some((d) => d.victim === p.id && d.t <= t)) return [];
     if (spottedAt(m, p.id, t) === false) return [];
     const gun = headingAt(m, p.id, t)?.gun;

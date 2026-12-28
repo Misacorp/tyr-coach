@@ -5,10 +5,12 @@ import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { recordings } from "../platform/local/ask.ts";
 import { findings } from "../src/advice.ts";
-import { spacing } from "../src/analysis.ts";
+import { contact, strayed } from "../src/alone.ts";
+import { position, spacing } from "../src/analysis.ts";
 import { ourSide } from "../src/data.ts";
 import { spottedAt } from "../src/exposure.ts";
 import { headingAt } from "../src/headings.ts";
+import { knownTo, metres } from "../src/known.ts";
 import { extra, localOdds } from "../src/odds.ts";
 import { pointed } from "../src/pincer.ts";
 import { shellsAt, turn } from "../src/received.ts";
@@ -100,20 +102,38 @@ const comparisons = {
     ].map(([name, fits]) => [
       "Fought alone, " +
         name +
-        ": next 10 s while spotted, nobody within 150 m / somebody",
+        ": next 20 s while spotted with a known opponent within 200 m, nobody within 150 m / somebody",
       (all) => {
         const [alone, near] = [[], []];
         for (const p of all.filter((x) => fits(x.tank)))
-          for (const t of samples(p, 10, 10)) {
+          for (const t of samples(p, 10, 20)) {
             const gap = spacing(p.m, p.id, t);
             if (gap === null || gap === undefined) continue;
             if (spottedAt(p.m, p.id, t) !== true) continue;
-            (gap > 150 ? alone : near).push(p.after(t, t + 10));
+            const track = p.m.players.find((x) => x.id === p.id).positions;
+            const me = position(track, t);
+            const known = knownTo(p.m, p.id, t, 5);
+            if (!known.some((at) => metres(at, me) <= 200)) continue;
+            (gap > 150 ? alone : near).push(p.after(t, t + 20));
           }
         return [alone, near];
       },
     ]),
   ),
+  "Took a flank alone: 45 s after a tank was found that had left its team before the first contact / that had not":
+    (all) => {
+      const [solo, team] = [[], []];
+      for (const p of all.filter((x) => x.ours)) {
+        const t = contact(p.m, p.m.players.find((x) => x.id === p.id).team);
+        const found = p.m.spotted.find(
+          (s) => s.player === p.id && s.seen && s.t > t && s.t <= t + 60,
+        )?.t;
+        if (found === undefined || p.death <= found) continue;
+        const side = strayed(p.m, p.id) ? solo : team;
+        side.push(p.after(found, found + 45));
+      }
+      return [solo, team];
+    },
   "Turned toward the fire: later shells on the front / not": (all) => {
     const [front, other] = [[], []];
     for (const p of all.filter((x) => armored.includes(x.tank))) {

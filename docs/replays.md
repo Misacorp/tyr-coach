@@ -152,17 +152,18 @@ Shot view v1 (`src/shots.ts`) says whether a tank was hidden when it fired and s
 
 ## Player summary
 
-Player advice v4 (`src/advice.ts`) describes one player in a finished match. It shows at most one thing to repeat and one to try, the one with the most damage behind it. When nothing qualifies it says nothing. In ten matches 103 of 160 players got at least one. Unless noted, a finding to try needs at least two hits and 30% of the tank's health, and opens its costliest ten seconds.
+Player advice v5 (`src/advice.ts`) describes one player in a finished match. It shows at most one thing to repeat and one to try, the one with the most damage behind it. When nothing qualifies it says nothing. In ten matches 103 of 160 players got at least one. Unless noted, a finding to try needs at least two hits and 30% of the tank's health, and opens its costliest ten seconds.
 
 | Finding | Rule | Evidence |
 |---|---|---|
-| Two sides had their guns on you | Our team only, with the same limits on tanks left as Crossfire (`src/pincer.ts`). Two seen opponents within 250 m, from directions 60° or more apart, keep their guns within 25° of the tank for a second, and it was not hit for 8 s. Counts losses 3 to 21 s after that, at least two, one of them from these guns or their direction. Goes first, and opens the warning. Needs gun directions. | Without looking at what follows: 25% of such tanks fell in the next 20 s, against 14% with the guns on one side (+4 to +17, 284 and 643 cases in 95 matches). In the newest 32 matches alone 30% and 14%, not clear. See [the trial](#decisions-a-player-could-have-made-tried-on-95-matches). |
+| Took a flank alone | Our team only (Opening v1, `src/alone.ts`). In the second before either team saw the other, no teammate was within 150 m and at most one had gone the same way, 35° to each side as seen from the start. The tank was found within a minute, and in the minute after that it fought alone, as below. Not when it dealt as much as it took, or its spotting assist equals its health. Goes first and opens at the choice, up to 60 s. Needs the places of the whole team. | 43 such tanks lost 44% of their health in the 45 s after they were found, and 23% fell, against 34% and 13% of 694 others (−2 to +21, −5 to +24). Not proven. Kept at the owner's request. See [the trial](#choosing-a-way-tried-on-113-matches). |
+| Two sides had their guns on you | Our team only, with the same limits on tanks left as Crossfire (`src/pincer.ts`). Two seen opponents within 250 m, from directions 60° or more apart, keep their guns within 25° of the tank for a second, and it was not hit for 8 s. Counts losses 3 to 21 s after that, at least two, one of them from these guns or their direction. Goes next, and opens the warning. Needs gun directions. | Without looking at what follows: 25% of such tanks fell in the next 20 s, against 14% with the guns on one side (+4 to +17, 284 and 643 cases in 95 matches). In the newest 32 matches alone 30% and 14%, not clear. See [the trial](#decisions-a-player-could-have-made-tried-on-95-matches). |
 | Outnumbered | Our team only, at least four of ours left. Losses 5 to 9 s after two or more extra spotted opponents were near: opponents within 250 m against this tank and teammates within 150 m. Opens the first warning. | Samples every 10 s. With two or more extra opponents near, tanks lost 32% of their health in the next 20 s and 40% died (40 samples), against 14% and 11% at even numbers (540). An earlier count found the gap at low, middle and full health, with only 7 samples at low health. The opponents were visible at the time, so this is not hindsight. |
 | Crossfire | Shells from directions 60° or more apart within 6 s, while the tank moved less than 40 m. Not when fewer than four of ours are left or we are two or more tanks behind. | A general rule of tank games. Below a third of health, 66% died within 10 s against 46% from one direction (44 and 113 cases, measured with a 10 s window). No difference was seen above that. |
-| Fought alone | No living teammate within 150 m, at least four alive, all with a known position | Spotted tanks alone died within 10 s in 7% of samples for armored tanks and 14% for the rest, against 2% and 6% with two or more teammates near. Light tanks showed no difference. They are included at the owner's request. Check again with more recordings. |
+| Fought alone | No living teammate within 150 m, at least four alive, all with a known position, and an opponent seen in the last 5 s within 200 m of the tank (Alone v2) | Spotted tanks with such an opponent near fell in the next 20 s in 28% of cases when alone, against 16% with a teammate near, for snipers and scouts (+5 to +20, 161 and 574 cases in 113 matches), and 29% against 16% for the rest (+5 to +17). With nobody that near there was no difference: 7% and 4%, 5% and 5%. |
 | Fought your own battle | Our team only. At least five exchanges, in three quarters no teammate hit the same opponent within 20 s, and less damage and spotting assist than the tank's own health. Shown last. | A description. Twelve such players did no worse than the rest, so there is no proof that it costs matches. |
 | Side left open | Tanks with a strong front only. A shell beyond 60° that followed one from the same direction by 1.5 to 15 s, with no other direction in play and track and engine working. | The blocked shares above. Rare, 2 of 160 players. |
-| Unseen shooters | Shells without a visible shooter. Our team only, with the same limits on tanks left as Crossfire. | The recording shows every opponent our team has spotted. |
+| Unseen shooters | Shells without a visible shooter. Our team only, with the same limits on tanks left as Crossfire. Not when the team had seen a living opponent within 3° of that direction in the last 20 s. | The recording shows every opponent our team has spotted. For 35% of 1,220 such shells there was one in that direction, against 6% by chance. |
 | Front to the enemy | Tanks with a strong front, at least four shells, 75% within 60°, blocked or not | The blocked shares above |
 | Turned toward the fire | Tanks with a strong front. A first shell from beyond 45°, then at least two from the same direction within 25 s, all within 45° | The blocked shares above. Tanks whose later shells all met the front lost 10% of their health to them, others 20% (11 and 24 cases, too few to rely on). |
 | Fired from hiding | At least 30% of the tank's health dealt while hidden before and after the shot | After such a hit the shooter lost 32 health in the next 10 s, against 202 when already spotted (79 and 559 hits) |
@@ -170,7 +171,7 @@ Player advice v4 (`src/advice.ts`) describes one player in a finished match. It 
 | Focused fire | Two thirds of at least five hits on targets a teammate hit within 10 s | Below a third of health such targets died within 10 s in 54% of cases against 41% |
 | Good trade, Eyes for the team | Damage dealt, or the scoreboard's spotting assist, at least equal to the tank's health | A common yardstick, not a tested rule. Good trade shows the scoreboard's damage when there is one, but recorded hits decide whether it appears, so matches with and without a scoreboard compare. |
 
-Every tip with a moment has a scene (`src/scenes.ts`): 14 seconds from that moment, or for Outnumbered and Two sides up to 30, so that it reaches the losses. It ends three seconds after the tank is lost.
+Every tip with a moment has a scene (`src/scenes.ts`): 14 seconds from that moment, or for Outnumbered and Two sides up to 30, and for a flank up to 60, so that it reaches the losses. It ends three seconds after the tank is lost.
 
 On the main page, "usually" is the middle result of up to ten earlier matches in the same tank, once there are three. The strip under a tip counts the same tank only, from five matches on. Recordings that end early count as they are, which lowers it.
 
@@ -227,15 +228,39 @@ Done on 26 December 2026, after the owner asked for feedback like a chess coach.
 - **Which target was open** can only be proven when a teammate nearby, or the tank itself, hit it seconds before. That is so for 105 hits in 95 matches.
 - **Damage by distance is not fair yet.** 36% of the damage taken has no known place of the shooter, and those are often far away.
 
+### Choosing a way, tried on 113 matches
+
+Done on 28 December 2026. The owner asked for tips about strategy, such as a tank that goes to one flank while the team goes to the other. First, how much time there is to choose. Seconds from the start of the recording, for the middle match:
+
+| Map | Matches | First opponent seen | First shell hits | First tank lost |
+| --- | --- | --- | --- | --- |
+| Scorch | 10 | 36 | 45 | 70 |
+| V2 | 15 | 37 | 47 | 82 |
+| Fields | 13 | 41 | 48 | 88 |
+| Wind Valley | 19 | 42 | 50 | 98 |
+| Expanse | 18 | 43 | 53 | 82 |
+| Ravine | 23 | 43 | 50 | 84 |
+| Divide | 15 | 50 | 56 | 80 |
+| All | 113 | 42 | 50 | 82 |
+
+Tanks move off at second 8 to 9, so there is about half a minute.
+
+- **Going alone is not bad in itself.** Tanks that went their own way lost as much health in the next 90 s as the others (39% and 44%), and as many fell (25% and 22%). A third of them were not found within a minute, against 17% of the rest. Matches with such a tank were won 25 times of 34, others 24 of 38. So there is no tip about the choice alone.
+- **It does lead to bad odds.** 38% of them stood alone against two or more known opponents within 90 s, against 22% (+6 to +29).
+- **When it goes wrong, it goes wrong more often.** See Took a flank alone in the table of tips. It shows for 9 of 904 players, and all nine lost their tank.
+- **Driving back in time is not proven.** Tanks that were alone at second 40 and close to a teammate 15 s later fell in 9% of cases in the next minute, against 19% (−21 to +3, 36 and 129 cases). At seconds 35 and 45 it was the other way round.
+- **A shot that gives a hidden scout away.** Of the first shots from hiding, those that got the tank spotted cost 34% of its health in 40 s, against 17% (+7 to +30, 71 and 205 cases). There is no tip about it yet.
+- **Many light tanks on the other side.** The owner thought that heavy tanks should then stay near the base. Matches against five or more were won 17 times of 22, against two or fewer 8 of 19. How far our heavy tanks went made no clear difference.
+
 What players said about the tips, so that a rule does not go back:
 
 | Tip | Verdict of the owner | What changed |
 |---|---|---|
 | Side left open | Unfair on a Maul that faced its attackers | Strong fronts judged by blocked shells too, and only when there was time to turn |
 | Crossfire | Good, but only for shells close in time and place. Unfair for the last tanks left | 6 s and 40 m limits, and four of ours left |
-| Unseen shooters | Agreed. The real mistake was staying too long | Outnumbered added |
+| Unseen shooters | Agreed. The real mistake was staying too long. A teammate later: "i knew where the shooter was" | Outnumbered added. Shells from where an opponent was just seen no longer count |
 | Outnumbered, Fought your own battle | Good | |
-| Fought alone | Keep it for light tanks too | Kept, though ten matches show no clear effect for them |
+| Fought alone | Keep it for light tanks too. Snipers belong far from teammates unless somebody threatens them, and then cover comes first | Kept, but only with an opponent within 200 m, and it names cover first |
 | Fired from hiding, Good trade, Eyes for the team, Front to the enemy | Good | Turned toward the fire added |
 
 ## Broken modules

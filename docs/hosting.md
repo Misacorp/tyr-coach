@@ -22,7 +22,7 @@ Browser --6. sign in with Discord, then my reports--> Worker
 
 ## Decisions
 
-- **The address is `https://tyr-coach.misacorp.dev`**, by the owner's wish on 25 December 2026. The first one, under `workers.dev`, held the owner's name. That part belongs to the whole Cloudflare account, so changing it there would change the addresses of other apps too. The Lambda uses the new address since the same day.
+- **The address is `https://tyr-coach.misacorp.dev`**, by the owner's wish on 25 December 2026. The first one was under `workers.dev`. That part belongs to the whole Cloudflare account, so changing it there would change the addresses of other apps too. The Lambda uses the new address since the same day.
 - **No bill may grow without a limit.** This rule of the owner decides the rest. They stay on Cloudflare's free plan, where [D1](https://developers.cloudflare.com/d1/platform/pricing/) and [KV](https://developers.cloudflare.com/kv/platform/pricing/) refuse more work instead of charging. R2 is billed by use and its pages name no cap, so it is not used.
 - **Read in AWS Lambda.** Reading a replay takes 38 to 66 ms of computing. Cloudflare's free plan allows 10 ms.
 - **The Worker gives out the addresses**, not a second Lambda. So nothing of ours at AWS can be called by a stranger.

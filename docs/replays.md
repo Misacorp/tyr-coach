@@ -259,7 +259,7 @@ What players said about the tips, so that a rule does not go back:
 |---|---|---|
 | Side left open | Unfair on a Maul that faced its attackers | Strong fronts judged by blocked shells too, and only when there was time to turn |
 | Crossfire | Good, but only for shells close in time and place. Unfair for the last tanks left | 6 s and 40 m limits, and four of ours left |
-| Unseen shooters | Agreed. The real mistake was staying too long. A teammate later: "i knew where the shooter was" | Outnumbered added. Shells from where an opponent was just seen no longer count |
+| Unseen shooters | Agreed. The real mistake was staying too long. Later feedback: a place that was known just before is not unseen | Outnumbered added. Shells from where an opponent was just seen no longer count |
 | Outnumbered, Fought your own battle | Good | |
 | Fought alone | Keep it for light tanks too. Snipers belong far from teammates unless somebody threatens them, and then cover comes first | Kept, but only with an opponent within 200 m, and it names cover first |
 | Fired from hiding, Good trade, Eyes for the team, Front to the enemy | Good | Turned toward the fire added |

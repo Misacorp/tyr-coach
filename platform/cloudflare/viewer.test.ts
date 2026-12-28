@@ -803,6 +803,8 @@ test("inside Discord there is nothing until it is switched on", async () => {
     ["x".repeat(1001), 400],
   ] as const)
     assert.equal((await again(body)).status, status, body.slice(0, 40));
+  const silent = { method: "POST", body: used, headers: { origin: frame } };
+  assert.equal((await page.open("/activity", silent)).status, 400);
   assert.equal(
     (await from(frame)("/sign-out", { method: "POST" })).status,
     204,

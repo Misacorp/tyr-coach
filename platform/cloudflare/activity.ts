@@ -16,7 +16,9 @@ export const seated = (value: string, seconds: number) =>
 
 /** What the page sends after Discord gave it a code. */
 export async function proofOf(request: Request) {
-  if (!(Number(request.headers.get("content-length")) <= 1000)) return;
+  // Without a length, nothing says how much would be read.
+  const size = Number(request.headers.get("content-length"));
+  if (!(size > 0 && size <= 1000)) return;
   const { code, verifier } = Object(await request.json().catch(() => {}));
   const good = (text: unknown, form: RegExp) =>
     typeof text === "string" && form.test(text);

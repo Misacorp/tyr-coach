@@ -228,7 +228,7 @@ h2 {
 .heading > div {
   display: flex;
   align-items: center;
-  gap: var(--group);
+  gap: var(--control);
   margin-left: var(--control);
 }
 .heading > :last-child:not(h2, div) {

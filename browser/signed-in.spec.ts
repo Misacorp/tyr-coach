@@ -94,10 +94,10 @@ test("every start from one side of a map plays at once", async ({ page }) => {
   );
   await clean(page);
 
-  // There is always a map, so pressing it again changes nothing.
+  // The filters hold no map here, because its name is a button.
   await view.getByRole("button", { name: "Filter", exact: true }).click();
-  await view.getByRole("button", { name: "Ravine" }).click();
-  await expect(page).toHaveURL(/map=Ravine/);
+  const maps = view.getByRole("toolbar", { name: "Map" });
+  await expect(maps).toHaveCount(0);
   await view
     .getByRole("toolbar", { name: "Tank" })
     .getByRole("button")
@@ -106,8 +106,27 @@ test("every start from one side of a map plays at once", async ({ page }) => {
   await expect(page).toHaveURL(/tank=/);
   await expect(rows.first()).toBeVisible();
   await view.getByRole("button", { name: "Filter", exact: true }).click();
-  await view.getByRole("button", { name: "North" }).click();
-  await expect(page).toHaveURL(/from=north/);
+  // One button goes from side to side, and keeps the tank.
+  await view.getByRole("button", { name: /^South/ }).click();
+  await expect(page).toHaveURL(/tank=.*from=north/);
+  await view.getByRole("button", { name: /^North/ }).click();
+  await expect(page).toHaveURL(/tank=.*from=south/);
+  // By keyboard: choosing the same map only shuts the list.
+  const current = view.getByRole("button", { name: "Map: Ravine" });
+  await current.focus();
+  await page.keyboard.press("Enter");
+  await clean(page);
+  await maps.getByRole("button", { name: "Ravine" }).press("Enter");
+  await expect(maps).toHaveCount(0);
+  await expect(current).toBeFocused();
+  await expect(page).toHaveURL(/map=Ravine&from=south/);
+  await current.click();
+  await maps.getByRole("button", { name: "Scorch" }).click();
+  await expect(page).toHaveURL(/map=Scorch$/);
+  await expect(
+    view.getByRole("button", { name: "Map: Scorch" }),
+  ).toHaveAttribute("aria-expanded", "false");
+  await expect(rows.first()).toBeVisible();
   for (const [width, height] of [
     [1280, 720],
     [1024, 600],
@@ -394,12 +413,16 @@ test("cards of friends say what they count in every window", async ({
     // One column scrolls anyway, so nothing there is smaller than a card.
     if (width <= 844)
       expect(Math.min(...found.map((x) => x.height))).toBeGreaterThan(190);
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth - innerWidth,
-      ),
-      width + "x" + height,
-    ).toBe(0);
+    // The page still moves right after a new size.
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            () => document.documentElement.scrollWidth - innerWidth,
+          ),
+        width + "x" + height,
+      )
+      .toBe(0);
     await cards.first().scrollIntoViewIfNeeded();
     await page.screenshot({ path: "test-results/cards-" + width + ".png" });
   }

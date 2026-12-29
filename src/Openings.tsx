@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowUpDown } from "lucide-react";
 import { useEffect, useMemo } from "react";
 import { type Filter, filtered } from "./filter";
 import { Filters } from "./Filters";
@@ -32,6 +32,7 @@ export function Openings({ matches, filter, choose }: Props) {
     [known, map],
   );
   const from = filter.from ?? there[0]?.from ?? spawns[0];
+  const other = from === "north" ? "south" : "north";
   const here = useMemo(
     () => there.filter((m) => m.from === from),
     [there, from],
@@ -65,25 +66,14 @@ export function Openings({ matches, filter, choose }: Props) {
           title={msg.openings}
         >
           {map && (
-            <>
-              <b>{map}</b>
-              <div role="group" aria-label={msg.start} className={s.sides}>
-                {spawns.map((spawn) => (
-                  <Button
-                    key={spawn}
-                    pressed={spawn === from}
-                    action={() => choose({ since, map, from: spawn, match })}
-                  >
-                    {spawn === "north" ? (
-                      <ArrowUp size={16} />
-                    ) : (
-                      <ArrowDown size={16} />
-                    )}
-                    {msg.spawns[spawn]}
-                  </Button>
-                ))}
-              </div>
-            </>
+            <Button
+              label={msg.spawns[from] + msg.separator + msg.switchTo(other)}
+              tip={msg.switchTo(other)}
+              action={() => choose({ ...filter, map, from: other })}
+            >
+              <ArrowUpDown size={16} />
+              {msg.spawns[from]}
+            </Button>
           )}
         </Filters>
       </div>

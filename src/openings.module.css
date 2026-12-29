@@ -4,10 +4,6 @@
   display: grid;
   gap: var(--group);
 }
-.sides {
-  display: flex;
-  gap: var(--tight);
-}
 .note {
   margin: 0;
   padding: var(--group);

@@ -263,7 +263,8 @@ export const msg = {
   openingsMap: "Every opening on the map",
   compareOpenings: (map: string, side: string) =>
     `Compare your openings on ${map}, ${side.toLowerCase()}`,
-  start: "Where you started",
+  otherMap: "Choose another map",
+  switchTo: (side: "north" | "south") => "Switch to the " + side + " side",
   spawns: { north: "North", south: "South" },
   runs: (n: number, all: number) =>
     (n < all ? "Newest " : "") + n + (n === 1 ? " run" : " runs"),

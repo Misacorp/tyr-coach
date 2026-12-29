@@ -1,5 +1,10 @@
-import { Map as MapIcon, SlidersHorizontal, X } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import {
+  ChevronDown,
+  Map as MapIcon,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { bannerOf } from "./banners";
 import type { Brief } from "./brief";
 import { choices, type Filter, type Span, spans } from "./filter";
@@ -16,7 +21,7 @@ type Props = {
   filter: Filter;
   choose: (filter: Filter) => void;
   // Matches on the one map that this page is about. Only their tanks are a
-  // choice, and there is always a map.
+  // choice, and the map has a button of its own beside the title.
   about?: Brief[];
   // The name of the page, in one line with the button.
   title: string;
@@ -31,17 +36,20 @@ function MapPicture({ map }: { map: string }) {
 export function Filters(props: Props) {
   const { matches, filter, choose, about, title, children } = props;
   const { list, more, older } = matches;
-  const [open, turn] = useState(false);
+  const [open, turn] = useState<"filter" | "map">();
+  const top = useRef<HTMLDivElement>(null);
   // Only now the names of all tanks and maps are needed.
   useEffect(() => {
     if (open && more) older("all");
   }, [open, more]);
   const change = (key: keyof Filter, value: string) =>
-    choose({
-      ...filter,
-      [key]:
-        filter[key] === value && !(about && key === "map") ? undefined : value,
-    });
+    choose({ ...filter, [key]: filter[key] === value ? undefined : value });
+  // There is always one, so pressing the same map only shuts the list.
+  function goTo(map: string) {
+    if (map !== filter.map) choose({ ...filter, map });
+    turn(undefined);
+    top.current?.querySelector<HTMLElement>("[aria-expanded]")?.focus();
+  }
   const row = (
     key: keyof Filter,
     names: readonly string[],
@@ -57,7 +65,9 @@ export function Filters(props: Props) {
                 key={name}
                 variant={key === "since" ? "regular" : "tile"}
                 pressed={filter[key] === name}
-                action={() => change(key, name)}
+                action={() =>
+                  about && key === "map" ? goTo(name) : change(key, name)
+                }
               >
                 {show(name)}
               </Button>
@@ -72,9 +82,44 @@ export function Filters(props: Props) {
     const text = key === "since" ? msg.spans[filter.since!] : value;
     return { key, value, text };
   });
+  const maps = row(
+    "map",
+    choices(
+      list.map((b) => mapName(b.map)),
+      filter.map,
+    ),
+    (name) => (
+      <>
+        <MapPicture map={name} />
+        <span>{name}</span>
+      </>
+    ),
+  );
+  const press = (which: "filter" | "map") => () =>
+    turn(open === which ? undefined : which);
   return (
-    <div className={s.filters}>
-      <Heading title={title} beside={children}>
+    <div ref={top} className={s.filters}>
+      <Heading
+        title={title}
+        beside={
+          children && (
+            <>
+              {about && filter.map && (
+                <Button
+                  open={open === "map"}
+                  label={msg.filters.map + ": " + filter.map}
+                  tip={msg.otherMap}
+                  action={press("map")}
+                >
+                  {filter.map}
+                  <ChevronDown size={16} />
+                </Button>
+              )}
+              {children}
+            </>
+          )
+        }
+      >
         {chosen.map(({ key, value, text }) => (
           <Button
             key={key}
@@ -87,12 +132,20 @@ export function Filters(props: Props) {
             <X size={14} />
           </Button>
         ))}
-        <Button open={open} action={() => turn(!open)}>
+        <Button open={open === "filter"} action={press("filter")}>
           <SlidersHorizontal size={16} />
           {msg.filter}
         </Button>
       </Heading>
-      {open && (
+      {open === "map" && (
+        <section
+          className={[s.panel, s.maps].join(" ")}
+          aria-label={msg.otherMap}
+        >
+          {maps}
+        </section>
+      )}
+      {open === "filter" && (
         <section className={s.panel} aria-label={msg.filter}>
           {row("since", spans, (name) => msg.spans[name as Span])}
           {row(
@@ -108,19 +161,7 @@ export function Filters(props: Props) {
               </>
             ),
           )}
-          {row(
-            "map",
-            choices(
-              list.map((b) => mapName(b.map)),
-              filter.map,
-            ),
-            (name) => (
-              <>
-                <MapPicture map={name} />
-                <span>{name}</span>
-              </>
-            ),
-          )}
+          {!about && maps}
         </section>
       )}
     </div>

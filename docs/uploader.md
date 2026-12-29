@@ -82,4 +82,4 @@ The [decoder](replays.md#the-decoder) behind the watcher runs each file in a thr
 
 1. **One key per person**, stored as a hash, that can be withdrawn. The receiver has one key per folder.
 2. **Limits** on requests, files per day and total storage, and a time after which raw files are deleted.
-3. **Consent and terms.** A replay holds the names and account numbers of all players in the match. The uploader says so before its first upload. See the open question about Stoke's terms in the README.
+3. **Consent.** A replay holds the names and account numbers of all players in the match. The uploader says so before its first upload.

@@ -86,11 +86,11 @@ A new field that may be missing (`driven?`) keeps the version, so nothing disapp
 
 ### Everybody's matches together
 
-The owner decided on 25 December 2026 that matches are no secret: every player in a match gets the same replay from the game. So:
+Matches are public. Tyr is a public game, and a replay has nothing to hide, so it is fine when anybody sees how a match went (owner decision of 25 and 29 December 2026). The app picks the matches that matter to a player, to make them easy to find. So:
 
 - **Anybody with a Discord account may sign in.** Sending replays still needs a key, because that costs money at AWS.
-- **A player sees each match in which they were on the team of somebody who recorded.** The recording knows where the whole team was all the time, but the other team only while it was spotted. The report is shown from the side of whoever looks: their tank, their tips, their result. In 27 matches, the recordings held 73% of the damage of the player who recorded, 80% for squadmates, 78% for other teammates and 59% for opponents.
-- **Nobody checks the choice of a player.** Pretending to be somebody shows only what that player may see anyway.
+- **The list holds each match in which a player was on the team of somebody who recorded.** That is for convenience and protects nothing. The recording knows where the whole team was all the time, but the other team only while it was spotted. The report is shown from the side of whoever looks: their tank, their tips, their result. In 27 matches, the recordings held 73% of the damage of the player who recorded, 80% for squadmates, 78% for other teammates and 59% for opponents.
+- **Nobody checks the choice of a player.** Whoever picks another player sees that player's matches, and that is fine.
 - **Browsers never see account numbers.** The Lambda hands them to the Worker in a header beside the report, and the app gets a number of ours.
 
 Each replay holds the game's own id of the match and the clock of the server ([how](replays.md#the-same-match-from-several-players)). Recordings with the same id become one match in the browser (`src/merge.ts`). The Worker has only 10 ms, so it does not do this. `seats` also keeps the players of the other team, because the replay is gone after it was read, and a later use would otherwise need it again.
@@ -219,10 +219,8 @@ A new client secret from Discord needs step 2 again. To sign everybody out, dele
 
 ## Before other people get a key
 
-- [Terms of the game](uploader.md#before-other-people-upload). The owner sees the content of a replay as public among its players.
 - A way to delete one's own reports. Today only the owner can, with `DELETE /reports/<name>/<sha256>`. That also takes back the names that a made-up replay gave to players.
 - The time of a match is that of the computer that recorded it. A friend in another time zone sees that time.
-- The [question about the pictures from above](../public/stoke/README.md) to Stoke Games.
 - The list of people is one secret of at most 5 KB, which is room for about 40.
 
 ## Other places considered

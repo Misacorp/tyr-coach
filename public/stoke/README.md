@@ -14,7 +14,7 @@ node scripts/stoke.mjs <copy of GameData>
 node scripts/tops.mjs <copy of GameData> <folder with three 0.188 installed>
 ```
 
-The game has no pictures from above, so `tops` shows its 3D models. **This is our reading of the license:** it allows displaying the models and technical changes for display, but no derivative works. Ask Stoke Games before a public launch, together with the question about the name. Without `tops` the map can still show the pictures in `tanks`, which do not turn.
+The game has no pictures from above, so `tops` shows its 3D models from there, with their own shapes and colors. Without `tops` the map can still show the pictures in `tanks`, which do not turn.
 
 They belong to Stoke Games. The [license](LICENSE) allows Tyr-related projects to show, bundle and compress them. The main conditions:
 

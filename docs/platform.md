@@ -11,7 +11,7 @@ The same app runs on the web and inside Discord, from one server and one databas
 | Matches, reports, insights | The same as on the web | Nothing to do |
 | A layout for a small window | [Design](design.md) | Done, made for a Discord panel |
 
-It works like the web page: Discord says which account this is, and the same link between account and player decides which matches appear. Matches are [public among their players](hosting.md#everybodys-matches-together), so the page asks for no server, channel or list of friends. What differs:
+It works like the web page: Discord says which account this is, and the same link between account and player decides which matches appear. Matches are [public](hosting.md#everybodys-matches-together), so the page asks for no server, channel or list of friends. What differs:
 
 - **Another cookie.** The frame belongs to Discord's site, so a strict cookie does not work there. `__Host-activity` is `SameSite=None; Partitioned`, which means it exists only inside Discord. The web page keeps its strict one.
 - **Changes are accepted from two places**: our own address, and `https://<application id>.discordsays.com`. No other site can use the cookie to change something.

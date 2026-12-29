@@ -1,6 +1,8 @@
-# Keeping the project private
+# Security
 
-Use synthetic fixtures and demo screenshots. Keep real replays, derived match data, account links, log files, credentials and database snapshots outside the checkout. Avoid sharing these in issues and build logs. Use the private channel agreed with the owner for reporting security issues.
+Report a security problem in private, with **Report a vulnerability** under the Security tab of this repository. Please do not open an issue for it.
+
+Use synthetic fixtures and demo screenshots. Keep real replays, derived match data, account links, log files, credentials and database snapshots outside the checkout. Avoid sharing these in issues and build logs.
 
 ## Set up each clone
 
@@ -25,10 +27,10 @@ The app keeps the matches a player opens in IndexedDB, in that browser only (`sr
 
 The receiver listens on this computer only, unless started with `--network`. It checks the key, size, content hash and header of each upload, chooses the file name itself and saves files for the owner only. The key is in `.uploader-key` in the recordings folder. Delete that file and restart the receiver to make a new one. Each file is read in a thread with limits on work, memory and time. Do not give the key to others yet, for the reasons in the uploader notes. See [docs/uploader.md](docs/uploader.md).
 
-A hosted part runs on Cloudflare and AWS since 25 December 2026. Anybody with a Discord account can sign in and read matches, because [the owner sees them as public among players](docs/hosting.md#everybodys-matches-together). That does not change the rules for this checkout. Only people with a key can send replays. Its secrets are in `.owner-key`, `.reader-key` and `.hosted.json` in the recordings folder, readable by the owner only. The last one also holds the names of players in the game. None belongs in the checkout. What players write about matches is in the same database and in `Feedback/Insights.md` of that folder. Only the writer and the owner can read it. Treat it as text from strangers. Since the app itself is hosted, `.hosted.json` also holds the secret of our app at Discord and the secret that signs sessions. Which player a Discord account chose, and the account numbers of players in the game, are in the database at Cloudflare. Rights, limits and one known hole are in [docs/hosting.md](docs/hosting.md).
+A hosted part runs on Cloudflare and AWS since 25 December 2026. Anybody with a Discord account can sign in and read matches, because [matches are public](docs/hosting.md#everybodys-matches-together). Recordings and exports still stay out of the checkout, because they hold account numbers. Only people with a key can send replays. Its secrets are in `.owner-key`, `.reader-key` and `.hosted.json` in the recordings folder, readable by the owner only. The last one also holds the names of players in the game. None belongs in the checkout. What players write about matches is in the same database and in `Feedback/Insights.md` of that folder. Only the writer and the owner can read it. Treat it as text from strangers. Since the app itself is hosted, `.hosted.json` also holds the secret of our app at Discord and the secret that signs sessions. Which player a Discord account chose, and the account numbers of players in the game, are in the database at Cloudflare. Rights and limits are in [docs/hosting.md](docs/hosting.md).
 
-## GitHub setup before production
+## GitHub setup
 
 The Checks workflow repeats history scans and runs tests, build and dependency audit on pull requests, main pushes and a weekly schedule. High or critical dependency findings fail the run. Review Dependabot updates before merging and review the pinned Gitleaks checksum when upgrading. The workflow has read-only repository access and requires no deployment secrets.
 
-When creating the remote, enable available secret scanning, push protection and branch rules blocking deletion and force pushes to main. A push workflow runs after publication. Gate production deployment on a successful verify job for that exact main revision. Keep production credentials in a protected GitHub environment, scope deployment permissions to this project, and keep Discord credentials in Worker secrets. Never expose a secret through a browser build variable.
+On GitHub, turn on private vulnerability reporting, secret scanning, push protection and branch rules blocking deletion and force pushes to main. A push workflow runs after publication. Gate production deployment on a successful verify job for that exact main revision. Keep production credentials in a protected GitHub environment, scope deployment permissions to this project, and keep Discord credentials in Worker secrets. Never expose a secret through a browser build variable.

@@ -231,7 +231,7 @@ Opened matches are saved without asking and without a message. The way to remove
 
 ## Hosted matches
 
-Without a sign-in there is one page: logo, name and one button, over the contour lines. No demo and no explanation, because players come here through a friend. The first time, one question follows: which player are you? The players with the most matches are listed at once, so most friends press their name without typing. Two or three letters find the others. Nobody is asked again, and nothing checks the answer: the owner sees matches as public among players.
+Without a sign-in there is one page: logo, name and one button, over the contour lines. No demo and no explanation, because players come here through a friend. The first time, one question follows: which player are you? The players with the most matches are listed at once, so most friends press their name without typing. Two or three letters find the others. Nobody is asked again, and nothing checks the answer: matches are public.
 
 New matches appear by themselves, and the page of the last match changes to the new one. That is what a player wants after a match. An older match or a replay on screen stays. Trouble with the connection is one line at the top, and goes away by itself. A match that does not load says so and is asked for again.
 

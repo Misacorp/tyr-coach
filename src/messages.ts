@@ -3,20 +3,20 @@ type Counted = {
   you: boolean;
   whom: string;
   amount: string;
-  of: string;
   more?: string;
   // The highest one of what an average is made of.
   best: string;
 };
 type Told = Counted & { who: string };
 // What the best match of somebody shows.
-type Shown = { amount: number; of?: number };
+type Shown = { amount: number };
 const counted =
   (what: string) =>
   (_: Counted, { amount }: Shown, here: boolean) => [
     count(amount),
     what + (here ? "" : " in one match"),
   ];
+const matches = (n: string) => n + (n === "1" ? " match" : " matches");
 const average = (what: string, x: Counted) =>
   x.amount + " " + what + " a match, up to " + x.best + ".";
 export const msg = {
@@ -51,6 +51,12 @@ export const msg = {
         of +
         " m away when the first enemy showed up. Go with the team or stay hidden.",
     }),
+    tracked: (n: string) => ({
+      title: "Tracked in the open",
+      detail:
+        n +
+        " damage after a shell broke your track in plain sight. Get behind cover before you move to a better spot.",
+    }),
     between: (n: string, of: string) => ({
       title: "Two sides had their guns on you",
       detail:
@@ -65,7 +71,7 @@ export const msg = {
         n +
         " times you and a teammate hit a tank from two sides. " +
         of +
-        " of them fell soon after.",
+        " fell soon after.",
     }),
     crossfire: (n: string) => ({
       title: "Crossfire",
@@ -81,14 +87,10 @@ export const msg = {
         of +
         " opponents came within 250 m. Break line of sight and fall back to teammates.",
     }),
-    apart: (n: string, of: string) => ({
+    apart: () => ({
       title: "Fought your own battle",
       detail:
-        "In " +
-        n +
-        " of " +
-        of +
-        " exchanges no teammate hit the same tank. Pick fights they can join.",
+        "In most exchanges no teammate hit the same tank. Pick fights they can join.",
     }),
     turned: (n: string) => ({
       title: "Turned toward the fire",
@@ -115,30 +117,28 @@ export const msg = {
         n +
         " damage from places where nobody had seen a tank. Get behind cover after the first hit.",
     }),
-    revealed: (n: string, of: string) => ({
+    revealed: (n: string) => ({
       title: "The shot gave you away",
       detail:
         "It got you spotted and cost " +
         n +
-        " of " +
-        of +
         " health in 10 seconds. Hold your fire when an enemy is within 200 m.",
     }),
-    front: (n: string, of: string) => ({
+    front: (n: string) => ({
       title: "Front to the enemy",
-      detail: n + " of " + of + " shells met the front, your strongest side.",
+      detail: n + " shells met the front, your strongest side.",
     }),
-    hidden: (n: string, of: string) => ({
+    hidden: (n: string) => ({
       title: "Fired from hiding",
-      detail: n + " of " + of + " damage dealt without being spotted.",
+      detail: n + " damage dealt without being spotted.",
     }),
-    focus: (n: string, of: string) => ({
+    focus: (n: string) => ({
       title: "Focused fire",
-      detail: n + " of " + of + " hits were on targets teammates also hit.",
+      detail: n + " hits were on tanks teammates also hit.",
     }),
-    trade: (n: string, of: string) => ({
+    trade: (n: string) => ({
       title: "Good trade",
-      detail: "Dealt " + n + " damage with a " + of + " health tank.",
+      detail: "Dealt " + n + " damage, more than your tank can take.",
     }),
     spotting: (n: string) => ({
       title: "Eyes for the team",
@@ -496,7 +496,10 @@ export const msg = {
     last: (x: Counted, { amount }: Shown) =>
       amount
         ? [count(amount), "damage dealt alone"]
-        : [x.amount + "/" + x.of, "matches as the last one standing"],
+        : [
+            x.amount,
+            (x.amount === "1" ? "time" : "times") + " the last one standing",
+          ],
     opened: (_: Counted, { amount }: Shown) => [
       clock(amount),
       "until the first hit",
@@ -517,8 +520,8 @@ export const msg = {
       kilometers(amount),
       "driven" + (here ? "" : " in one match"),
     ],
-    back: (x: Counted, { amount, of = 0 }: Shown) => [
-      count(amount) + "/" + count(of),
+    back: (x: Counted, { amount }: Shown) => [
+      count(amount),
       "hits on " + x.whom + " answered",
     ],
   },
@@ -545,22 +548,18 @@ export const msg = {
   standOut: {
     first: (x: Told) => ({
       title: x.who + (x.you ? " fall first" : " falls first"),
-      detail:
-        "In " + x.amount + " of " + x.of + " matches where somebody fell.",
+      detail: "In " + matches(x.amount) + ".",
     }),
     last: (x: Told) => ({
       title: x.who + (x.you ? " are" : " is") + " the last one standing",
       detail:
         "In " +
-        x.amount +
-        " of " +
-        x.of +
-        " matches" +
+        matches(x.amount) +
         (x.more ? ", with " + x.more + " damage alone." : "."),
     }),
     opened: (x: Told) => ({
       title: x.who + (x.you ? " land" : " lands") + " the first hit",
-      detail: "In " + x.amount + " of " + x.of + " matches.",
+      detail: "In " + matches(x.amount) + ".",
     }),
     finish: (x: Told) => ({
       title:
@@ -573,9 +572,7 @@ export const msg = {
         x.amount +
         " tanks that " +
         (x.whom === "you" ? "you" : x.whom) +
-        " wore down, in " +
-        x.of +
-        " matches.",
+        " wore down.",
     }),
     followed: (x: Told) => ({
       title: "Tanks " + (x.you ? "you track" : x.who + " tracks") + " get hit",
@@ -611,14 +608,7 @@ export const msg = {
         (x.you ? " have " : " has ") +
         (x.whom === "you" ? "your" : x.whom + "'s") +
         " back",
-      detail:
-        "Hit back within 10 s after " +
-        x.amount +
-        " of " +
-        x.of +
-        " hits on " +
-        x.whom +
-        ".",
+      detail: x.amount + " hits on " + x.whom + " answered within 10 s.",
     }),
     focus: (x: Told) => ({
       title: "You shoot the same tanks",

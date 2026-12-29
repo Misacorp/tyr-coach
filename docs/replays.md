@@ -152,12 +152,13 @@ Shot view v1 (`src/shots.ts`) says whether a tank was hidden when it fired and s
 
 ## Player summary
 
-Player advice v6 (`src/advice.ts`) describes one player in a finished match. It shows at most one thing to repeat and one to try, the one with the most damage behind it. When nothing qualifies it says nothing. In ten matches 103 of 160 players got at least one. Unless noted, a finding to try needs at least two hits and 30% of the tank's health, and opens its costliest ten seconds.
+Player advice v7 (`src/advice.ts`) describes one player in a finished match. It shows at most one thing to repeat and one to try, the one with the most damage behind it. When nothing qualifies it says nothing. In ten matches 103 of 160 players got at least one. Unless noted, a finding to try needs at least two hits and 30% of the tank's health, and opens its costliest ten seconds.
 
 | Finding | Rule | Evidence |
 |---|---|---|
 | Took a flank alone | Our team only (Opening v1, `src/alone.ts`). In the second before either team saw the other, no teammate was within 150 m and at most one had gone the same way, 35° to each side as seen from the start. The tank was found within a minute, and in the minute after that it fought alone, as below. Not when it dealt as much as it took, or its spotting assist equals its health. Goes first and opens at the choice, up to 60 s. Needs the places of the whole team. | 43 such tanks lost 44% of their health in the 45 s after they were found, and 23% fell, against 34% and 13% of 694 others (−2 to +21, −5 to +24). Not proven. Kept at the owner's request. See [the trial](#choosing-a-way-tried-on-113-matches). |
-| Two sides had their guns on you | Our team only, with the same limits on tanks left as Crossfire (`src/pincer.ts`). Two seen opponents within 250 m, from directions 60° or more apart, keep their guns within 25° of the tank for a second, and it was not hit for 8 s. Counts losses 3 to 21 s after that, at least two, one of them from these guns or their direction. Goes next, and opens the warning. Needs gun directions. | Without looking at what follows: 25% of such tanks fell in the next 20 s, against 14% with the guns on one side (+4 to +17, 284 and 643 cases in 95 matches). In the newest 32 matches alone 30% and 14%, not clear. See [the trial](#decisions-a-player-could-have-made-tried-on-95-matches). |
+| Tracked in the open | Our team only, with the same limits on tanks left as Crossfire (Tracked v1, `src/tracked.ts`). A shell broke the track of a tank that had been spotted for 5 s and drove 30 m or more in up to 15 s before, still moving. In the 10 s after that it took at least two hits, and more than it dealt from the start of that drive on. Counts only that loss, not the shell that broke the track. Goes after a flank, and opens where the tank was found. | Driving 30 m or more while spotted cost a track within 20 s in 10% of 2,746 cases in 119 matches. The track is mostly bad luck, so the tip is about the drive. See [the trial](#tracked-in-the-open-tried-on-119-matches). |
+| Two sides had their guns on you | Our team only, with the same limits on tanks left as Crossfire (`src/pincer.ts`). Two seen opponents within 250 m, from directions 60° or more apart, keep their guns within 25° of the tank for a second, and it was not hit for 8 s. Counts losses 3 to 21 s after that, at least two, one of them from these guns or their direction. Goes after Tracked in the open, and opens the warning. Needs gun directions. | Without looking at what follows: 25% of such tanks fell in the next 20 s, against 14% with the guns on one side (+4 to +17, 284 and 643 cases in 95 matches). In the newest 32 matches alone 30% and 14%, not clear. See [the trial](#decisions-a-player-could-have-made-tried-on-95-matches). |
 | Outnumbered | Our team only, at least four of ours left. Losses 5 to 9 s after two or more extra spotted opponents were near: opponents within 250 m against this tank and teammates within 150 m. Opens the first warning. | Samples every 10 s. With two or more extra opponents near, tanks lost 32% of their health in the next 20 s and 40% died (40 samples), against 14% and 11% at even numbers (540). An earlier count found the gap at low, middle and full health, with only 7 samples at low health. The opponents were visible at the time, so this is not hindsight. |
 | Crossfire | Shells from directions 60° or more apart within 6 s, while the tank moved less than 40 m. Not when fewer than four of ours are left or we are two or more tanks behind. | A general rule of tank games. Below a third of health, 66% died within 10 s against 46% from one direction (44 and 113 cases, measured with a 10 s window). No difference was seen above that. |
 | Fought alone | No living teammate within 150 m, at least four alive, all with a known position, and an opponent seen in the last 5 s within 200 m of the tank (Alone v2) | Spotted tanks with such an opponent near fell in the next 20 s in 28% of cases when alone, against 16% with a teammate near, for snipers and scouts (+5 to +20, 161 and 574 cases in 113 matches), and 29% against 16% for the rest (+5 to +17). With nobody that near there was no difference: 7% and 4%, 5% and 5%. |
@@ -172,7 +173,7 @@ Player advice v6 (`src/advice.ts`) describes one player in a finished match. It 
 | Focused fire | Two thirds of at least five hits on targets a teammate hit within 10 s | Below a third of health such targets died within 10 s in 54% of cases against 41% |
 | Good trade, Eyes for the team | Damage dealt, or the scoreboard's spotting assist, at least equal to the tank's health | A common yardstick, not a tested rule. Good trade shows the scoreboard's damage when there is one, but recorded hits decide whether it appears, so matches with and without a scoreboard compare. |
 
-Every tip with a moment has a scene (`src/scenes.ts`): 14 seconds from that moment, or for Outnumbered and Two sides up to 30, and for a flank up to 60, so that it reaches the losses. It ends three seconds after the tank is lost.
+Every tip with a moment has a scene (`src/scenes.ts`): 14 seconds from that moment, or for Outnumbered, Two sides and Tracked in the open up to 30, and for a flank up to 60, so that it reaches the losses. It ends three seconds after the tank is lost.
 
 On the main page, "usually" is the middle result of up to ten earlier matches in the same tank, once there are three. The strip under a tip counts the same tank only, from five matches on. Recordings that end early count as they are, which lowers it.
 
@@ -252,6 +253,19 @@ Tanks move off at second 8 to 9, so there is about half a minute.
 - **Driving back in time is not proven.** Tanks that were alone at second 40 and close to a teammate 15 s later fell in 9% of cases in the next minute, against 19% (−21 to +3, 36 and 129 cases). At seconds 35 and 45 it was the other way round.
 - **A shot that gives a hidden scout away.** Of the first shots from hiding, those that got the tank spotted cost 34% of its health in 40 s, against 17% (+7 to +30, 71 and 205 cases). That became The shot gave you away.
 - **Many light tanks on the other side.** The owner thought that heavy tanks should then stay near the base. Matches against five or more were won 17 times of 22, against two or fewer 8 of 19. How far our heavy tanks went made no clear difference.
+
+### Tracked in the open, tried on 119 matches
+
+Done on 29 December 2026. The owner was spotted early, looked for a better place, was tracked on the way and lost the tank. Our team only. The ranges are 95% intervals from drawing whole matches again.
+
+| Question | Result | Verdict |
+| --- | --- | --- |
+| Shells that break a track | 407 of 4,639, so 9%. Between 7% and 10% for each side of the tank, 8% to 9% at every speed. Heavy tanks 15%, light 8%, medium 4% | Mostly luck. Nothing to advise about the side or the speed |
+| Health lost in the 10 s after a shell that broke a track / another shell, same kind of tank, health and number of opponents | 18% / 13% (+2 to +6) | A real cost, but a small one |
+| Fell within 20 s | 34% / 31% (−1 to +8) | Not clear |
+| Spotted in the first 30 s of contact while driving: drove on or to the side / stopped or went back, fell in the next 26 s | 7% / 2% (+1 to +9, 348 and 176 cases). Newest 39 matches 5% / 5% | Not proven. It depends on the limits |
+
+So the tip shows what happened and names cover first, and does not claim that waiting wins. It fits 45 of 960 players in 120 matches. The recording has no buildings or rocks, so the tip cannot say which cover.
 
 What players said about the tips, so that a rule does not go back:
 

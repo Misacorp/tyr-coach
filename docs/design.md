@@ -86,6 +86,7 @@ Everything in the menu reaches from edge to edge, the logo too, so that the whol
 - A header holds a title and, at most, numbers with a symbol. "2 wins · 2 losses · 6 without a result" became three symbols with a number. The full sentence stays for screen readers.
 - An explanation of a graph goes into `src/ui/Info.tsx` beside its name. It opens on hover, focus and press. Nothing a player needs in order to read the graph may exist only there.
 - A popup has a layout. For a match use `src/MatchCard.tsx`: picture, tank, map and result on top, then one row per number with the number on the right. Do not join facts into lines of text.
+- **A tip or a card says one amount, not "1,008 of 1,525"** (owner feedback of 29 December 2026). The second number draws the eye away from the one that matters. A second fact of another kind may stay, such as how many guns pointed at the tank. Patterns, the table of a session and the line with a dot for each match keep their totals, because there the share is the message.
 - A tip in a list of matches is an icon and muted text of normal weight. Bold, colored tips made the list read like a list of failures.
 - Lists of matches use `src/MatchHead.tsx`. The map picture fades out before the text begins, because text on a picture is hard to read.
 

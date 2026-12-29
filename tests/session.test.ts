@@ -498,7 +498,7 @@ test("a card shows the match where a friend did the most of it", () => {
     ...{ number: 11, map: "Fields", tank: "Maul", amount: 2000, at: 0 },
   });
   assert.deepEqual(both.get("back"), {
-    ...{ number: 21, map: "Scorch", tank: "Pyre", amount: 9, of: 12, at: 0 },
+    ...{ number: 21, map: "Scorch", tank: "Pyre", amount: 9, at: 0 },
   });
   // The earliest first hit is the best one, and the replay begins before it.
   const opening = [50, 38, 60].map((openedAt, i) => {
@@ -514,7 +514,7 @@ test("a match deals its own cards, for what one did and the others did not", () 
     const b = at(0, list);
     const squad = { ...b.squad!, opened, openedAt: opened ? 49 : null };
     return cardsOf({ ...b, squad }).map(({ award, proof }) =>
-      [award.who!.name, award.kind, award.whom?.name, proof.amount, proof.of]
+      [award.who!.name, award.kind, award.whom?.name, proof.amount]
         .filter((x) => x !== undefined)
         .join(" "),
     );
@@ -541,7 +541,7 @@ test("a match deals its own cards, for what one did and the others did not", () 
   assert.deepEqual(deal(list, "Cy"), [
     "Bob medic 754",
     "Ann eyes 900",
-    "Cy back Bob 3 0",
+    "Cy back Bob 3",
   ]);
   assert.deepEqual(deal([mate("Ann"), mate("Bob")], "Bob"), ["Bob opened 49"]);
   assert.deepEqual(deal(list, "Ann")[1], "Ann eyes 900");

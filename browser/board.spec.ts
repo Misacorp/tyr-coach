@@ -1046,7 +1046,7 @@ test("the scoreboard's damage leads, next to what the replay holds", async ({
   await expect(dealt).toBeVisible();
   await expect(top.getByText(/^[\d,]+ in replay$/)).toBeVisible();
   // The tip and the player summary in the replay name the same number.
-  const tip = /^Dealt 4,321 damage with/;
+  const tip = /^Dealt 4,321 damage, more than/;
   await expect(top.getByText(tip)).toBeVisible();
   await page.goto("/#/match/1/replay");
   const summary = page.getByRole("region", { name: "Match summary" });

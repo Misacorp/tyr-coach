@@ -9,9 +9,11 @@ import type { Report } from "./report.ts";
 import { shellsAt, turn, type Shell } from "./received.ts";
 import { scored, shotView } from "./shots.ts";
 import { model, type Tank } from "./tanks.ts";
+import { tracked } from "./tracked.ts";
 
 export const findingKinds = [
   "flank",
+  "tracked",
   "between",
   "outnumbered",
   "crossfire",
@@ -43,7 +45,7 @@ export type Finding = {
   until?: number;
 };
 
-// Player advice v6. Reasons, evidence and rejected ideas: docs/replays.md.
+// Player advice v7. Reasons, evidence and rejected ideas: docs/replays.md.
 const window = 10;
 export const apart = 60;
 // Two shells are only one crossfire if the tank had not moved on in between.
@@ -232,10 +234,23 @@ export function findings(m: Report, id: string): Finding[] {
         t: Math.max(0, way.t - 2),
         amount: way.amount,
         of: Math.round(way.gap),
-        weight: 3 + way.amount / health,
+        weight: 4 + way.amount / health,
         until: way.until,
       });
-    // Goes next. It names a decision, and what was known at that moment.
+    // Goes next. What two sides did to a tank that drove on in plain sight
+    // began with driving on.
+    const stop = tracked(m, id, share * health);
+    if (stop)
+      found.push({
+        kind: "tracked",
+        good: false,
+        t: Math.max(0, stop.t - 2),
+        amount: stop.amount,
+        of: 0,
+        weight: 3 + stop.amount / health,
+        until: stop.until,
+      });
+    // Also names a decision, and what was known at that moment.
     const caught = between(m, id, share * health);
     if (caught.length) {
       const { t, amount, guns, end: until } = most(caught);

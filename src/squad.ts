@@ -65,7 +65,7 @@ const burstS = 20;
 /** The way of a tank in meters. A tank that stands still trembles a little, so
  * only a step of a meter counts. A longer one than any tank can make at once is
  * an error in the recording. */
-function driven(positions: Report["players"][number]["positions"]) {
+export function driven(positions: Report["players"][number]["positions"]) {
   let [last] = positions;
   let sum = 0;
   for (const p of positions) {

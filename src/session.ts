@@ -269,16 +269,15 @@ export type Proof = {
   number: number;
   map: string;
   tank: Mate["tank"];
-  // What they did in it, and out of how many.
+  // What they did in it.
   amount: number;
-  of?: number;
   // Where to begin watching.
   at: number;
 };
 /** The best matches for this, the newest first. More than one when they are
  * the same. */
 function peaks(matches: Brief[], { kind, who, whom }: Award): Proof[] {
-  type Best = Pick<Proof, "amount" | "of"> & { rank?: number; at?: number };
+  type Best = Pick<Proof, "amount"> & { rank?: number; at?: number };
   const inMatch = (q: Squad, x: Mate): Best | undefined => {
     const some = (amount?: number | null) => (amount ? { amount } : undefined);
     switch (kind) {
@@ -305,8 +304,7 @@ function peaks(matches: Brief[], { kind, who, whom }: Award): Proof[] {
         return some(x.driven);
       case "back": {
         const other = q.mates.find((y) => y.name === whom?.name);
-        const amount = other?.backed[x.name];
-        return amount ? { amount, of: other.struck } : undefined;
+        return some(other?.backed[x.name]);
       }
     }
   };
@@ -314,9 +312,9 @@ function peaks(matches: Brief[], { kind, who, whom }: Award): Proof[] {
     const mate = squad?.mates.find((x) => x.name === who?.name);
     const best = squad && mate && inMatch(squad, mate);
     if (!best) return [];
-    const { amount, of, rank = amount, at = 0 } = best;
+    const { amount, rank = amount, at = 0 } = best;
     const proof = { number, map, tank: mate.tank, amount, at: Math.max(0, at) };
-    return [{ rank, proof: of === undefined ? proof : { ...proof, of } }];
+    return [{ rank, proof }];
   });
   const most = Math.max(...found.map((x) => x.rank));
   return found.filter((x) => x.rank === most).map((x) => x.proof);
@@ -401,7 +399,7 @@ export function cardsOf(b: Brief): { award: Award; proof: Proof }[] {
     const { who, whom, of } = first;
     const amount = kind === "opened" ? (squad.openedAt ?? 0) : first.amount;
     const award: Award = { kind, who, whom, amount, of: of ?? 1, lift };
-    const proof = { number, map, tank: who.tank, amount, of, at: 0 };
+    const proof = { number, map, tank: who.tank, amount, at: 0 };
     return [{ award, proof }];
   });
   const names = new Set<string>();

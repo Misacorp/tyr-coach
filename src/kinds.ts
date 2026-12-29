@@ -32,12 +32,11 @@ export const kindIcons: Record<Kind, typeof Eye> = {
   focus: Target,
 };
 /** The names and numbers of a highlight, ready for a sentence. */
-export const toldOf = ({ who, whom, amount, of, more, best }: Highlight) => ({
+export const toldOf = ({ who, whom, amount, more, best }: Highlight) => ({
   who: who?.you ? msg.you : (who?.name ?? ""),
   you: !!who?.you,
   whom: whom?.you ? msg.you.toLowerCase() : (whom?.name ?? ""),
   amount: count(amount),
-  of: count(of),
   more: more === undefined ? undefined : count(more),
   best: best === undefined ? "" : count(best),
 });

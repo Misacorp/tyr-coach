@@ -69,6 +69,87 @@ test("older matches, reports and insights come from the server", async ({
   }
 });
 
+test("every start from one side of a map plays at once", async ({ page }) => {
+  // Whoever wants less motion sees the end at once.
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await enter(page, "ada");
+  await page.goto("/#/openings?map=Ravine&from=south");
+  const view = page.getByRole("region", { name: "Openings", exact: true });
+  const runs = view.getByRole("region", { name: /runs$/ });
+  const rows = runs.getByRole("listitem");
+  await expect(rows.first()).toBeVisible();
+  const all = await rows.count();
+  expect(all).toBeGreaterThan(3);
+  const map = view.getByRole("img", { name: "Every opening on the map" });
+  await expect(map.locator("[data-run]")).toHaveCount(all);
+  // Nobody knows the winner before the last run is over.
+  await expect(runs.getByText(/Best run|Lasted longest/)).toHaveCount(0);
+  await view.getByRole("slider").press("End");
+  await expect(rows.first()).toContainText(/Best run|Lasted longest/);
+  // Pressing a row leaves only its route.
+  await rows.nth(1).getByRole("button").click();
+  await expect(rows.nth(1).getByRole("button")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await clean(page);
+
+  // There is always a map, so pressing it again changes nothing.
+  await view.getByRole("button", { name: "Filter", exact: true }).click();
+  await view.getByRole("button", { name: "Ravine" }).click();
+  await expect(view.getByRole("heading", { level: 2 })).toHaveText(
+    "Openings on Ravine",
+  );
+  await view
+    .getByRole("toolbar", { name: "Tank" })
+    .getByRole("button")
+    .first()
+    .click();
+  await expect(page).toHaveURL(/tank=/);
+  await expect(rows.first()).toBeVisible();
+  await view.getByRole("button", { name: "Filter", exact: true }).click();
+  await view.getByRole("button", { name: "North" }).click();
+  await expect(page).toHaveURL(/from=north/);
+  for (const [width, height] of [
+    [1280, 720],
+    [1024, 600],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    // The page still moves right after a new size. A phone may scroll down.
+    const past = () =>
+      page.evaluate(() => {
+        const { scrollHeight, scrollWidth } = document.documentElement;
+        const down = innerWidth > 600 ? scrollHeight - innerHeight : 0;
+        return [scrollWidth - innerWidth, down];
+      });
+    await expect.poll(past).toEqual([0, 0]);
+  }
+  await clean(page);
+});
+test("a match leads to the openings from its side", async ({ page }) => {
+  await enter(page, "ada");
+  await page.getByRole("link", { name: "Recent matches" }).first().click();
+  // The newest match is on a map without a picture.
+  await page
+    .getByRole("link", { name: /^Report: .* on Ravine/ })
+    .first()
+    .click();
+  await page.getByRole("link", { name: /^Compare your openings/ }).click();
+  await expect(page).toHaveURL(/openings\?map=Ravine&from=\w+&match=\d+$/);
+  const runs = page.getByRole("region", { name: /runs?$/ });
+  await expect(runs.getByText("This match")).toHaveCount(1);
+  await runs
+    .getByRole("link", { name: /^Replay: / })
+    .first()
+    .click();
+  await expect(
+    page.getByRole("img", { name: "Replay positions in metres" }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(runs.getByText("This match")).toHaveCount(1);
+});
+
 /** Counts how often the page asks the server for matches. */
 function asking(page: Page) {
   const asked: URLSearchParams[] = [];

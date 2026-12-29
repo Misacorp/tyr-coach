@@ -10,7 +10,13 @@ export const wrap = (angle: number) =>
  * one counts until the next. Rows close together become one smooth turn.
  */
 export function headingAt(m: Match, id: string, t: number): Turn | undefined {
-  const rows = m.players.find((p) => p.id === id)?.headings;
+  return turnIn(m.players.find((p) => p.id === id)?.headings, t);
+}
+/** The same out of the rows of one tank. */
+export function turnIn(
+  rows: (Turn & { t: number })[] | undefined,
+  t: number,
+): Turn | undefined {
   if (!rows?.length) return;
   const next = rows.findIndex((row) => row.t > t);
   const from = rows.at(next < 0 ? -1 : Math.max(0, next - 1))!;

@@ -9,6 +9,7 @@ import { useAlike } from "./hooks/useAlike";
 import type { Matches } from "./hooks/useMatches";
 import { MatchSteps } from "./MatchSteps";
 import { swingMoment } from "./moments";
+import { OpeningsLink } from "./OpeningsLink";
 import { Preview } from "./Preview";
 import { Question } from "./Question";
 import { ReplayLink } from "./ReplayLink";
@@ -99,7 +100,10 @@ export function Home({ matches, b, m, tip, note, tell }: Props) {
           ) : (
             <div className={s.waiting} aria-busy="true" />
           )}
-          <ReplayLink number={b.number} scene={scene} />
+          <div className={h.ways}>
+            <ReplayLink number={b.number} scene={scene} />
+            <OpeningsLink b={b} />
+          </div>
           {tell && <Question b={b} tell={tell} />}
         </div>
       </section>

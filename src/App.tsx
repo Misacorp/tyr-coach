@@ -22,6 +22,7 @@ import { InsightDrawer, type Topic } from "./InsightDrawer";
 import { Menu } from "./Menu";
 import { NoMatches } from "./NoMatches";
 import { Notices } from "./Notices";
+import { Openings } from "./Openings";
 import { Patterns } from "./Patterns";
 import { Scenery } from "./Scenery";
 import { Settings } from "./Settings";
@@ -83,7 +84,7 @@ export function App({ saved, online }: Props) {
   const title =
     route.page === "matches"
       ? msg.recent
-      : route.page === "patterns" || route.page === "settings"
+      : route.page !== "match" && route.page !== "replay"
         ? msg[route.page]
         : (over ? msg.replayOf : "") +
           (b ? msg.drove(b.tank ?? msg.unknownTank, mapName(b.map)) : msg.home);
@@ -114,9 +115,7 @@ export function App({ saved, online }: Props) {
           toggle={menu.toggle}
           // An older match has the same page, but is not the last one.
           here={
-            route.page === "patterns" ||
-            route.page === "settings" ||
-            route.page === "matches"
+            route.page !== "match" && route.page !== "replay"
               ? route.page
               : !over && b === latest
                 ? "home"
@@ -174,6 +173,12 @@ export function App({ saved, online }: Props) {
             filter={route}
             // A filter is a change of this page, not another page.
             choose={(filter) => go({ ...filter, page: "patterns" }, true)}
+          />
+        ) : route.page === "openings" ? (
+          <Openings
+            matches={matches}
+            filter={route}
+            choose={(filter) => go({ ...filter, page: "openings" }, true)}
           />
         ) : seeking ? null : !over ? (
           <Home

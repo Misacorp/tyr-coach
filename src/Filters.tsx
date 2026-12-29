@@ -1,6 +1,7 @@
 import { Map as MapIcon, SlidersHorizontal, X } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { bannerOf } from "./banners";
+import type { Brief } from "./brief";
 import { choices, type Filter, type Span, spans } from "./filter";
 import type { Matches } from "./hooks/useMatches";
 import { mapName, msg } from "./messages";
@@ -13,6 +14,9 @@ type Props = {
   matches: Matches;
   filter: Filter;
   choose: (filter: Filter) => void;
+  // Matches on the one map that this page is about. Only their tanks are a
+  // choice, and there is always a map.
+  about?: Brief[];
   // The name of the page, beside the button.
   children: ReactNode;
 };
@@ -21,7 +25,8 @@ function MapPicture({ map }: { map: string }) {
   return banner ? <img src={banner} alt="" /> : <MapIcon size={20} />;
 }
 /** Use when a player wants to see only some of their matches. */
-export function Filters({ matches, filter, choose, children }: Props) {
+export function Filters(props: Props) {
+  const { matches, filter, choose, about, children } = props;
   const { list, more, older } = matches;
   const [open, turn] = useState(false);
   // Only now the names of all tanks and maps are needed.
@@ -29,7 +34,11 @@ export function Filters({ matches, filter, choose, children }: Props) {
     if (open && more) older("all");
   }, [open, more]);
   const change = (key: keyof Filter, value: string) =>
-    choose({ ...filter, [key]: filter[key] === value ? undefined : value });
+    choose({
+      ...filter,
+      [key]:
+        filter[key] === value && !(about && key === "map") ? undefined : value,
+    });
   const row = (
     key: keyof Filter,
     names: readonly string[],
@@ -56,7 +65,7 @@ export function Filters({ matches, filter, choose, children }: Props) {
     );
   const chosen = (["since", "tank", "map"] as const).flatMap((key) => {
     const value = filter[key];
-    if (!value) return [];
+    if (!value || (about && key === "map")) return [];
     const text = key === "since" ? msg.spans[filter.since!] : value;
     return { key, value, text };
   });
@@ -87,7 +96,7 @@ export function Filters({ matches, filter, choose, children }: Props) {
           {row(
             "tank",
             choices(
-              list.map((b) => b.tank),
+              (about ?? list).map((b) => b.tank),
               filter.tank,
             ),
             (name) => (

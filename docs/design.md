@@ -99,6 +99,7 @@ Everything in the menu reaches from edge to edge, the logo too, so that the whol
 | Report         | How did this match go?       | Result, one tip to try and one to repeat, dealt against taken, an action replay of the moment |
 | Replay         | What exactly happened there? | The map as large as possible, one tank and its fights beside it, tips on the timeline         |
 | Patterns       | What keeps happening?        | Five graphs, for any tank, map and time                                                       |
+| Openings       | Which way out works best?    | Every start from one side of a map, all at once, and how each one ended                       |
 | Settings       | Who am I here?               | The player, own insights, and signing out                                                     |
 
 ### Names and icons
@@ -115,6 +116,8 @@ One name and one icon for each thing, everywhere: on buttons, in titles, in the 
 | Action replay  | The small map in a report that plays the moment of a tip      | none                   |
 | Tip            | One thing to try or to repeat                                 | Rising line / thumb up |
 | Patterns       | Graphs over many matches                                      | Bars with a line       |
+| Openings       | All starts from one side of a map, played at once             | Winding route          |
+| Run            | One match among those openings                                | none                   |
 | Insight        | What a player writes about a match, a tip or their teammates  | Speech bubble          |
 | Squad          | The friends of one session, on Home and in "This session"     | People on purple       |
 | Settings       | The player, own insights, and signing out                     | Gear                   |
@@ -142,10 +145,10 @@ The list loads 20 matches at a time, before the reader reaches the end. Whoever 
 
 ### Filters
 
-Recent matches and Patterns share one **Filter** button (`src/Filters.tsx`, owner's request of 26 December 2026). All filters wait behind it, so the page starts with matches and not with controls. While it is shut, only what was chosen shows, and a press on it takes it off.
+Recent matches, Patterns and Openings share one **Filter** button (`src/Filters.tsx`, owner's request of 26 December 2026). All filters wait behind it, so the page starts with matches and not with controls. While it is shut, only what was chosen shows, and a press on it takes it off.
 
 - **Time:** today, this week (from Monday) and this month. Two dates of one's own are a later step.
-- **Tank and map:** side by side, each with two columns of low tiles. The name stands on the game's own picture, which fades out toward it, like the banner of a match. So a player recognises them before reading, and matches stay in view below them in a window 600 high. Bigger tiles, with the name below the picture, were tried and too big for the screen. Only what the player has matches for, the most played first. A map without a picture shows a map symbol.
+- **Tank and map:** side by side, each with two columns of low tiles. The picture stands on the left and the name after it, because pictures at the end of a tile were hard to recognise (owner feedback of 29 December 2026). A tank is always shown whole, and the picture of a map fades out toward the name. So a player recognises them before reading, and matches stay in view below them in a window 600 high. Bigger tiles, with the name below the picture, were tried and too big for the screen. Only what the player has matches for, the most played first. A map without a picture shows a map symbol.
 - One choice of each kind. Pressing it again takes it off, so there is no "any".
 
 ## The replay page
@@ -286,6 +289,18 @@ Tried and dropped. Do not bring these back without new evidence:
 Marks of matches in a graph are one stop for the keyboard, with arrow keys inside (`src/ui/Steps.tsx`). Trade shows the latest 30 matches and Survival the latest 60, and both say so. The sentence above a graph counts all of them.
 
 Before adding a sixth graph: name its question, calculate it from real matches, check that the answer is not already on the page, and decide which of the five it replaces.
+
+## Openings
+
+All own matches from one side of a map play at the same time, like the attempts in Super Meat Boy (owner's idea of 29 December 2026). The page answers which way out works best.
+
+- **A run** begins when tanks can drive, and ends when the tank falls or the recording stops. Eight times the normal speed, so a match takes about half a minute.
+- **No spoilers.** All tanks have the player's color until the last run is over, and the list has the newest first. Then the routes take the color of the result, the best one is gold, and the list is in order.
+- **Best** is a run that survived, then one that won, then the one with the most damage. When all of them fell, the gold one says "Lasted longest" and not "Best run". A player who left early did not survive.
+- **There is always one map and one side.** Without a choice it is the side of the newest match. Another map starts again at its newest match. A press on the chosen map does nothing. Only tanks with a run from that side are a choice.
+- **At most the newest 20**, and the match that led to the page. More is a tangle, and each one is 0.3 MB to load.
+- A row or a tank under the pointer dims all others, and a press keeps it. A pointer at rest chooses nothing, because rows and tanks move under it. The small button in a row opens the replay.
+- It is a page of the menu, after Patterns, because it is about many matches. A report has a second way to it, beside "View full replay", which leads to that map and side with the match marked as "This match". It is outlined, because the replay stays the main way on. The row between matches and the strip above a replay do not have it.
 
 ## Navigation
 

@@ -259,6 +259,29 @@ export const msg = {
   unfold: "Show the menu",
   home: "Home",
   patterns: "Patterns",
+  openings: "Openings",
+  openingsOn: (map: string) => "Openings on " + map,
+  openingsMap: "Every opening on the map",
+  compareOpenings: (map: string, side: string) =>
+    `Compare your openings on ${map}, ${side.toLowerCase()}`,
+  start: "Where you started",
+  spawns: { north: "North", south: "South" },
+  runs: (n: number, all: number) =>
+    (n < all ? "Newest " : "") + n + (n === 1 ? " run" : " runs"),
+  // How a tank ended, and when.
+  how: {
+    survived: (_: string) => "Survived",
+    fell: (at: string) => "Fell " + at,
+    left: (at: string) => "Left " + at,
+  },
+  again: "Play again",
+  bestRun: "Best run",
+  longest: "Lasted longest",
+  aboutBest:
+    "A run you survived and won, with the most damage. If you fell in all of them, the one that lasted longest.",
+  noOpenings: "No matches from this side fit.",
+  noOpeningsYet: "No openings yet. They come with your matches.",
+  notLoadedRuns: (n: number) => n + " did not load",
   filter: "Filter",
   filters: { since: "Time", tank: "Tank", map: "Map" },
   spans: { today: "Today", week: "This week", month: "This month" },

@@ -146,6 +146,15 @@ import { useRoute } from "./src/hooks/useRoute"
 type Signature = () => ReturnType<typeof useRoute>
 ```
 
+## useRuns
+
+Use when many matches play at once. Each one needs its whole report, so ask only for those on screen.
+
+```ts
+import { useRuns } from "./src/hooks/useRuns"
+type Signature = (matches: Matches, list: Brief[]) => ReturnType<typeof useRuns>
+```
+
 ## useSought
 
 Use when an address names a match that may be further back than the list.

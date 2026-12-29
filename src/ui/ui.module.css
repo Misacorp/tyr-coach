@@ -80,15 +80,18 @@
   color: var(--primary);
   border-color: var(--primary);
 }
-/* A name on its picture, which fades out before the words start. */
+/* A name beside its picture, which fades out before the words start. */
 .tile {
-  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--tight);
   overflow: hidden;
   font: inherit;
   font-size: var(--caption);
   font-weight: var(--bold);
+  line-height: var(--dense);
   height: var(--target);
-  padding: 0 var(--control);
+  padding: 0;
   border: var(--hair) solid var(--line);
   background: var(--raised);
   color: var(--text);
@@ -97,16 +100,11 @@
   transition: background-color var(--quick);
 }
 .tile > :not(span) {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 50%;
+  flex: none;
+  width: 36%;
   height: 100%;
   object-fit: cover;
-  mask-image: linear-gradient(to right, transparent, currentColor 80%);
-}
-.tile > span {
-  position: relative;
+  mask-image: linear-gradient(to left, transparent, currentColor 40%);
 }
 .tile:hover {
   background: var(--line);
@@ -481,6 +479,7 @@
     border-top-width: var(--ring);
     border-left-width: 0;
     font-size: var(--micro);
+    letter-spacing: 0;
   }
   .drawer {
     max-width: none;

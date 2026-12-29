@@ -49,9 +49,10 @@
   grid-template-columns: 1fr 1fr;
   gap: var(--tight);
 }
-/* The whole tank, also on a wide tile. Only a long name needs it to fade. */
+/* The whole tank, without anything that fades. Some tiles are 118 wide. */
 .tank img {
+  width: 42%;
+  max-width: var(--rail);
   object-fit: contain;
-  object-position: right;
-  mask-image: linear-gradient(to right, transparent, currentColor 40%);
+  mask-image: none;
 }

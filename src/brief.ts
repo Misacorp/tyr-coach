@@ -11,6 +11,7 @@ import { shellsAt } from "./received.ts";
 import type { Report } from "./report.ts";
 import { scored, shotSummary } from "./shots.ts";
 import { standingOf, type Standing } from "./standing.ts";
+import { type Spawn, spawnOf } from "./spawn.ts";
 import { type Squad, squadOf } from "./squad.ts";
 import { model, type Tank } from "./tanks.ts";
 
@@ -31,6 +32,8 @@ export type Brief = {
   outcome: Report["outcome"];
   standing: Standing | null;
   tank: Tank | null;
+  // Where the team began. Missing in summaries from before 29 December 2026.
+  from?: Spawn | null;
   // This player made the recording.
   own: boolean;
   // What to try first, then what to keep.
@@ -123,6 +126,7 @@ function make(m: Report): Brief {
     outcome: m.outcome,
     standing: standingOf(m),
     tank: tank ?? null,
+    from: spawnOf(m, host),
     own: true,
     tips: advice(m, host)
       .sort((a, b) => Number(a.good) - Number(b.good))

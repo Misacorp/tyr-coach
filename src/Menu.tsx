@@ -4,6 +4,7 @@ import {
   List,
   type LucideIcon,
   Menu as Lines,
+  Route,
   Settings,
 } from "lucide-react";
 import { Logo } from "./Logo";
@@ -21,7 +22,7 @@ type Props = {
   over: boolean;
   toggle: () => void;
   // The menu entry of the page on screen, if it has one.
-  here?: "home" | "matches" | "patterns" | "settings";
+  here?: "home" | "matches" | "patterns" | "openings" | "settings";
   open: (files: File[]) => void;
   // Only somebody who is signed in has any.
   settings: boolean;
@@ -89,6 +90,14 @@ export function Menu(props: Props) {
           current={here === "patterns"}
         >
           {inside(ChartNoAxesCombined, msg.patterns)}
+        </Link>
+        <Link
+          variant="nav"
+          {...shown(msg.openings)}
+          href={hrefOf({ page: "openings" })}
+          current={here === "openings"}
+        >
+          {inside(Route, msg.openings)}
         </Link>
         {/* The files are on the computer with the game. */}
         {!phone && <Import label={msg.open} wide={wide} open={props.open} />}

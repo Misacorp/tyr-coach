@@ -20,6 +20,22 @@ test("every page survives its own address", () => {
       since: undefined,
     },
     { page: "matches", tank: undefined, map: "Dunes", since: "week" },
+    {
+      page: "openings",
+      tank: "Atlas",
+      map: "Core",
+      since: undefined,
+      from: "south",
+      match: 12,
+    },
+    {
+      page: "openings",
+      tank: undefined,
+      map: undefined,
+      since: undefined,
+      from: undefined,
+      match: undefined,
+    },
     { page: "settings" },
   ];
   for (const page of pages) assert.deepEqual(routeOf(hrefOf(page)), page);
@@ -43,4 +59,6 @@ test("an unknown address leads to the last match", () => {
   const replay = routeOf("#/match/3/replay?t=-4");
   assert.deepEqual(replay, { page: "replay", match: 3, at: undefined });
   assert.deepEqual(routeOf("#/match/3/replay?t=x"), replay);
+  // A side that no map has, and a match that is no number.
+  assert.equal(hrefOf(routeOf("#/openings?from=up&match=x")), "#/openings");
 });

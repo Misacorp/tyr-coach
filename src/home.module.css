@@ -112,6 +112,27 @@
   gap: var(--control);
   min-width: 0;
 }
+/* The whole match first, then the same start in other matches. */
+.ways {
+  display: flex;
+  gap: var(--control);
+}
+.ways > * {
+  white-space: nowrap;
+}
+.ways > :first-child {
+  flex: 1;
+}
+@media (max-width: 600px) {
+  .ways {
+    flex-wrap: wrap;
+  }
+  .ways > :first-child,
+  .ways > :last-child {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
 @media (min-height: 481px), (max-width: 600px) {
   @container (max-width: 800px) {
     .beside {

@@ -1,0 +1,245 @@
+/* Every start from one side of a map at once. The map takes what the window
+ * has left, and the list beside it is as high. */
+.page {
+  display: grid;
+  gap: var(--group);
+  max-width: var(--content);
+  margin: 0 auto;
+  padding: var(--group) var(--section);
+}
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--control) var(--group);
+}
+.sides {
+  display: flex;
+  gap: var(--tight);
+}
+.note {
+  margin: 0;
+  padding: var(--group);
+  border: var(--hair) solid var(--line);
+  background: var(--panel);
+}
+.race {
+  display: grid;
+  grid-template-columns:
+    min(60%, 100dvh - 2 * var(--bar) - var(--page))
+    minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  gap: var(--control) var(--group);
+}
+.field {
+  aspect-ratio: 1;
+  background: var(--surface);
+}
+.map {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--group);
+  padding: 0 var(--control) 0 0;
+  border: var(--hair) solid var(--line);
+  background: var(--panel);
+}
+.bar > :nth-child(2) {
+  flex: 1;
+}
+.line {
+  position: absolute;
+  top: 50%;
+  width: 100%;
+  height: var(--ring);
+  background: var(--line);
+}
+.side {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  gap: var(--control);
+  /* As high as the map and its bar, whatever is in it. */
+  height: 0;
+  min-height: 100%;
+}
+.side header {
+  display: flex;
+  align-items: center;
+  gap: var(--tight);
+}
+.side h3 {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--micro);
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+}
+.side ol {
+  display: grid;
+  align-content: start;
+  gap: var(--tight);
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.side li {
+  display: flex;
+  align-items: center;
+  gap: var(--control);
+  padding-right: var(--control);
+  background: var(--panel);
+}
+.side li > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.side .shown,
+.shown > :first-child {
+  background: var(--raised);
+}
+.shown > :first-child {
+  color: var(--primary);
+}
+.side li img {
+  width: var(--touch);
+}
+.words {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 0 var(--control);
+  line-height: var(--readable);
+}
+.words small {
+  grid-row: 2;
+  font-size: var(--micro);
+  font-weight: var(--normal);
+}
+.words small span {
+  display: flex;
+  align-items: center;
+  gap: var(--tight);
+}
+.how {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  align-self: center;
+  display: grid;
+  text-align: right;
+  color: var(--text);
+  font-weight: var(--normal);
+  font-variant-numeric: tabular-nums;
+}
+.words svg {
+  grid-column: 1 / -1;
+}
+.words > svg {
+  width: 100%;
+  height: var(--tight);
+}
+.rail {
+  fill: var(--canvas);
+}
+.own {
+  color: var(--primary);
+}
+.best {
+  color: var(--highlight);
+}
+.won {
+  color: var(--gain);
+}
+.lost {
+  color: var(--harm);
+}
+.open {
+  color: var(--muted);
+}
+.run {
+  cursor: pointer;
+  transition: opacity var(--quick);
+}
+.past,
+.now,
+.cross,
+.back,
+.burst {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.past {
+  stroke-width: 2.5;
+  opacity: 0.45;
+}
+.over .past {
+  opacity: 0.25;
+}
+.mine .past {
+  stroke-width: 5;
+}
+.best .past,
+.lit .past {
+  stroke-width: 5;
+  opacity: 1;
+}
+.won .past,
+.lost .past,
+.open .past {
+  opacity: 0.7;
+}
+.now {
+  stroke-width: 5;
+}
+.over .now {
+  opacity: 0;
+}
+.back {
+  stroke: var(--canvas);
+  stroke-width: 9;
+}
+.cross {
+  stroke-width: 5;
+}
+.you .cross,
+.burst {
+  stroke: var(--harm);
+}
+.burst {
+  stroke-width: 3;
+}
+@media (max-width: 800px) and (min-height: 481px), (max-width: 600px) {
+  .page {
+    padding: var(--group);
+  }
+  .race {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* The map stays while the list scrolls, so a chosen run is in view. */
+  .field {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+  .side {
+    grid-row: auto;
+    grid-column: 1;
+    height: auto;
+  }
+}
+/* A phone on its side: the page scrolls, so that the map stays useful. */
+@media (max-height: 480px) {
+  .race {
+    grid-template-columns: min(50%, 100dvh - var(--dock)) minmax(0, 1fr);
+  }
+}

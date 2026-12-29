@@ -46,7 +46,7 @@ for (const [width, height] of [
       page.getByRole("link", { name: "View full replay" }).last(),
     ).toBeVisible();
     await fits(page);
-    for (const name of ["Recent matches", "Patterns"]) {
+    for (const name of ["Recent matches", "Patterns", "Openings"]) {
       await bar(page).getByRole("link", { name }).tap();
       await expect(
         bar(page).getByRole("link", { name, exact: true }),

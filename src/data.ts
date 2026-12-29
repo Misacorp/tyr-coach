@@ -24,7 +24,7 @@ export function moveOff(m: Report) {
   });
   return starts.length ? Math.floor(Math.min(...starts)) : 0;
 }
-export function projection(m: Report) {
+export function projection(m: Pick<Report, "map" | "players">) {
   const frame = mapFrame(m.map);
   if (frame) {
     const scale = 800 / frame.size;

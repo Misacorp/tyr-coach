@@ -29,5 +29,7 @@ export default defineConfig({
   ],
   // Every test has its own page and only reads the built files.
   fullyParallel: true,
+  // On GitHub each failure also stands beside its line, for whoever is not signed in.
+  reporter: process.env.CI ? [["list"], ["github"]] : "list",
   workers: 3,
 });

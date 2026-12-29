@@ -261,7 +261,8 @@ test("cards of friends say what they count in every window", async ({
               !own.height ||
               own.top < box.top ||
               own.bottom > box.bottom ||
-              x.scrollWidth > x.clientWidth
+              // A long name may end in dots, as everywhere.
+              (x.tagName !== "B" && x.scrollWidth > x.clientWidth)
             );
           })
           .map((x) => x.textContent);

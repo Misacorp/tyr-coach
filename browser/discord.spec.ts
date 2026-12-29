@@ -98,6 +98,7 @@ test("when Discord says no, the app says so and can try again", async ({
   const app = await start(page, no);
   await expect(app.getByRole("alert")).toHaveText(/did not confirm/);
   await app.getByRole("button", { name: "Sign in with Discord" }).click();
+  // The old message stays until the frame has loaded again, so this is first.
+  await expect.poll(() => page.evaluate("heard.length")).toBe(4);
   await expect(app.getByRole("alert")).toHaveText(/did not confirm/);
-  expect(await page.evaluate("heard.length")).toBe(4);
 });

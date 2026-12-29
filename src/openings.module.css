@@ -3,15 +3,6 @@
 .page {
   display: grid;
   gap: var(--group);
-  max-width: var(--content);
-  margin: 0 auto;
-  padding: var(--group) var(--section);
-}
-.title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--control) var(--group);
 }
 .sides {
   display: flex;
@@ -219,9 +210,6 @@
   stroke-width: 3;
 }
 @media (max-width: 800px) and (min-height: 481px), (max-width: 600px) {
-  .page {
-    padding: var(--group);
-  }
   .race {
     grid-template-columns: minmax(0, 1fr);
   }

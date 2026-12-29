@@ -260,7 +260,6 @@ export const msg = {
   home: "Home",
   patterns: "Patterns",
   openings: "Openings",
-  openingsOn: (map: string) => "Openings on " + map,
   openingsMap: "Every opening on the map",
   compareOpenings: (map: string, side: string) =>
     `Compare your openings on ${map}, ${side.toLowerCase()}`,

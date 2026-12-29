@@ -212,6 +212,47 @@ h2 {
   flex: 1;
   min-width: 0;
 }
+/* The place of a page with a title. */
+.sheet {
+  max-width: var(--content);
+  margin: 0 auto;
+  padding: var(--section);
+}
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--control);
+  min-height: var(--target);
+}
+.heading > div {
+  display: flex;
+  align-items: center;
+  gap: var(--group);
+  margin-left: var(--control);
+}
+.heading > :last-child:not(h2, div) {
+  margin-left: auto;
+}
+@media (max-width: 900px) {
+  .sheet {
+    padding: var(--group);
+  }
+}
+/* The title and the last control share the first line, with no room for more. */
+@media (max-width: 600px) {
+  .heading > h2 {
+    flex: 1 0 calc(100% - 2 * var(--bar));
+  }
+  .heading > div {
+    order: 1;
+    flex-basis: 100%;
+    margin: 0;
+  }
+  .heading > :not(h2, div, :last-child) {
+    order: 1;
+  }
+}
 /* The page in front of the matches. */
 .door {
   position: relative;

@@ -97,9 +97,7 @@ test("every start from one side of a map plays at once", async ({ page }) => {
   // There is always a map, so pressing it again changes nothing.
   await view.getByRole("button", { name: "Filter", exact: true }).click();
   await view.getByRole("button", { name: "Ravine" }).click();
-  await expect(view.getByRole("heading", { level: 2 })).toHaveText(
-    "Openings on Ravine",
-  );
+  await expect(page).toHaveURL(/map=Ravine/);
   await view
     .getByRole("toolbar", { name: "Tank" })
     .getByRole("button")
@@ -126,6 +124,45 @@ test("every start from one side of a map plays at once", async ({ page }) => {
     await expect.poll(past).toEqual([0, 0]);
   }
   await clean(page);
+});
+test("the title has one place on every page", async ({ page }) => {
+  await enter(page, "ada");
+  for (const [width, height] of [
+    [1280, 720],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const places = new Set<string>();
+    for (const name of ["matches", "patterns", "openings", "settings"]) {
+      await page.goto("/#/" + name);
+      const title = page.getByRole("main").getByRole("heading", { level: 2 });
+      await expect(title.first()).toHaveText(
+        new RegExp(name === "matches" ? "Recent" : name, "i"),
+      );
+      const place = () =>
+        title.first().evaluate((x) => {
+          const { x: left, y, height } = x.getBoundingClientRect();
+          return [left, Math.round(y + height / 2)].join(" ");
+        });
+      // Groups move while they appear.
+      await expect
+        .poll(async () => (await place()) === (await place()))
+        .toBe(true);
+      places.add(await place());
+    }
+    expect([...places]).toHaveLength(1);
+  }
+});
+test("chosen filters leave the title of a phone its line", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await enter(page, "ada");
+  await page.goto("/#/matches?tank=Maul&since=month");
+  const view = page.getByRole("region", { name: "Recent matches" });
+  const title = view.getByRole("heading", { level: 2 });
+  const chip = view.getByRole("button", { name: "Remove filter: This month" });
+  await expect(chip).toBeVisible();
+  const [above, below] = [await title.boundingBox(), await chip.boundingBox()];
+  expect(below!.y).toBeGreaterThanOrEqual(above!.y + above!.height);
 });
 test("a match leads to the openings from its side", async ({ page }) => {
   await enter(page, "ada");

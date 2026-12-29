@@ -16,6 +16,10 @@ A player finishes a match and wants to know one thing to repeat and one to try. 
 6. **Be fair.** Advice must hold up for the tank and the situation. Side damage on an armored tank is not a mistake in itself.
 7. **Few controls.** Add a switch only when a player asks for it.
 
+## Titles
+
+A page about many matches, and Settings, has a title: the same word as in the menu, at the same spot, without a box (`src/Heading.tsx`, owner request of 29 December 2026). Patterns had a box around it, Openings had its map in it and Settings stood in the middle. In the same line stand what belongs to the whole page, such as the tally of Patterns or the side in Openings, and the filters at the end. On a phone the title and the Filter button share the first line, and the rest comes below. A report and a replay have no such title, because the match with its result is their title. Boxes are for what the page holds.
+
 ## Look
 
 The look is inspired by the game's own site, [playtyr.com](https://www.playtyr.com/), and does not copy it.

@@ -2,10 +2,12 @@ import { inDiscord } from "./activity";
 import { useState } from "react";
 import { msg } from "./messages";
 import type { Insights } from "./hooks/useInsights";
+import { Heading } from "./Heading";
 import { InsightList } from "./InsightList";
 import { PlayerChoice } from "./PlayerChoice";
 import { SignOut } from "./SignOut";
 import { Button } from "./ui/Button";
+import b from "./board.module.css";
 import s from "./settings.module.css";
 type Props = {
   // The player whose matches are on screen. Unknown while the server is away.
@@ -16,8 +18,8 @@ type Props = {
 export function Settings({ name, insights }: Props) {
   const [changing, change] = useState(false);
   return (
-    <section className={s.page} aria-label={msg.settings}>
-      <h2>{msg.settings}</h2>
+    <section className={[b.sheet, s.page].join(" ")} aria-label={msg.settings}>
+      <Heading title={msg.settings} />
       <section className={s.card}>
         <h3>{msg.player}</h3>
         <p className={s.name}>{name ?? msg.dash}</p>

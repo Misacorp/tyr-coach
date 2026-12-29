@@ -8,6 +8,7 @@ import { useNearEnd } from "./hooks/useNearEnd";
 import { MatchRow } from "./MatchRow";
 import { day, msg, stamp } from "./messages";
 import { QuickLook } from "./QuickLook";
+import b from "./board.module.css";
 import h from "./home.module.css";
 import s from "./matches.module.css";
 // Rows on the page at first, and more of them each time.
@@ -51,11 +52,14 @@ export function Matches(props: Props) {
       link.scrollIntoView({ block: "center" });
   }, []);
   return (
-    <section className={s.page} aria-label={msg.recent}>
+    <section className={[b.sheet, s.page].join(" ")} aria-label={msg.recent}>
       <div className={h.group}>
-        <Filters matches={matches} filter={filter} choose={choose}>
-          <h2>{msg.recent}</h2>
-        </Filters>
+        <Filters
+          matches={matches}
+          filter={filter}
+          choose={choose}
+          title={msg.recent}
+        />
         {unread.length > 0 && (
           <p className={s.unread}>
             {msg.missedAll(unread.map((at) => stamp(new Date(at))))}
@@ -63,15 +67,15 @@ export function Matches(props: Props) {
         )}
         {!list.length && !loading && <p>{msg.noneLike}</p>}
         <ul ref={place} className={s.list}>
-          {list.slice(0, size).map((b, i) => {
-            const date = day(b);
+          {list.slice(0, size).map((m, i) => {
+            const date = day(m);
             const first = i === 0 || day(list[i - 1]) !== date;
             return (
               <li
-                key={b.number}
-                className={b === seen ? s.seen : undefined}
-                onPointerEnter={() => turn(b.number)}
-                onFocus={() => turn(b.number)}
+                key={m.number}
+                className={m === seen ? s.seen : undefined}
+                onPointerEnter={() => turn(m.number)}
+                onFocus={() => turn(m.number)}
               >
                 {first && date && (
                   <h3>
@@ -83,7 +87,7 @@ export function Matches(props: Props) {
                     )}
                   </h3>
                 )}
-                <MatchRow m={b} current={b.number === last} />
+                <MatchRow m={m} current={m.number === last} />
               </li>
             );
           })}

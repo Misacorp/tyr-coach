@@ -1,9 +1,6 @@
 .page {
   display: grid;
   gap: var(--group);
-  max-width: var(--plot);
-  margin: 0 auto;
-  padding: var(--section);
 }
 .page h2,
 .page h3,
@@ -14,6 +11,7 @@
   display: grid;
   justify-items: start;
   gap: var(--control);
+  max-width: var(--plot);
   padding: var(--group);
   border: var(--hair) solid var(--line);
   background: var(--panel);
@@ -58,9 +56,4 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-@media (max-width: 600px) {
-  .page {
-    padding: var(--group);
-  }
 }

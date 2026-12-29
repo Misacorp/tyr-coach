@@ -12,6 +12,7 @@ import { count, msg } from "./messages";
 import { RangeGraph } from "./RangeGraph";
 import { RivalGraph } from "./RivalGraph";
 import { TradeGraph } from "./TradeGraph";
+import b from "./board.module.css";
 import h from "./home.module.css";
 import s from "./patterns.module.css";
 type Props = {
@@ -38,35 +39,37 @@ export function Patterns({ matches, filter, choose }: Props) {
   }, [more]);
   const found = useFiltered(matches, filter).shown;
   const shown = useMemo(() => newest(found).reverse(), [found]);
-  const ends = kinds.map((b) => ({
-    b,
-    n: shown.filter((m) => m.outcome === b.outcome && sure(m) === sure(b))
+  const ends = kinds.map((end) => ({
+    end,
+    n: shown.filter((m) => m.outcome === end.outcome && sure(m) === sure(end))
       .length,
   }));
   const [won, lost, ahead, behind, open] = ends.map(({ n }) => n);
   return (
-    <section className={s.page} aria-label={msg.patterns}>
-      <header className={[h.group, s.top].join(" ")}>
-        <Filters matches={matches} filter={filter} choose={choose}>
-          <div className={s.title}>
-            <h2>{msg.patterns}</h2>
-            <p
-              role="img"
-              aria-label={msg.tally(won, lost, ahead, behind, open)}
-              className={s.tally}
-            >
-              {ends
-                .filter(({ n }) => n)
-                .map(({ b, n }, i) => (
-                  <span key={i}>
-                    <Mark b={b} />
-                    {count(n)}
-                  </span>
-                ))}
-            </p>
-          </div>
+    <section className={[b.sheet, s.page].join(" ")} aria-label={msg.patterns}>
+      <div className={h.group}>
+        <Filters
+          matches={matches}
+          filter={filter}
+          choose={choose}
+          title={msg.patterns}
+        >
+          <p
+            role="img"
+            aria-label={msg.tally(won, lost, ahead, behind, open)}
+            className={s.tally}
+          >
+            {ends
+              .filter(({ n }) => n)
+              .map(({ end, n }, i) => (
+                <span key={i}>
+                  <Mark b={end} />
+                  {count(n)}
+                </span>
+              ))}
+          </p>
         </Filters>
-      </header>
+      </div>
       {shown.length ? (
         <div className={[h.group, s.stories].join(" ")}>
           <TradeGraph matches={shown} />

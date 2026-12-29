@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { bannerOf } from "./banners";
 import type { Brief } from "./brief";
 import { choices, type Filter, type Span, spans } from "./filter";
+import { Heading } from "./Heading";
 import type { Matches } from "./hooks/useMatches";
 import { mapName, msg } from "./messages";
 import { TankIcon } from "./TankIcon";
@@ -17,8 +18,10 @@ type Props = {
   // Matches on the one map that this page is about. Only their tanks are a
   // choice, and there is always a map.
   about?: Brief[];
-  // The name of the page, beside the button.
-  children: ReactNode;
+  // The name of the page, in one line with the button.
+  title: string;
+  // What stands beside that name.
+  children?: ReactNode;
 };
 function MapPicture({ map }: { map: string }) {
   const banner = bannerOf(map);
@@ -26,7 +29,7 @@ function MapPicture({ map }: { map: string }) {
 }
 /** Use when a player wants to see only some of their matches. */
 export function Filters(props: Props) {
-  const { matches, filter, choose, about, children } = props;
+  const { matches, filter, choose, about, title, children } = props;
   const { list, more, older } = matches;
   const [open, turn] = useState(false);
   // Only now the names of all tanks and maps are needed.
@@ -71,8 +74,7 @@ export function Filters(props: Props) {
   });
   return (
     <div className={s.filters}>
-      <div className={s.top}>
-        {children}
+      <Heading title={title} beside={children}>
         {chosen.map(({ key, value, text }) => (
           <Button
             key={key}
@@ -89,7 +91,7 @@ export function Filters(props: Props) {
           <SlidersHorizontal size={16} />
           {msg.filter}
         </Button>
-      </div>
+      </Heading>
       {open && (
         <section className={s.panel} aria-label={msg.filter}>
           {row("since", spans, (name) => msg.spans[name as Span])}

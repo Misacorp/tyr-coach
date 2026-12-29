@@ -9,6 +9,7 @@ import { Race } from "./Race";
 import { most } from "./runs";
 import { type Spawn, spawns } from "./spawn";
 import { Button } from "./ui/Button";
+import b from "./board.module.css";
 import h from "./home.module.css";
 import s from "./openings.module.css";
 type Props = {
@@ -23,16 +24,16 @@ export function Openings({ matches, filter, choose }: Props) {
     if (more) older("all");
   }, [more]);
   const { tank, since, match } = filter;
-  const known = useMemo(() => list.filter((b) => b.from), [list]);
+  const known = useMemo(() => list.filter((m) => m.from), [list]);
   // Without a wish it is about the last match.
   const map = filter.map ?? (known[0] && mapName(known[0].map));
   const there = useMemo(
-    () => known.filter((b) => mapName(b.map) === map),
+    () => known.filter((m) => mapName(m.map) === map),
     [known, map],
   );
   const from = filter.from ?? there[0]?.from ?? spawns[0];
   const here = useMemo(
-    () => there.filter((b) => b.from === from),
+    () => there.filter((m) => m.from === from),
     [there, from],
   );
   const shown = useMemo(
@@ -41,14 +42,14 @@ export function Openings({ matches, filter, choose }: Props) {
   );
   // The match somebody came from is there, also when it is an old one.
   const few = useMemo(
-    () => shown.filter((b, i) => i < most || b.number === match),
+    () => shown.filter((m, i) => i < most || m.number === match),
     [shown, match],
   );
   const { runs, ready, missing } = useRuns(matches, few);
   const loaded = !more && ready === few.length;
   return (
-    <section className={s.page} aria-label={msg.openings}>
-      <header className={h.group}>
+    <section className={[b.sheet, s.page].join(" ")} aria-label={msg.openings}>
+      <div className={h.group}>
         <Filters
           matches={matches}
           filter={{ tank, since, map }}
@@ -61,10 +62,11 @@ export function Openings({ matches, filter, choose }: Props) {
             )
           }
           about={here}
+          title={msg.openings}
         >
-          <div className={s.title}>
-            <h2>{map ? msg.openingsOn(map) : msg.openings}</h2>
-            {map && (
+          {map && (
+            <>
+              <b>{map}</b>
               <div role="group" aria-label={msg.start} className={s.sides}>
                 {spawns.map((spawn) => (
                   <Button
@@ -81,10 +83,10 @@ export function Openings({ matches, filter, choose }: Props) {
                   </Button>
                 ))}
               </div>
-            )}
-          </div>
+            </>
+          )}
         </Filters>
-      </header>
+      </div>
       {!loaded ? (
         <p role="status" className={s.note}>
           {msg.loading}

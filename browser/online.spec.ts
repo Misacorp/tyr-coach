@@ -29,6 +29,8 @@ function pageOf(matches: Match[], query: URLSearchParams) {
   };
 }
 async function serve(page: Page, matches: Match[]) {
+  // Nobody wrote anything yet.
+  await page.route(/\/insights$/, (route) => route.fulfill({ json: [] }));
   await page.route(/\/mine(\?|$)/, (route) =>
     route.fulfill({
       json: {
@@ -40,8 +42,6 @@ async function serve(page: Page, matches: Match[]) {
   );
   await page.route(/\/mine\/\w+/, (route) => {
     const name = new URL(route.request().url()).pathname.split("/").at(-1);
-    // Nobody wrote anything yet.
-    if (name === "insights") return route.fulfill({ json: [] });
     const { played } = matches.find((m) => m.hash === name)!;
     return route.fulfill({
       contentType: "application/gzip",

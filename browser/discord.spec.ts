@@ -3,6 +3,8 @@ import { mockNow, mockPort } from "../playwright.config";
 // The app in a frame of Discord, at Discord's own addresses. Discord is played
 // here, and the server behind the frame is the real one. See docs/mock.md.
 const frameAt = "https://1.discordsays.com";
+// The app may still be loading something when a test has seen enough.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
 /** Opens Discord's page, which answers each question of the frame with `says`. */
 async function start(page: Page, says: object | undefined) {
   await page.clock.setFixedTime(mockNow);

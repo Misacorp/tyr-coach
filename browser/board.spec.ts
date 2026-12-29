@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { example } from "../src/example";
 import type { Report } from "../src/report";
@@ -189,6 +189,15 @@ const season = () => {
     other,
   ];
 };
+/** Scrolls to something and waits until the page knows it. A page that scrolls
+ * closes an explanation, and on a slow computer it hears of that too late. */
+async function still(target: Locator) {
+  await target.scrollIntoViewIfNeeded();
+  await target.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => setTimeout(done))),
+  );
+  return target;
+}
 test("patterns answers five questions and filters by tank and map", async ({
   page,
 }) => {
@@ -218,13 +227,17 @@ test("patterns answers five questions and filters by tank and map", async ({
   const bars = view.getByRole("link", { name: /Dealt/ });
   // The explanation waits behind its icon, for a pointer and for a press.
   const why = page.getByRole("tooltip");
-  await view.getByRole("button", { name: "About Range" }).hover();
+  await (
+    await still(view.getByRole("button", { name: "About Range" }))
+  ).hover();
   await expect(why).toContainText("Damage by distance");
   await page.keyboard.press("Escape");
   await expect(why).toHaveCount(0);
-  await view.getByRole("button", { name: "About Armor" }).click();
+  await (
+    await still(view.getByRole("button", { name: "About Armor" }))
+  ).click();
   await expect(why).toContainText("Where shells came from");
-  await bars.first().hover();
+  await (await still(bars.first())).hover();
   await expect(why).toContainText("Ranger on Newport");
   await expect(why.getByRole("definition").last()).toHaveText(/\d/);
   await page.mouse.move(0, 0);

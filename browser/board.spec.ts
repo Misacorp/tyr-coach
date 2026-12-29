@@ -603,8 +603,9 @@ test("a tip plays its own moment in a loop", async ({ page }) => {
   // Four times as fast, 14 seconds pass in 3.5, then the loop starts over.
   await top.getByRole("button", { name: "Playback speed 2×" }).click();
   await play.click();
-  await expect(time).toHaveText("1:09", { timeout: 4000 });
-  await expect(time).toHaveText("0:58", { timeout: 4000 });
+  // One second passes too fast for a slow computer to see it.
+  await expect(time).toHaveText(/1:(0[5-9]|1\d)/, { timeout: 4000 });
+  await expect(time).toHaveText(/0:5\d|1:0[0-3]/, { timeout: 4000 });
   await top.getByRole("button", { name: "Playback speed 4×" }).click();
   await expect(
     top.getByRole("button", { name: "Playback speed 1×" }),

@@ -169,14 +169,14 @@ test("friends see how their session goes", async ({ page }) => {
       () => document.documentElement.scrollHeight - window.innerHeight,
     ),
   ).toBeLessThanOrEqual(0);
-  // In this low window the cards are strips.
+  // In this low window the cards are tickets.
   const cards = report
     .getByRole("list", { name: "What friends did in this match" })
     .locator("[data-card]");
   const height = async () => (await cards.first().boundingBox())!.height;
-  expect(await height()).toBeLessThan(100);
+  expect(await height()).toBeLessThan(190);
   await clean(page);
-  await page.screenshot({ path: "test-results/home-strips.png" });
+  await page.screenshot({ path: "test-results/home-tickets.png" });
   await page.setViewportSize({ width: 1600, height: 900 });
   await expect.poll(height).toBeGreaterThan(200);
   await page.screenshot({ path: "test-results/home-cards.png" });
@@ -230,6 +230,74 @@ test("friends see how their session goes", async ({ page }) => {
   await expect(box).toHaveCount(0);
 });
 
+test("cards of friends say what they count in every window", async ({
+  page,
+}) => {
+  await enter(page, "ada");
+  // The one before the last match has three of them.
+  await page.getByRole("link", { name: "Previous match" }).click();
+  const cards = page.locator("main [data-card]");
+  await expect(cards).toHaveCount(3);
+  await expect(page.getByText("Action replay")).toBeVisible();
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [600, 900],
+    [768, 1024],
+    [844, 390],
+    [900, 500],
+    [1024, 600],
+    [1280, 720],
+    [1920, 1080],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const found = await cards.evaluateAll((all) =>
+      all.map((card) => {
+        const box = card.getBoundingClientRect();
+        const cut = [...card.querySelectorAll("b, strong, p")]
+          .filter((x) => {
+            const own = x.getBoundingClientRect();
+            return (
+              !own.height ||
+              own.top < box.top ||
+              own.bottom > box.bottom ||
+              x.scrollWidth > x.clientWidth
+            );
+          })
+          .map((x) => x.textContent);
+        return { cut, height: box.height };
+      }),
+    );
+    expect(
+      found.flatMap((x) => x.cut),
+      width + "x" + height,
+    ).toEqual([]);
+    // One column scrolls anyway, so nothing there is smaller than a card.
+    if (width <= 844)
+      expect(Math.min(...found.map((x) => x.height))).toBeGreaterThan(190);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - innerWidth,
+      ),
+      width + "x" + height,
+    ).toBe(0);
+    await cards.first().scrollIntoViewIfNeeded();
+    await page.screenshot({ path: "test-results/cards-" + width + ".png" });
+  }
+  // On a phone the third one waits at the side, for the keyboard too.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(cards.last()).not.toBeInViewport({ ratio: 1 });
+  await cards.nth(1).getByRole("button").focus();
+  await page.keyboard.press("Tab");
+  await expect(cards.last().getByRole("button")).toBeFocused();
+  await expect(cards.last()).toBeInViewport({ ratio: 1 });
+  await clean(page);
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("dialog", { name: "This session" }),
+  ).toBeVisible();
+});
+
 test("the cards of friends are dealt once, and lie face up after it", async ({
   page,
 }) => {
@@ -255,9 +323,10 @@ test("the cards of friends are dealt once, and lie face up after it", async ({
   await expect
     .poll(() => cards.evaluateAll((x) => x.flatMap((y) => y.getAnimations())))
     .toHaveLength(0);
-  // Each one has the picture of a map and of a tank, and all its words fit.
+  // They have pictures of a map, if there is one, and of a tank. All words fit.
+  await expect(cards.first().locator("img")).toHaveCount(2);
   for (const card of await cards.all()) {
-    await expect(card.locator("img")).toHaveCount(2);
+    await expect(card.locator("img").last()).toBeVisible();
     expect(
       await card.locator("p, h3").evaluateAll((all) =>
         all.every((x) => {

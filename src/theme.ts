@@ -62,4 +62,5 @@ export const theme = {
   fourth: "var(--fourth)",
   tracking: "var(--tracking)",
   graph: "var(--graph)",
+  poster: "var(--poster)",
 } as const;

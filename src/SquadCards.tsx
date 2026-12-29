@@ -19,6 +19,14 @@ export function SquadCards({ cards, open }: Props): ReactNode {
       ref={deck}
       className={open ? s.hand : s.awards}
       aria-label={open ? msg.didHere : msg.knownFor}
+      // A browser is content when a part of the card shows. Not for a pointer,
+      // because a press would miss a card that moves.
+      onFocus={({ target }) => {
+        if (target.matches(":focus-visible"))
+          target
+            .closest("li")
+            ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }}
     >
       {cards.map(({ award, proof }) => (
         <li key={award.kind}>

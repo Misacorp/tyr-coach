@@ -167,29 +167,73 @@
   grid-template-rows: auto minmax(0, 1fr);
   gap: var(--tight);
 }
-/* The cards on Home take the room that is left beside the map. */
+/* The cards on Home take the room that is left beside the map, and three fit.
+ * Where that is less than a card needs, they are tickets. */
 .hand {
   display: flex;
   gap: var(--control);
   height: 100%;
+  min-height: var(--rail);
   margin: 0;
   padding: 0;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
   list-style: none;
   container-type: size;
-  min-height: var(--rail);
 }
-@media (max-width: 600px) {
-  .hand {
-    min-height: calc(2 * var(--bar));
+.hand li {
+  flex: none;
+  /* Never so high that three are too wide. */
+  max-height: max(var(--poster), 45cqw);
+  scroll-snap-align: start;
+}
+/* Almost wide enough for three beside the map, so they share it. */
+@container page (min-width: 801px) {
+  @container (min-width: 392px) and (max-width: 435px) {
+    .hand li:nth-last-child(3),
+    .hand li:nth-last-child(3) ~ li {
+      flex: 1;
+    }
   }
 }
-/* Low strips share the width. */
-.hand li {
-  flex: 1;
-  min-width: 0;
-}
-@container (min-height: 190px) and (min-width: 450px) {
+@container (max-height: 189px) {
   .hand li {
-    flex: none;
+    flex: 1;
+    min-width: calc(2 * var(--rail));
+  }
+}
+@media (min-height: 768px), (max-height: 480px) {
+  .hand {
+    min-height: var(--poster);
+  }
+}
+/* A page of one column scrolls anyway, so they are whole cards. Two fit on a
+ * phone, and a third one looks in from the side, so that people swipe. */
+@media (min-height: 481px), (max-width: 600px) {
+  @container (max-width: 800px) {
+    .hand {
+      min-height: clamp(var(--poster), 56cqw, calc(var(--poster) + var(--bar)));
+    }
+  }
+}
+@media (min-height: 481px), (max-width: 600px) {
+  @container page (max-width: 800px) {
+    .hand li {
+      max-height: none;
+    }
+  }
+}
+/* They pass under the edge of the window. */
+@media (max-width: 600px) {
+  .hand {
+    margin: 0 calc(-1 * var(--group));
+    padding: 0 var(--group);
+    scroll-padding: 0 var(--group);
+  }
+}
+@media (pointer: coarse) {
+  .hand {
+    scrollbar-width: none;
   }
 }

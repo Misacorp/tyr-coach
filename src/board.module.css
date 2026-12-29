@@ -412,14 +412,16 @@ h2 {
   color: var(--muted);
 }
 /* The main page. One match, and the moments that made it. */
-/* The place of the map until it is loaded. */
+/* The place of the map and its controls until they are loaded. Never higher than
+ * them, so that the page does not start to scroll. */
 .waiting {
-  min-height: var(--plot);
+  aspect-ratio: 1;
+  margin-bottom: var(--page);
   background: var(--panel);
 }
 /* The menu beside it takes room too, so the window says too little. */
 .fit {
-  container-type: inline-size;
+  container: page / inline-size;
 }
 /* One column: the lesson, its moment on the map, then the numbers. */
 @media (min-height: 481px), (max-width: 600px) {

@@ -60,6 +60,8 @@ function cut(m: Report, end: number): Report {
     players: m.players.map((p) => ({
       ...p,
       damage: null,
+      blocked: null,
+      assist: null,
       positions: early(p.positions)!,
       headings: early(p.headings),
     })),
@@ -138,6 +140,14 @@ export function madeUp(name: string, now: Date, most: number): Report[] {
         needsReview: !seats.length,
       },
     };
+    // The second friend is the scout. Both shoot less than the player, so that
+    // all three have a card where all of them play.
+    m.players = m.players.map((p) => ({
+      ...p,
+      ...{ blocked: 0, assist: p.id === seats[1] ? 1240 : 0 },
+      ...(p.id === seats[1] || p.id === healer ? { damage: 430 } : {}),
+      ...(p.id === host && healer && seats[1] ? { damage: 1970 } : {}),
+    }));
     return next() < 0.15 ? cut(m, 120 + Math.floor(next() * 80)) : m;
   });
 }

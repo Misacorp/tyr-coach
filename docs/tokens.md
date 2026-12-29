@@ -66,3 +66,4 @@ third | 180ms | delay of the third group | other roles
 fourth | 270ms | delay of the fourth group | other roles
 tracking | 1px | letter spacing of capital labels | other roles
 graph | 208px | graph height | other roles
+poster | 196px | least height of a playing card | other roles

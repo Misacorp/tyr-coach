@@ -6,8 +6,14 @@ export type Route =
   | { page: "replay"; match?: number; at?: number }
   | ({ page: "patterns" } & Filter)
   | ({ page: "matches" } & Filter)
-  // From one side of a map, and the match somebody came from.
-  | ({ page: "openings"; from?: Spawn; match?: number } & Filter)
+  // From one side of a map, and the match somebody came from. It lists runs, or
+  // the bushes of the other side.
+  | ({
+      page: "openings";
+      from?: Spawn;
+      match?: number;
+      bushes?: boolean;
+    } & Filter)
   | { page: "settings" };
 
 /** The address of a page. It lives behind the #, so it also works offline. */
@@ -25,6 +31,7 @@ export function hrefOf(route: Route) {
     if (route.page === "openings") {
       if (route.from) query.set("from", route.from);
       if (route.match) query.set("match", String(route.match));
+      if (route.bushes) query.set("show", "bushes");
     }
     return "#/" + route.page + (query.size ? "?" + query : "");
   }
@@ -54,6 +61,7 @@ export function routeOf(hash: string): Route {
       ...filter,
       from: isSpawn(from) ? from : undefined,
       match: Number(query.get("match")) || undefined,
+      bushes: query.get("show") === "bushes" || undefined,
     };
   }
   const found = /^(?:match\/(\d{1,9})(?:\/|$))?(replay)?$/.exec(path);

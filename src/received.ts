@@ -39,7 +39,8 @@ export function shellsAt(m: Report, id: string): Shell[] {
 export const turn = (a: number, b: number) =>
   Math.abs(((((a - b + 180) % 360) + 360) % 360) - 180);
 
-const median = (list: number[]) =>
+/** The middle one, or the higher of two. */
+export const median = (list: number[]) =>
   [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
 
 // The scoreboard total when the recording has one. Otherwise each blocked shell

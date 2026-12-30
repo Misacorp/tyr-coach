@@ -6,6 +6,7 @@ import {
   type Finding,
   type FindingKind,
 } from "./advice.ts";
+import { type Hide, hidesOf } from "./hides.ts";
 import { interactions } from "./interactions.ts";
 import { shellsAt } from "./received.ts";
 import type { Report } from "./report.ts";
@@ -34,6 +35,9 @@ export type Brief = {
   tank: Tank | null;
   // Where the team began. Missing in summaries from before 29 December 2026.
   from?: Spawn | null;
+  // Where the own team stood in bushes at the start. Missing on a map whose
+  // bushes nobody knows, and in summaries from before 30 December 2026.
+  hides?: Hide[];
   // This player made the recording.
   own: boolean;
   // What to try first, then what to keep.
@@ -116,6 +120,9 @@ function make(m: Report): Brief {
     }
   }
   const { dealt, taken } = shotSummary(m, host);
+  const from = spawnOf(m, host);
+  // Without its start, most of the way of a team is not in the recording.
+  const hides = from ? hidesOf(m) : undefined;
   return {
     version: briefVersion,
     number: m.number,
@@ -126,7 +133,8 @@ function make(m: Report): Brief {
     outcome: m.outcome,
     standing: standingOf(m),
     tank: tank ?? null,
-    from: spawnOf(m, host),
+    from,
+    ...(hides && { hides }),
     own: true,
     tips: advice(m, host)
       .sort((a, b) => Number(a.good) - Number(b.good))

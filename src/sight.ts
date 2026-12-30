@@ -29,6 +29,11 @@ const usual: Record<Tank, number> = {
   Valor: 24,
 };
 
+/** How close an opponent must be to spot this tank right after its shot, before
+ * talents. See docs/replays.md#sight. */
+export const loudWithin = (tank: Tank | null) =>
+  vision * (1 - Math.max(0, (tank ? usual[tank] : 0) * 0.6 - 15) / 100);
+
 /** How close an opponent must be to spot this tank, in metres. Without the
  * recorded value it is what this tank has before talents and shots. */
 export function spottedWithin(m: Report, id: string, t: number) {

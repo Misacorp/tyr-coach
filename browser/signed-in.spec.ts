@@ -231,6 +231,59 @@ test("a phone has title, map, side and filters in one line", async ({
     ).toBeGreaterThan(0.3);
   }
 });
+test("the openings show where the other team likes to hide", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await enter(page, "ada");
+  await page.goto("/#/openings?map=Ravine&from=south");
+  const view = page.getByRole("region", { name: "Openings", exact: true });
+  await view.getByRole("button", { name: "Their bushes", exact: true }).click();
+  await expect(page).toHaveURL(/from=south&show=bushes/);
+  const side = view.getByRole("region", { name: "Their bushes" });
+  const rows = side.getByRole("listitem");
+  await expect(rows.first()).toContainText(/\d+% of starts/);
+  const rings = view.locator("[data-bush]");
+  await expect(rings).toHaveCount(await rows.count());
+  // The most used one is open, with the distance for the player's own tank.
+  const hint = side.getByText(/from beyond \d+ m/);
+  await expect(hint).toBeVisible();
+  await rows.first().getByRole("button").click();
+  await expect(hint).toHaveCount(0);
+  // A ring on the map does the same as its row.
+  await rings.nth(1).click();
+  await expect(rows.nth(1).getByRole("button")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await clean(page);
+  // The clock only covers the opening.
+  await view.getByRole("slider").press("End");
+  await expect(view.getByText("2:30", { exact: true })).toBeVisible();
+  // It stays open on the other side, and the runs are one press away.
+  await view.getByRole("button", { name: /^South/ }).click();
+  await expect(page).toHaveURL(/from=north&show=bushes/);
+  await view.getByRole("button", { name: /runs?$/ }).click();
+  await expect(rings).toHaveCount(0);
+  // Nobody knows the bushes of a map without a picture.
+  await page.goto("/#/openings?map=Dunes&show=bushes");
+  await expect(side.getByText(/^Nobody knows/)).toBeVisible();
+  for (const [width, height] of [
+    [1024, 600],
+    [390, 844],
+    [320, 568],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/#/openings?map=Ravine&from=south&show=bushes");
+    await expect(rings.first()).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+      )
+      .toBe(0);
+    await page.screenshot({ path: "test-results/bushes-" + width + ".png" });
+  }
+});
 test("a match leads to the openings from its side", async ({ page }) => {
   await enter(page, "ada");
   await page.getByRole("link", { name: "Recent matches" }).first().click();

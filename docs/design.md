@@ -304,6 +304,11 @@ All own matches from one side of a map play at the same time, like the attempts 
 - **There is always one map and one side.** Without a choice it is the side of the newest match. Both stand beside the title as two buttons (owner requests of 29 and 30 December 2026): the name of the map opens a list of maps with their pictures (`src/ui/Picker.tsx`), and the side goes to the other one with a press and keeps the tank. The list lies over the page, so nothing below it moves. Two buttons for the sides were too big. So the filters hold only time and tank here. Another map starts again at its newest match. Only tanks with a run from that side are a choice.
 - **At most the newest 20**, and the match that led to the page. More is a tangle, and each one is 0.3 MB to load.
 - A row or a tank under the pointer dims all others, and a press keeps it. A pointer at rest chooses nothing, because rows and tanks move under it. The small button in a row opens the replay.
+- **Their bushes** is the second list of the side panel (owner's idea of 30 December 2026, `show=bushes` in the address). It answers where the other team hides in the first two minutes. Each side of a map is learned from the own team: whenever it starts in the north, all eight tanks show where northern teams stop.
+  - A ring for each bush that somebody used in at least three matches, at most six. The number is the share of all starts from that side. A ring fills while somebody is usually there, so the clock runs only for two and a half minutes and at half the speed.
+  - The first bush is open. Its yellow circle is how far a tank in that bush can spot the player's own tank right after a shot. The own runs stay on the map, but faint, because the question is where to fire from.
+  - A row says how often it was the own squad, because the habits of friends say less about strangers.
+  - It never says "fire now". A guess at one bush and one moment is right about one time in ten, see [replays](replays.md#bushes).
 - It is a page of the menu, after Patterns, because it is about many matches. A report has a second way to it, beside "View full replay", which leads to that map and side with the match marked as "This match". It is outlined, because the replay stays the main way on. The row between matches and the strip above a replay do not have it.
 
 ## Navigation

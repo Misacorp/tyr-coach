@@ -2,7 +2,8 @@
 // signed in can be tried. The same each time for the same moment.
 import { example } from "../../src/example.ts";
 import { wall } from "../../src/filter.ts";
-import { mapFrame } from "../../src/maps.ts";
+import { bushes } from "../../src/bushes.ts";
+import { mapFrame, mapKey } from "../../src/maps.ts";
 import type { Report } from "../../src/report.ts";
 import type { Tank } from "../../src/tanks.ts";
 
@@ -48,6 +49,40 @@ function moved(m: Report, map: string): Report {
     })),
   };
 }
+/** Some tanks of each team drive to a bush at the start and wait there. Each of
+ * them has a favorite, the nearest to its usual way. */
+function hiding(m: Report, roll: () => number): Report {
+  const list = (bushes[mapKey(m.map)] ?? "").split(" ").map(Number);
+  // Seconds: leaves its way, arrives, drives on, is back.
+  const [away, there, on, back] = [25, 40, 65, 80];
+  return {
+    ...m,
+    players: m.players.map((p, i) => {
+      const usual = p.positions.findLast((s) => s.t <= there);
+      if (list.length < 3 || i % 3 || !usual || roll() > 0.7) return p;
+      const spots = Array.from({ length: list.length / 3 }, (_, k) => ({
+        x: list[3 * k],
+        y: list[3 * k + 1],
+      }));
+      const far = (s: { x: number; y: number }) =>
+        Math.hypot(s.x - usual.x, s.y - usual.y);
+      const spot = spots.reduce((a, b) => (far(b) < far(a) ? b : a));
+      const part = (t: number) =>
+        Math.max(
+          0,
+          Math.min(1, (t - away) / (there - away), (back - t) / (back - on)),
+        );
+      return {
+        ...p,
+        positions: p.positions.map((s) => ({
+          ...s,
+          x: s.x + (spot.x - s.x) * part(s.t),
+          y: s.y + (spot.y - s.y) * part(s.t),
+        })),
+      };
+    }),
+  };
+}
 /** What a recording holds when its player left after some seconds. */
 function cut(m: Report, end: number): Report {
   const early = <T extends { t: number }>(list?: T[]) =>
@@ -86,6 +121,7 @@ export function madeUp(name: string, now: Date, most: number): Report[] {
     list[Math.floor(next() ** 2 * list.length)];
   // Rolls of its own, so that the matches stay the same with and without them.
   const roll = dice(most * 104729);
+  const sneak = dice(most * 1299709);
   const start = new Date(now);
   start.setMinutes(start.getMinutes() - 20);
   return Array.from({ length: most }, (_, i) => {
@@ -123,7 +159,7 @@ export function madeUp(name: string, now: Date, most: number): Report[] {
       ...{ t: 60 + 25 * k, player: host, healer: healer ?? "", amount },
     }));
     const m: Report = {
-      ...moved(example, map),
+      ...hiding(moved(example, map), sneak),
       roster,
       number: i + 1,
       played: wall(start),

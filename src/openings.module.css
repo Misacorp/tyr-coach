@@ -60,13 +60,11 @@
   align-items: center;
   gap: var(--tight);
 }
-.side h3 {
+.hint {
   margin: 0;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: var(--micro);
-  letter-spacing: var(--tracking);
-  text-transform: uppercase;
+  padding: 0 var(--control);
+  color: var(--highlight);
+  font-size: var(--caption);
 }
 .side ol {
   display: grid;
@@ -154,6 +152,55 @@
 .run {
   cursor: pointer;
   transition: opacity var(--quick);
+}
+.quiet {
+  opacity: 0.4;
+  pointer-events: none;
+}
+/* A ring for each bush. It fills while somebody is usually there. */
+.bush {
+  cursor: pointer;
+  color: var(--opponent);
+}
+.bush circle {
+  fill: var(--canvas);
+  fill-opacity: 0.4;
+  stroke: currentColor;
+  stroke-width: 3;
+}
+.taken circle {
+  fill: currentColor;
+  fill-opacity: 0.8;
+}
+.bush.lit circle {
+  stroke-width: 6;
+}
+.bush .touch {
+  fill: transparent;
+  stroke: none;
+}
+.map .metres {
+  font-size: var(--heading);
+}
+.bush text {
+  font-size: var(--heading);
+  font-weight: var(--bold);
+  fill: currentColor;
+  stroke: var(--canvas);
+  stroke-width: var(--tight);
+  paint-order: stroke;
+}
+.tanks {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  align-self: center;
+  display: flex;
+}
+.when {
+  fill: var(--opponent);
+}
+.hand {
+  fill: var(--text);
 }
 .past,
 .now,

@@ -27,6 +27,7 @@ test("every page survives its own address", () => {
       since: undefined,
       from: "south",
       match: 12,
+      bushes: true,
     },
     {
       page: "openings",
@@ -35,6 +36,7 @@ test("every page survives its own address", () => {
       since: undefined,
       from: undefined,
       match: undefined,
+      bushes: undefined,
     },
     { page: "settings" },
   ];

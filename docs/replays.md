@@ -341,6 +341,44 @@ A shot lowers it to `camouflage × 0.6 − 15` for half a second: 1,578 of 1,687
 
 **Hindsight:** the values of opponents are also known while they are hidden. The page shows circles only for tanks that are on the map at that moment. A rule must never use the others.
 
+## Bushes
+
+The recording holds no bushes. The official map pictures draw them, each map in one color of its own, and `scripts/bushes.mjs` turns them into the circles of `src/bushes.ts`. Run it again when a picture or a frame in `src/maps.ts` changes, and compare the circles with the picture by eye. The small bridge and the dome of Expanse and a fountain of Wind Valley have the color of bushes and are left out by hand. Expanse still misses a few small ones. Dunes has no picture. Glade, Ruins and Sandbox had no match to check them with.
+
+**They are where the game has them.** In 146 recordings, our tanks stopped within 4 m of a bush much more often than they drove there:
+
+| Map | Stops in a bush | Driving in a bush |
+| --- | --- | --- |
+| Divide | 41% of 289 | 11% |
+| Wind Valley | 36% of 428 | 8% |
+| Fields | 35% of 291 | 6% |
+| Ravine | 28% of 600 | 5% |
+| Expanse | 26% of 324 | 4% |
+| Scorch | 22% of 137 | 7% |
+| Core | 2% of 347 | 1% |
+
+**They hide a tank.** Our tanks standing still, by how far the nearest known opponent was inside the circle "Spotted within". Checked with the maps of that day, without Expanse:
+
+| Distance of the opponent | Spotted in a bush | Spotted in the open |
+| --- | --- | --- |
+| Below 50% of the circle | 35% of 265 | 83% of 2,320 |
+| 50 to 75% | 21% of 403 | 55% of 1,045 |
+| 75 to 100% | 9% of 519 | 34% of 892 |
+
+The recorded camouflage does not change in a bush, so the circles do not know about it.
+
+Hides v1 (`src/hides.ts`) lists the stops of the own team: less than 6 m of movement for at least 8 s, within 4 m of a bush, begun in the first 120 s after the first tank drives. The first 8 s do not count, because everybody still stands at the start. Stops of several matches within 15 m are one bush, and it takes three matches. The other team is never used, because a recording only shows it while it is spotted, which hides exactly those who hide well. The page uses the past of the same side instead.
+
+**Blind fire.** Shells of our team at a tank that was not spotted, in the same recordings:
+
+| Shell | Hit | Damage per shell |
+| --- | --- | --- |
+| At a spotted tank | 76% of 6,429 | 167 |
+| Blind, an opponent was seen on that line in the last 3 s | 23% of 107 | 62 |
+| Blind, otherwise | 3% of 457 | about 7 |
+
+The best bush and moment of all matches but one held a hidden tank in that one match in 13 of 117 cases (11%), and in 20 of 117 (17%) at any of three moments within 20 s. So the page shows habits, and no tip tells anybody to fire into a bush. A hidden tank of ours was spotted within 1.5 s of 9% of its shots when the nearest visible opponent was beyond 366 m, 19% from 250 m, 39% from 150 m and 50% nearer.
+
 ## Running totals, reloads and height
 
 Added on 25 December 2026. All three are optional in a report. Older reports stay valid without them, and nothing on the screen uses them yet. They make a compressed report about 8% larger, 0.27 MB on average.

@@ -109,9 +109,41 @@
 .tile:hover {
   background: var(--line);
 }
-.tile[aria-pressed="true"] {
+.tile[aria-pressed="true"],
+.tile[aria-selected="true"] {
   color: var(--primary);
   border-color: var(--primary);
+}
+/* The chosen name, and all of them with pictures over the page. */
+.picker {
+  min-width: 0;
+}
+.picker button {
+  max-width: 100%;
+}
+.picker button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.picker svg {
+  flex: none;
+}
+.options {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: min(var(--menu), 100vw - 2 * var(--group));
+  overflow-y: auto;
+  padding: var(--control);
+  border: var(--hair) solid var(--line);
+  background: var(--panel);
+  box-shadow: var(--float);
+}
+.options > [role="listbox"] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--tight);
+  outline: none;
 }
 /* A tank above its name. The edge marks the one the page is about. */
 .unit {

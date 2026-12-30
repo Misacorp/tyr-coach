@@ -40,17 +40,17 @@
   grid-template-columns: 1fr 1fr;
   gap: var(--tight);
 }
-/* Alone, the maps have the whole width. */
-.maps .map {
-  grid-template-columns: repeat(
-    auto-fill,
-    minmax(calc(var(--portrait) + var(--group)), 1fr)
-  );
-}
 /* The whole tank, without anything that fades. Some tiles are 118 wide. */
 .tank img {
   width: 42%;
   max-width: var(--rail);
   object-fit: contain;
   mask-image: none;
+}
+/* Only the icon, so that the line has room for what the page is about. */
+@media (max-width: 600px) {
+  .word {
+    position: absolute;
+    clip-path: inset(50%);
+  }
 }

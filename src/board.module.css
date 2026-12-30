@@ -225,13 +225,16 @@ h2 {
   gap: var(--control);
   min-height: var(--target);
 }
-.heading > div {
+.topic {
   display: flex;
   align-items: center;
   gap: var(--control);
   margin-left: var(--control);
 }
-.heading > :last-child:not(h2, div) {
+.chosen {
+  display: contents;
+}
+.heading > button {
   margin-left: auto;
 }
 @media (max-width: 900px) {
@@ -239,18 +242,39 @@ h2 {
     padding: var(--group);
   }
 }
-/* The title and the last control share the first line, with no room for more. */
+/* The title, what the page is about and the filters share the first line. Facts
+ * and chosen filters come below. */
 @media (max-width: 600px) {
   .heading > h2 {
-    flex: 1 0 calc(100% - 2 * var(--bar));
+    flex: 1;
   }
-  .heading > div {
+  .topic {
     order: 1;
     flex-basis: 100%;
     margin: 0;
   }
-  .heading > :not(h2, div, :last-child) {
+  .chosen {
+    display: flex;
+    flex-wrap: wrap;
     order: 1;
+    flex-basis: 100%;
+    gap: var(--control);
+  }
+  .heading:has(.topic button) > h2 {
+    flex: none;
+  }
+  .topic:has(button) {
+    order: 0;
+    flex: 1 1 0;
+    gap: var(--tight);
+    min-width: 0;
+  }
+  .topic button {
+    gap: var(--tight);
+    min-width: var(--target);
+    padding: 0 var(--tight);
+    font-size: var(--micro);
+    white-space: nowrap;
   }
 }
 /* The page in front of the matches. */

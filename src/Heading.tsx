@@ -5,15 +5,18 @@ type Props = {
   title: string;
   // Facts or a choice that belong to the whole page.
   beside?: ReactNode;
-  // Controls at the end of the line.
+  // Filters that are on. A phone has them below the title.
+  chosen?: ReactNode;
+  // The last control of the line.
   children?: ReactNode;
 };
 /** Use when a page needs its title. It has the same place on every page, and no box. */
-export function Heading({ title, beside, children }: Props) {
+export function Heading({ title, beside, chosen, children }: Props) {
   return (
     <header className={s.heading}>
       <h2>{title}</h2>
-      {beside && <div>{beside}</div>}
+      {beside && <div className={s.topic}>{beside}</div>}
+      {chosen && <div className={s.chosen}>{chosen}</div>}
       {children}
     </header>
   );

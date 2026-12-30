@@ -8,9 +8,12 @@ export function useSpaceKey(toggle: () => void) {
   useEffect(() => {
     function press(e: KeyboardEvent) {
       if (e.code !== "Space" || e.ctrlKey || e.metaKey || e.altKey) return;
-      // An open drawer covers the player, and text needs its spaces.
+      // An open drawer or list covers the player, and text needs its spaces.
       const on = e.target instanceof Element ? e.target : null;
-      if (on?.closest("[role=dialog], textarea, input[type=text]")) return;
+      if (
+        on?.closest("[role=dialog], [role=listbox], textarea, input[type=text]")
+      )
+        return;
       // A clicked button must not light up as if the keyboard had chosen it.
       if (clicked.current && on instanceof HTMLElement) on.blur();
       // Before the focused control hears it, so nothing is pressed as well.

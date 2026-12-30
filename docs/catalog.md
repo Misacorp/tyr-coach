@@ -290,6 +290,24 @@ type Props = {
 };
 ```
 
+## Picker
+
+Use when one of a few pictures is always chosen, and its name is enough until someone wants another.
+
+```ts
+import { Picker } from "./src/ui/Picker"
+type Props = {
+  // What the choice is about, such as a map.
+  label: string;
+  // One of the names.
+  value: string;
+  names: string[];
+  // A picture and the name, as on a tile.
+  show: (name: string) => ReactNode;
+  change: (name: string) => void;
+};
+```
+
 ## Search
 
 Use when a few letters of a name should shorten a list.

@@ -227,3 +227,15 @@
     grid-template-columns: min(50%, 100dvh - var(--dock)) minmax(0, 1fr);
   }
 }
+/* The first letter of a side, where the name of a map needs the room. */
+.short {
+  display: none;
+}
+@media (max-width: 380px) {
+  .long {
+    display: none;
+  }
+  .short {
+    display: inline;
+  }
+}

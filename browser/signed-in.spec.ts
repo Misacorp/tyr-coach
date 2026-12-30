@@ -96,8 +96,7 @@ test("every start from one side of a map plays at once", async ({ page }) => {
 
   // The filters hold no map here, because its name is a button.
   await view.getByRole("button", { name: "Filter", exact: true }).click();
-  const maps = view.getByRole("toolbar", { name: "Map" });
-  await expect(maps).toHaveCount(0);
+  await expect(view.getByRole("toolbar", { name: "Map" })).toHaveCount(0);
   await view
     .getByRole("toolbar", { name: "Tank" })
     .getByRole("button")
@@ -111,21 +110,35 @@ test("every start from one side of a map plays at once", async ({ page }) => {
   await expect(page).toHaveURL(/tank=.*from=north/);
   await view.getByRole("button", { name: /^North/ }).click();
   await expect(page).toHaveURL(/tank=.*from=south/);
-  // By keyboard: choosing the same map only shuts the list.
-  const current = view.getByRole("button", { name: "Map: Ravine" });
-  await current.focus();
+  // By keyboard: the arrows go through the pictures, and Escape keeps the map.
+  const picker = view.getByRole("button", { name: /^[A-Z].* Map$/ });
+  await picker.focus();
   await page.keyboard.press("Enter");
+  const maps = page.getByRole("listbox", { name: "Map" });
+  await expect(maps.getByRole("option", { name: "Ravine" })).toBeFocused();
   await clean(page);
-  await maps.getByRole("button", { name: "Ravine" }).press("Enter");
+  await page.keyboard.press("Escape");
   await expect(maps).toHaveCount(0);
-  await expect(current).toBeFocused();
+  await expect(picker).toBeFocused();
   await expect(page).toHaveURL(/map=Ravine&from=south/);
-  await current.click();
-  await maps.getByRole("button", { name: "Scorch" }).click();
+  await page.keyboard.press("Enter");
+  // Space chooses, and does not play or pause.
+  await expect(maps.getByRole("option", { name: "Ravine" })).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Space");
+  await expect(maps).toHaveCount(0);
+  await expect(page).not.toHaveURL(/map=Ravine/);
+  await expect(rows.first()).toBeVisible();
+  // Letters find their map.
+  await expect(picker).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(maps.locator("[role=option]:focus")).toHaveCount(1);
+  await page.keyboard.type("Sc");
+  await expect(maps.getByRole("option", { name: "Scorch" })).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/map=Scorch$/);
-  await expect(
-    view.getByRole("button", { name: "Map: Scorch" }),
-  ).toHaveAttribute("aria-expanded", "false");
+  await expect(maps).toHaveCount(0);
+  await expect(picker).toHaveText("Scorch");
   await expect(rows.first()).toBeVisible();
   for (const [width, height] of [
     [1280, 720],
@@ -182,6 +195,38 @@ test("chosen filters leave the title of a phone its line", async ({ page }) => {
   await expect(chip).toBeVisible();
   const [above, below] = [await title.boundingBox(), await chip.boundingBox()];
   expect(below!.y).toBeGreaterThanOrEqual(above!.y + above!.height);
+});
+test("a phone has title, map, side and filters in one line", async ({
+  page,
+}) => {
+  await enter(page, "ada");
+  // The longest name of a map, and a filter that is on.
+  await page.goto("/#/openings?map=Wind+Valley&from=south&since=month");
+  const line = page.getByRole("main").locator("header").first();
+  const parts = [
+    line.getByRole("heading", { name: "Openings" }),
+    line.getByRole("button", { name: /^[A-Z].* Map$/ }),
+    line.getByRole("button", { name: /^South/ }),
+    line.getByRole("button", { name: "Filter", exact: true }),
+  ];
+  for (const width of [320, 360, 390, 600]) {
+    await page.setViewportSize({ width, height: 700 });
+    const middles = () =>
+      Promise.all(
+        parts.map(async (part) => {
+          const { y, height } = (await part.boundingBox())!;
+          return Math.round(y + height / 2);
+        }),
+      );
+    await expect
+      .poll(async () => new Set(await middles()).size, "" + width)
+      .toBe(1);
+    const cut = await parts[1]
+      .locator("span")
+      .first()
+      .evaluate((x) => x.scrollWidth > x.clientWidth);
+    if (width >= 360) expect(cut).toBe(false);
+  }
 });
 test("a match leads to the openings from its side", async ({ page }) => {
   await enter(page, "ada");

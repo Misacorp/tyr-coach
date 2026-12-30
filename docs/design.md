@@ -18,7 +18,7 @@ A player finishes a match and wants to know one thing to repeat and one to try. 
 
 ## Titles
 
-A page about many matches, and Settings, has a title: the same word as in the menu, at the same spot, without a box (`src/Heading.tsx`, owner request of 29 December 2026). Patterns had a box around it, Openings had its map in it and Settings stood in the middle. In the same line stand what belongs to the whole page, such as the tally of Patterns or the side in Openings, and the filters at the end. On a phone the filters are only their icon, so that the title, the map, the side and the filters of Openings fit in one line from 360 wide. The side is then its first letter. In a narrower window the name of the map ends in dots. The tally and the chosen filters come below. A report and a replay have no such title, because the match with its result is their title. Boxes are for what the page holds.
+A page about many matches, and Settings, has a title: the same word as in the menu, at the same spot, without a box (`src/Heading.tsx`, owner request of 29 December 2026). Patterns had a box around it, Openings had its map in it and Settings stood in the middle. In the same line stand what belongs to the whole page, such as the tally of Patterns or the side in Openings, and the filters at the end. On a phone the filters are only their icon, so that the title, the map, the side and the filters of Openings fit in one line from 360 wide. The side is then its first letter. In a narrower window or a wider font the name of the map ends in dots. The tally and the chosen filters come below. A report and a replay have no such title, because the match with its result is their title. Boxes are for what the page holds.
 
 ## Look
 

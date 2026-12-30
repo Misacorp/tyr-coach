@@ -221,11 +221,14 @@ test("a phone has title, map, side and filters in one line", async ({
     await expect
       .poll(async () => new Set(await middles()).size, "" + width)
       .toBe(1);
-    const cut = await parts[1]
-      .locator("span")
-      .first()
-      .evaluate((x) => x.scrollWidth > x.clientWidth);
-    if (width >= 360) expect(cut).toBe(false);
+    // A wide font may cut the name of the map, but not to a few letters.
+    expect(
+      await parts[1]
+        .locator("span")
+        .first()
+        .evaluate((x) => x.clientWidth / x.scrollWidth),
+      "" + width,
+    ).toBeGreaterThan(0.3);
   }
 });
 test("a match leads to the openings from its side", async ({ page }) => {

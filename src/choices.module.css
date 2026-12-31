@@ -1,38 +1,67 @@
-/* Each map with its two sides. */
+/* A map and its side in one box, with a line between the parts. */
+.joined,
+.maps > div {
+  display: flex;
+  min-width: 0;
+  background: var(--raised);
+}
+.joined > button + button,
+.maps button + button {
+  border-left-color: var(--line);
+}
+/* Like every other button in the line, whatever picture is in it. */
+.joined > button {
+  height: var(--target);
+}
+/* The picture fills the button up to its edge and fades out before the name. */
+.joined > button:first-child {
+  min-width: 0;
+  padding-left: 0;
+}
+.joined > button:first-child > :first-child {
+  flex: none;
+  width: var(--bar);
+  height: 100%;
+  object-fit: cover;
+  mask-image: linear-gradient(to left, transparent, currentColor 40%);
+}
 .maps {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--tight) var(--control);
-}
-.maps > div {
-  display: grid;
-  grid-template-columns: var(--rail) minmax(var(--bar), 1fr) auto auto;
-  align-items: center;
-  gap: var(--tight);
-  font-size: var(--caption);
-  background: var(--raised);
+  gap: var(--control);
 }
 .maps button {
-  background: var(--panel);
+  background: transparent;
 }
 .maps button:hover {
   background: var(--line);
 }
-.maps > div > :first-child {
-  width: 100%;
-  height: var(--target);
-  object-fit: cover;
-  mask-image: linear-gradient(to left, transparent, currentColor 40%);
+.maps button:first-child {
+  flex: 1;
+  min-width: var(--roster);
+  border-color: transparent;
 }
-.maps > div > svg:first-child {
-  height: var(--section);
-  mask-image: none;
+.maps .chosen {
+  color: var(--primary);
+}
+.maps .chosen button:first-child {
+  color: inherit;
 }
 @media (max-width: 600px) {
   .maps {
     grid-template-columns: 1fr;
   }
-  .maps button {
-    width: var(--touch);
+  .maps button + button {
+    width: var(--bar);
+  }
+  .maps button:first-child {
+    min-width: 0;
+  }
+  .joined > button:first-child > :first-child {
+    width: var(--page);
+  }
+  /* The name needs the room more, as for the tank beside it. */
+  .joined > button:first-child > svg:last-child {
+    display: none;
   }
 }

@@ -131,9 +131,18 @@ test("every start from one side of a map plays at once", async ({ page }) => {
   await expect(page).toHaveURL(/tank=.*map=Ravine&from=north/);
   // One press chooses another map and its side. Its tanks are others.
   await picker.click();
-  await maps.getByRole("button", { name: "Scorch, south" }).click();
-  await expect(page).toHaveURL(/openings\?map=Scorch&from=south$/);
+  await maps.getByRole("button", { name: "Scorch, north" }).click();
+  await expect(page).toHaveURL(/openings\?map=Scorch&from=north$/);
   await expect(picker).toHaveText("Scorch");
+  await expect(picker.locator("img")).toBeVisible();
+  // The name alone means the south, also for the map that is open.
+  await picker.click();
+  await maps.getByRole("button", { name: "Scorch", exact: true }).click();
+  await expect(maps).toHaveCount(0);
+  await expect(page).toHaveURL(/openings\?map=Scorch&from=south$/);
+  await picker.click();
+  await maps.getByRole("button", { name: "Ravine", exact: true }).click();
+  await expect(page).toHaveURL(/openings\?map=Ravine&from=south$/);
   for (const [width, height] of [
     [1280, 720],
     [1024, 600],
@@ -221,6 +230,15 @@ test("a phone has title, map, side and tank in one line", async ({ page }) => {
         .evaluate((x) => x.clientWidth / x.scrollWidth),
       "" + width,
     ).toBeGreaterThan(0.3);
+    // The list fits as well, with every button in it.
+    await parts[1].click();
+    const box = page.getByRole("dialog", { name: "Map" });
+    await expect(box).toBeVisible();
+    await expect
+      .poll(() => box.evaluate((x) => x.scrollWidth - x.clientWidth))
+      .toBe(0);
+    await page.keyboard.press("Escape");
+    await expect(box).toHaveCount(0);
   }
 });
 test("the bushes of the other team are a layer over the openings", async ({

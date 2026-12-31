@@ -325,6 +325,8 @@ type Props = {
   label: string;
   // What is chosen now.
   value: string;
+  // A picture before the name.
+  mark?: ReactNode;
   children: (close: () => void) => ReactNode;
 };
 ```

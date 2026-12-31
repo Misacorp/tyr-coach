@@ -7,10 +7,12 @@ type Props = {
   label: string;
   // What is chosen now.
   value: string;
+  // A picture before the name.
+  mark?: ReactNode;
   children: (close: () => void) => ReactNode;
 };
 /** Use when a chosen name opens rows with several buttons each, over the page. */
-export function Popup({ label, value, children }: Props) {
+export function Popup({ label, value, mark, children }: Props) {
   const [open, turn] = useState(false);
   return (
     <DialogTrigger isOpen={open} onOpenChange={turn}>
@@ -18,6 +20,7 @@ export function Popup({ label, value, children }: Props) {
         className={[styles.regular, styles.named].join(" ")}
         aria-label={value + " " + label}
       >
+        {mark}
         <span>{value}</span>
         <ChevronDown size={16} />
       </Button>

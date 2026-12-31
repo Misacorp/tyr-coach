@@ -1,4 +1,4 @@
-import { memo, type ReactNode } from "react";
+import { memo } from "react";
 import { position } from "./analysis";
 import { Backdrop } from "./Backdrop";
 import { trail } from "./data";
@@ -20,14 +20,10 @@ type Props = {
   look: (run: Run) => string;
   // The match somebody points at or has chosen.
   lit?: number;
-  // The runs are only there to compare something else with them.
-  quiet?: boolean;
   // The match that led here.
   own?: number;
   point: (match?: number) => void;
   choose: (match: number) => void;
-  // Something above all runs.
-  children?: ReactNode;
 };
 // Seconds of a route that stay bright, and how often the rest is drawn again.
 const bright = 14,
@@ -40,7 +36,6 @@ type PastProps = { run: Run; until: number; view: View };
 /** Use when the same start of many matches should play at once. */
 export function RunMap(props: Props) {
   const { map, view, runs, time, speed, look, lit, own, point, choose } = props;
-  const { quiet, children } = props;
   return (
     <svg
       viewBox="0 0 800 800"
@@ -70,7 +65,6 @@ export function RunMap(props: Props) {
             className={[
               look(run),
               s.run,
-              quiet && s.quiet,
               lit !== undefined && lit !== number && b.dimmed,
               lit === number && s.lit,
               own === number && s.mine,
@@ -126,7 +120,6 @@ export function RunMap(props: Props) {
           </g>
         );
       })}
-      {children}
     </svg>
   );
 }

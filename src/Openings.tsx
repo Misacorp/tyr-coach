@@ -1,32 +1,33 @@
-import { ArrowUpDown } from "lucide-react";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { choices, type Filter, filtered } from "./filter";
-import { Filters } from "./Filters";
+import { Heading } from "./Heading";
 import { usualBushes } from "./hides";
 import type { Matches } from "./hooks/useMatches";
 import { useRuns } from "./hooks/useRuns";
-import { MapPicture } from "./MapPicture";
+import { MapChoice } from "./MapChoice";
 import { mapName, msg } from "./messages";
 import { Race } from "./Race";
-import { most } from "./runs";
+import { most, type Run } from "./runs";
 import { type Spawn, spawns } from "./spawn";
-import { Button } from "./ui/Button";
-import { Picker } from "./ui/Picker";
+import { TankChoice } from "./TankChoice";
+import { isTank } from "./tanks";
 import b from "./board.module.css";
-import h from "./home.module.css";
 import s from "./openings.module.css";
 type Props = {
   matches: Matches;
-  filter: Filter & { from?: Spawn; match?: number; bushes?: boolean };
+  filter: Omit<Filter, "since"> & { from?: Spawn; match?: number };
   choose: (filter: Props["filter"]) => void;
 };
+type Kept = { place: string; runs: Run[]; missing: number; all: number };
 /** Use when a player compares every start they made from one side of a map. */
 export function Openings({ matches, filter, choose }: Props) {
   const { list, more, older } = matches;
   useEffect(() => {
     if (more) older("all");
   }, [more]);
-  const { tank, since, match, bushes } = filter;
+  const { tank, match } = filter;
+  // What the map shows stays, whatever map and side it is.
+  const [shown, show] = useState({ runs: true, bushes: true });
   const known = useMemo(() => list.filter((m) => m.from), [list]);
   // Without a wish it is about the last match.
   const map = filter.map ?? (known[0] && mapName(known[0].map));
@@ -43,78 +44,70 @@ export function Openings({ matches, filter, choose }: Props) {
     [known, map],
   );
   const from = filter.from ?? there[0]?.from ?? spawns[0];
-  const other = from === "north" ? "south" : "north";
   const here = useMemo(
     () => there.filter((m) => m.from === from),
     [there, from],
   );
-  const theirs = useMemo(() => usualBushes(there, other), [there, other]);
-  const shown = useMemo(
-    () => (more ? [] : filtered(here, { tank, since })),
-    [more, here, tank, since],
+  const theirs = useMemo(
+    () => usualBushes(there, from === "north" ? "south" : "north"),
+    [there, from],
+  );
+  const fit = useMemo(
+    () => (more ? [] : filtered(here, { tank })),
+    [more, here, tank],
   );
   // The match somebody came from is there, also when it is an old one.
   const few = useMemo(
-    () => shown.filter((m, i) => i < most || m.number === match),
-    [shown, match],
+    () => fit.filter((m, i) => i < most || m.number === match),
+    [fit, match],
   );
   const { runs, ready, missing } = useRuns(matches, few);
-  const loaded = !more && ready === few.length;
+  const place = [map, from].join(" ");
+  // While the runs of another tank load, the ones before stay on the map.
+  const last = useRef<Kept>(undefined);
+  if (!more && ready === few.length)
+    last.current = { place, runs, missing, all: fit.length };
+  const now = last.current?.place === place ? last.current : undefined;
   return (
     <section className={[b.sheet, s.page].join(" ")} aria-label={msg.openings}>
-      <div className={h.group}>
-        <Filters
-          matches={matches}
-          filter={{ tank, since, map }}
-          choose={(next) => choose({ ...next, from, match, bushes })}
-          about={here}
-          title={msg.openings}
-        >
-          {map && (
-            <>
-              <Picker
-                label={msg.filters.map}
-                value={map}
-                names={maps}
-                show={(name) => (
-                  <>
-                    <MapPicture map={name} />
-                    <span>{name}</span>
-                  </>
-                )}
-                // Another map has its own sides and tanks.
-                change={(name) => choose({ map: name, since, bushes })}
-              />
-              <Button
-                label={msg.spawns[from] + msg.separator + msg.switchTo(other)}
-                tip={msg.switchTo(other)}
-                action={() => choose({ ...filter, map, from: other })}
-              >
-                <ArrowUpDown size={16} />
-                <span className={s.long}>{msg.spawns[from]}</span>
-                <span className={s.short}>{msg.spawns[from][0]}</span>
-              </Button>
-            </>
-          )}
-        </Filters>
-      </div>
-      {!loaded ? (
+      <Heading title={msg.openings}>
+        {map && (
+          <div className={s.choice}>
+            <MapChoice
+              {...{ map, from, maps }}
+              // Another map has its own tanks.
+              change={(next, side) =>
+                choose({
+                  ...(next === map && filter),
+                  ...{ map: next, from: side },
+                })
+              }
+            />
+            <TankChoice
+              tank={tank}
+              tanks={choices(
+                here.map((m) => m.tank),
+                tank,
+              )}
+              change={(tank) => choose({ ...filter, map, from, tank })}
+            />
+          </div>
+        )}
+      </Heading>
+      {!now ? (
         <p role="status" className={s.note}>
           {msg.loading}
         </p>
-      ) : runs.length ? (
+      ) : there.length && (now.runs.length || theirs.bushes.length) ? (
         <Race
-          key={[map, from, tank, since, bushes].join(" ")}
-          map={shown[0].map}
-          runs={runs}
+          key={place}
+          map={there[0].map}
+          {...now}
           own={match}
-          missing={missing}
-          all={shown.length}
+          tank={isTank(tank) ? tank : undefined}
           theirs={theirs}
-          hiding={!!bushes}
-          hide={(on) =>
-            choose({ ...filter, map, from, bushes: on || undefined })
-          }
+          shown={shown}
+          show={show}
         />
       ) : (
         <p className={s.note}>

@@ -260,22 +260,6 @@ h2 {
     flex-basis: 100%;
     gap: var(--control);
   }
-  .heading:has(.topic button) > h2 {
-    flex: none;
-  }
-  .topic:has(button) {
-    order: 0;
-    flex: 1 1 0;
-    gap: var(--tight);
-    min-width: 0;
-  }
-  .topic button {
-    gap: var(--tight);
-    min-width: var(--target);
-    padding: 0 var(--tight);
-    font-size: var(--micro);
-    white-space: nowrap;
-  }
 }
 /* The page in front of the matches. */
 .door {

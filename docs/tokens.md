@@ -67,3 +67,4 @@ fourth | 270ms | delay of the fourth group | other roles
 tracking | 1px | letter spacing of capital labels | other roles
 graph | 208px | graph height | other roles
 poster | 196px | least height of a playing card | other roles
+swing | 480ms cubic-bezier(0.34, 1.45, 0.5, 1) | a needle that turns and settles | other roles

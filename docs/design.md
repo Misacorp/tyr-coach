@@ -18,7 +18,7 @@ A player finishes a match and wants to know one thing to repeat and one to try. 
 
 ## Titles
 
-A page about many matches, and Settings, has a title: the same word as in the menu, at the same spot, without a box (`src/Heading.tsx`, owner request of 29 December 2026). Patterns had a box around it, Openings had its map in it and Settings stood in the middle. In the same line stand what belongs to the whole page, such as the tally of Patterns or the side in Openings, and the filters at the end. On a phone the filters are only their icon, so that the title, the map, the side and the filters of Openings fit in one line from 360 wide. The side is then its first letter. In a narrower window or a wider font the name of the map ends in dots. The tally and the chosen filters come below. A report and a replay have no such title, because the match with its result is their title. Boxes are for what the page holds.
+A page about many matches, and Settings, has a title: the same word as in the menu, at the same spot, without a box (`src/Heading.tsx`, owner request of 29 December 2026). Patterns had a box around it, Openings had its map in it and Settings stood in the middle. In the same line stand what belongs to the whole page, such as the tally of Patterns, and at the end the filters. Openings has its map, side and tank there (owner request of 31 December 2026). On a phone the filters are only an icon, and a chosen tank is only its picture, so that everything fits in one line from 320 wide. In a narrow window or a wide font the name of the map ends in dots. The tally and the chosen filters come below. A report and a replay have no such title, because the match with its result is their title. Boxes are for what the page holds.
 
 ## Look
 
@@ -103,12 +103,12 @@ Everything in the menu reaches from edge to edge, the logo too, so that the whol
 | Report         | How did this match go?       | Result, one tip to try and one to repeat, dealt against taken, an action replay of the moment |
 | Replay         | What exactly happened there? | The map as large as possible, one tank and its fights beside it, tips on the timeline         |
 | Patterns       | What keeps happening?        | Five graphs, for any tank, map and time                                                       |
-| Openings       | Which way out works best?    | Every start from one side of a map, all at once, and how each one ended                       |
+| Openings       | Which way out works best?    | Every start from one side of a map, all at once, and the bushes of the other side             |
 | Settings       | Who am I here?               | The player, own insights, and signing out                                                     |
 
 ### Names and icons
 
-One name and one icon for each thing, everywhere: on buttons, in titles, in the menu and in the documents.
+One name and one icon for each thing, everywhere: on buttons, in titles, in the menu and in the documents. The side of a map is a compass (`src/Compass.tsx`, owner's idea of 31 December 2026): a ring with N or S in it, and a chevron on its edge that points up or down. The words North and South took too much space, and so did an arrow with a letter. When the side changes, the chevron swings around the ring and settles, and the letters change places. Screen readers and the tooltip have the words.
 
 | Name           | What it is                                                    | Icon                   |
 | -------------- | ------------------------------------------------------------- | ---------------------- |
@@ -149,7 +149,7 @@ The list loads 20 matches at a time, before the reader reaches the end. Whoever 
 
 ### Filters
 
-Recent matches, Patterns and Openings share one **Filter** button (`src/Filters.tsx`, owner's request of 26 December 2026). All filters wait behind it, so the page starts with matches and not with controls. While it is shut, only what was chosen shows, and a press on it takes it off.
+Recent matches and Patterns share one **Filter** button (`src/Filters.tsx`, owner's request of 26 December 2026). All filters wait behind it, so the page starts with matches and not with controls. While it is shut, only what was chosen shows, and a press on it takes it off.
 
 - **Time:** today, this week (from Monday) and this month. Two dates of one's own are a later step.
 - **Tank and map:** side by side, each with two columns of low tiles. The picture stands on the left and the name after it, because pictures at the end of a tile were hard to recognise (owner feedback of 29 December 2026). A tank is always shown whole, and the picture of a map fades out toward the name. So a player recognises them before reading, and matches stay in view below them in a window 600 high. Bigger tiles, with the name below the picture, were tried and too big for the screen. Only what the player has matches for, the most played first. A map without a picture shows a map symbol.
@@ -180,7 +180,7 @@ The page tells the match of **one tank** at a time. Your own is open at the star
 - **A tip about where to go shows the whole team on the small map.** For "Took a flank alone" the small map on the home page does not follow your tank. It holds everybody, because the other way of the team is the point.
 - **Yellow arrows show whose guns point at you**, for the first six seconds of "Two sides had their guns on you". They answer the question what you could have seen, before the shells arrive.
 - **The line shows who was ahead** in team health: blue above for us, salmon below for them. It starts at the first loss. Skulls of opponents stand above it and ours below.
-- **Layers** of the map wait behind one button, "Show on the map": good and bad ground, routes and lost tanks, each with a sample of what it draws.
+- **Layers** of a map wait behind one button, "Show on the map" (`src/LayerMenu.tsx`), here and in Openings: good and bad ground, routes and lost tanks, each with a sample of what it draws.
 - **Windows.** A wide one has the story on the left and a team on each side. A squarer one has everything to the right of the map, with each team as two rows of four, because strips on both sides would shrink the map. The two teams are blocks with a gap between them, and an edge in the color of the team. A low one drops the names there. An upright one scrolls, with the map and the bar first.
 
 A tank under the pointer shows two circles: a faint one for how far it sees, and a yellow one for how close an opponent must be to spot it. They appear only then, because sixteen pairs would hide the map. The number stands on the circle. What the numbers rest on is in [replays](replays.md#sight). Bushes and hills are not in the recording, so no tip uses the circles.
@@ -301,14 +301,18 @@ All own matches from one side of a map play at the same time, like the attempts 
 - **A run** begins when tanks can drive, and ends when the tank falls or the recording stops. Eight times the normal speed, so a match takes about half a minute.
 - **No spoilers.** All tanks have the player's color until the last run is over, and the list has the newest first. Then the routes take the color of the result, the best one is gold, and the list is in order.
 - **Best** is a run that survived, then one that won, then the one with the most damage. When all of them fell, the gold one says "Lasted longest" and not "Best run". A player who left early did not survive.
-- **There is always one map and one side.** Without a choice it is the side of the newest match. Both stand beside the title as two buttons (owner requests of 29 and 30 December 2026): the name of the map opens a list of maps with their pictures (`src/ui/Picker.tsx`), and the side goes to the other one with a press and keeps the tank. The list lies over the page, so nothing below it moves. Two buttons for the sides were too big. So the filters hold only time and tank here. Another map starts again at its newest match. Only tanks with a run from that side are a choice.
+- **There is always one map and one side.** Without a choice it is the side of the newest match. The name of the map opens a list over the page (`src/MapChoice.tsx`), where each map has a compass for the north and one for the south, so one press chooses both. The compass beside the name goes to the other side and keeps the tank. Another map starts without a tank.
+- **The tank is the only filter**, so it needs no Filter button and stands in the open (`src/TankChoice.tsx`). There is no choice of time, because the page has the newest matches anyway. Only tanks with a run from that side are a choice. While the runs of another tank load, the ones before stay.
 - **At most the newest 20**, and the match that led to the page. More is a tangle, and each one is 0.3 MB to load.
 - A row or a tank under the pointer dims all others, and a press keeps it. A pointer at rest chooses nothing, because rows and tanks move under it. The small button in a row opens the replay.
-- **Their bushes** is the second list of the side panel (owner's idea of 30 December 2026, `show=bushes` in the address). It answers where the other team hides in the first two minutes. Each side of a map is learned from the own team: whenever it starts in the north, all eight tanks show where northern teams stop.
-  - A ring for each bush that somebody used in at least three matches, at most six. The number is the share of all starts from that side. A ring fills while somebody is usually there, so the clock runs only for two and a half minutes and at half the speed.
-  - The first bush is open. Its yellow circle is how far a tank in that bush can spot the player's own tank right after a shot. The own runs stay on the map, but faint, because the question is where to fire from.
-  - A row says how often it was the own squad, because the habits of friends say less about strangers.
+- **Their bushes** are a layer over the same map (owner's decision of 31 December 2026). They show where the other team hides in the first two minutes. Each side of a map is learned from the own team: whenever it starts in the north, all eight tanks show where northern teams stop. Runs and bushes are both on at first, and each can be switched off under "Show on the map". The zoom fits both, so it does not change with a layer.
+  - A ring for each bush that somebody used in at least three matches, at most six. The number is the share of all starts from that side. A ring fills with the chance that somebody is there now.
+  - A pointer alone does nothing. A press opens the bush beside the map, in place of the list of runs, and the X in the corner or Escape closes it. The time stops, at the busiest moment when nobody is there now.
+  - **The graph** answers how likely somebody is there at each moment, and in what. Light, medium and heavy tanks stand on each other in three steps of the color of the other team, so the top edge is the chance of all. Its playhead is the clock of the page, so the runs move with it. A card under the playhead names the likeliest four tanks of that second.
+  - **The distance only shows for a chosen tank.** It is a second question. With a tank in the filter, a yellow circle around the open bush is how far a tank in it can spot that tank right after a shot, and one line beside the map says the same. The bush stays open while the tank changes.
+  - "Your squad" says how often it was the own squad, because the habits of friends say less about strangers.
   - It never says "fire now". A guess at one bush and one moment is right about one time in ten, see [replays](replays.md#bushes).
+  - Tried and dropped: a second list with its own zoom behind a switch in the corner, and a popup over the bush. The owner did not find the switch clear, and a popup closed when the filter changed.
 - It is a page of the menu, after Patterns, because it is about many matches. A report has a second way to it, beside "View full replay", which leads to that map and side with the match marked as "This match". It is outlined, because the replay stays the main way on. The row between matches and the strip above a replay do not have it.
 
 ## Navigation

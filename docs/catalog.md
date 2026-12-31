@@ -203,6 +203,8 @@ type Props = {
     | "cover"
     // A picture with its name.
     | "tile"
+    // Nothing to see, over something on a map.
+    | "spot"
     // A tank above its name.
     | "unit"
     | "nav";
@@ -305,6 +307,25 @@ type Props = {
   // A picture and the name, as on a tile.
   show: (name: string) => ReactNode;
   change: (name: string) => void;
+  // A picture before the name. On a phone it stands there alone.
+  mark?: ReactNode;
+  // Pictures of things, which must not fade out toward their name.
+  whole?: boolean;
+};
+```
+
+## Popup
+
+Use when a chosen name opens rows with several buttons each, over the page.
+
+```ts
+import { Popup } from "./src/ui/Popup"
+type Props = {
+  // What the choice is about, such as a map.
+  label: string;
+  // What is chosen now.
+  value: string;
+  children: (close: () => void) => ReactNode;
 };
 ```
 
@@ -376,6 +397,8 @@ type Props = {
   start: number;
   end: number;
   seek: (t: number) => void;
+  // Where a page has a second one, what this one is about.
+  label?: string;
   children?: ReactNode;
 };
 ```

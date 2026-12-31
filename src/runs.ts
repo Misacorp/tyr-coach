@@ -1,4 +1,4 @@
-import type { Sample } from "./analysis.ts";
+import type { Point, Sample } from "./analysis.ts";
 import type { Brief } from "./brief.ts";
 import { magnify, steer } from "./camera.ts";
 import { moveOff, projection } from "./data.ts";
@@ -59,10 +59,23 @@ export function ranked(runs: Run[]) {
 const margin = 60,
   // Closer, and a map is hard to recognise.
   closest = 2.5;
-/** The part of the map that all of these runs need. */
-export function viewOf(map: string, runs: Run[]) {
+/** The part of the map that all of these runs need, and other places on it,
+ * each with so many metres around it. */
+export function viewOf(
+  map: string,
+  runs: Run[],
+  others: Point[] = [],
+  around = 0,
+) {
   const full = projection({ map, players: [] });
-  const places = runs.flatMap((r) => r.track);
+  const places = [
+    ...runs.flatMap((r) => r.track),
+    ...others.flatMap(({ x, y }) => [
+      { x: x - around, y: y - around },
+      { x: x + around, y: y + around },
+    ]),
+  ];
+  if (!places.length) return full;
   const span = (list: number[]) => {
     const low = list.reduce((a, b) => Math.min(a, b), Infinity),
       high = list.reduce((a, b) => Math.max(a, b), -Infinity);

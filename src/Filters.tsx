@@ -1,6 +1,5 @@
 import { SlidersHorizontal, X } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
-import type { Brief } from "./brief";
 import { choices, type Filter, type Span, spans } from "./filter";
 import { Heading } from "./Heading";
 import type { Matches } from "./hooks/useMatches";
@@ -15,9 +14,6 @@ type Props = {
   matches: Matches;
   filter: Filter;
   choose: (filter: Filter) => void;
-  // Matches on the one map that this page is about. Only their tanks are a
-  // choice, and the page itself has a control for the map.
-  about?: Brief[];
   // The name of the page, in one line with the button.
   title: string;
   // What stands beside that name.
@@ -25,7 +21,7 @@ type Props = {
 };
 /** Use when a player wants to see only some of their matches. */
 export function Filters(props: Props) {
-  const { matches, filter, choose, about, title, children } = props;
+  const { matches, filter, choose, title, children } = props;
   const { list, more, older } = matches;
   const [open, turn] = useState(false);
   // Only now the names of all tanks and maps are needed.
@@ -60,7 +56,7 @@ export function Filters(props: Props) {
     );
   const chosen = (["since", "tank", "map"] as const).flatMap((key) => {
     const value = filter[key];
-    if (!value || (about && key === "map")) return [];
+    if (!value) return [];
     const text = key === "since" ? msg.spans[filter.since!] : value;
     return { key, value, text };
   });
@@ -96,7 +92,7 @@ export function Filters(props: Props) {
           {row(
             "tank",
             choices(
-              (about ?? list).map((b) => b.tank),
+              list.map((b) => b.tank),
               filter.tank,
             ),
             (name) => (
@@ -106,20 +102,19 @@ export function Filters(props: Props) {
               </>
             ),
           )}
-          {!about &&
-            row(
-              "map",
-              choices(
-                list.map((b) => mapName(b.map)),
-                filter.map,
-              ),
-              (name) => (
-                <>
-                  <MapPicture map={name} />
-                  <span>{name}</span>
-                </>
-              ),
-            )}
+          {row(
+            "map",
+            choices(
+              list.map((b) => mapName(b.map)),
+              filter.map,
+            ),
+            (name) => (
+              <>
+                <MapPicture map={name} />
+                <span>{name}</span>
+              </>
+            ),
+          )}
         </section>
       )}
     </div>

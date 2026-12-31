@@ -6,14 +6,8 @@ export type Route =
   | { page: "replay"; match?: number; at?: number }
   | ({ page: "patterns" } & Filter)
   | ({ page: "matches" } & Filter)
-  // From one side of a map, and the match somebody came from. It lists runs, or
-  // the bushes of the other side.
-  | ({
-      page: "openings";
-      from?: Spawn;
-      match?: number;
-      bushes?: boolean;
-    } & Filter)
+  // From one side of a map, and the match somebody came from.
+  | ({ page: "openings"; from?: Spawn; match?: number } & Omit<Filter, "since">)
   | { page: "settings" };
 
 /** The address of a page. It lives behind the #, so it also works offline. */
@@ -27,11 +21,11 @@ export function hrefOf(route: Route) {
     const query = new URLSearchParams();
     if (route.tank) query.set("tank", route.tank);
     if (route.map) query.set("map", route.map);
-    if (route.since) query.set("since", route.since);
-    if (route.page === "openings") {
+    if (route.page !== "openings") {
+      if (route.since) query.set("since", route.since);
+    } else {
       if (route.from) query.set("from", route.from);
       if (route.match) query.set("match", String(route.match));
-      if (route.bushes) query.set("show", "bushes");
     }
     return "#/" + route.page + (query.size ? "?" + query : "");
   }
@@ -53,15 +47,18 @@ export function routeOf(hash: string): Route {
     const filter = {
       tank: query.get("tank") ?? undefined,
       map: query.get("map") ?? undefined,
-      since: isSpan(since) ? since : undefined,
     };
-    if (path !== "openings") return { page: path, ...filter };
+    if (path !== "openings")
+      return {
+        page: path,
+        ...filter,
+        since: isSpan(since) ? since : undefined,
+      };
     return {
       page: path,
       ...filter,
       from: isSpawn(from) ? from : undefined,
       match: Number(query.get("match")) || undefined,
-      bushes: query.get("show") === "bushes" || undefined,
     };
   }
   const found = /^(?:match\/(\d{1,9})(?:\/|$))?(replay)?$/.exec(path);

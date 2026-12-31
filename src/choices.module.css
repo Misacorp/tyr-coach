@@ -1,0 +1,38 @@
+/* Each map with its two sides. */
+.maps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--tight) var(--control);
+}
+.maps > div {
+  display: grid;
+  grid-template-columns: var(--rail) minmax(var(--bar), 1fr) auto auto;
+  align-items: center;
+  gap: var(--tight);
+  font-size: var(--caption);
+  background: var(--raised);
+}
+.maps button {
+  background: var(--panel);
+}
+.maps button:hover {
+  background: var(--line);
+}
+.maps > div > :first-child {
+  width: 100%;
+  height: var(--target);
+  object-fit: cover;
+  mask-image: linear-gradient(to left, transparent, currentColor 40%);
+}
+.maps > div > svg:first-child {
+  height: var(--section);
+  mask-image: none;
+}
+@media (max-width: 600px) {
+  .maps {
+    grid-template-columns: 1fr;
+  }
+  .maps button {
+    width: var(--touch);
+  }
+}

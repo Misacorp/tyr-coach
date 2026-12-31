@@ -20,6 +20,8 @@ type Props = {
     | "cover"
     // A picture with its name.
     | "tile"
+    // Nothing to see, over something on a map.
+    | "spot"
     // A tank above its name.
     | "unit"
     | "nav";

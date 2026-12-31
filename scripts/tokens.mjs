@@ -2,7 +2,7 @@ import {readFileSync, writeFileSync} from "node:fs"
 import {format} from "prettier"
 const tokens=JSON.parse(readFileSync("tokens.json"))
 const rules={
- color:/^#[0-9a-f]{6}([0-9a-f]{2})?$/, motion:/^\d+ms$/,weight:/^[1-9]00$|^650$/,leading:/^1(\.\d+)?$/,font:/^[a-z,-]+$/,shadow:/^0 \d+px \d+px #[a-f0-9]{4}$/
+ color:/^#[0-9a-f]{6}([0-9a-f]{2})?$/, motion:/^\d+ms( cubic-bezier\(\d(\.\d+)?(, \d(\.\d+)?){3}\))?$/,weight:/^[1-9]00$|^650$/,leading:/^1(\.\d+)?$/,font:/^[a-z,-]+$/,shadow:/^0 \d+px \d+px #[a-f0-9]{4}$/
 }
 const lengths=["space","size","border","type","radius"]
 const rows=Object.entries(tokens)

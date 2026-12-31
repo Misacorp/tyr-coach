@@ -105,11 +105,9 @@ export type Bush = Point & {
   matches: number;
   // In how many of these it was somebody of the own squad.
   squad: number;
-  // When a tank is usually there, in seconds after the start.
-  from: number;
-  to: number;
-  // The most common first.
-  tanks: Tank[];
+  starts: number;
+  // Every stop there, in seconds after the start. Matches are only numbered.
+  visits: { match: number; from: number; to: number; tank: Tank | null }[];
 };
 /** The bushes that teams from one side use again and again at the start, the
  * most used first, and from how many matches that comes. */
@@ -132,20 +130,17 @@ export function usualBushes(list: Brief[], side: Spawn) {
     }
     if (matches(best) < often) break;
     left = left.filter((h) => !best.includes(h));
-    const tanks = new Map<Tank, number>();
-    for (const tank of new Set(best.map((h) => h.tank)))
-      if (tank) tanks.set(tank, matches(best.filter((h) => h.tank === tank)));
-    const typical = (key: "x" | "y" | "from" | "to") =>
-      median(best.map((h) => h[key]));
+    const typical = (key: "x" | "y") => median(best.map((h) => h[key]));
     found.push({
       x: typical("x"),
       y: typical("y"),
       share: matches(best) / starts.length,
       matches: matches(best),
       squad: matches(best.filter((h) => h.squad)),
-      from: typical("from"),
-      to: typical("to"),
-      tanks: [...tanks].sort((a, b) => b[1] - a[1]).map(([tank]) => tank),
+      starts: starts.length,
+      visits: best.map(({ match, from, to, tank }) => ({
+        ...{ match, from, to, tank },
+      })),
     });
   }
   return { starts: starts.length, bushes: found };

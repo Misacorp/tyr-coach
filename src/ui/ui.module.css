@@ -118,16 +118,48 @@
 .picker {
   min-width: 0;
 }
-.picker button {
+.named {
   max-width: 100%;
 }
-.picker button span {
+.named span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.picker svg {
+.named svg {
   flex: none;
+}
+.marked img {
+  width: var(--touch);
+  height: var(--section);
+  object-fit: contain;
+}
+.whole .tile > :not(span) {
+  width: 42%;
+  max-width: var(--rail);
+  object-fit: contain;
+  mask-image: none;
+}
+@media (max-width: 600px) {
+  .marked img {
+    width: var(--page);
+  }
+  .marked > span,
+  .marked > svg:last-child {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+.panel {
+  box-sizing: border-box;
+  max-width: calc(100vw - 2 * var(--group));
+  overflow-y: auto;
+  outline: none;
+  padding: var(--control);
+  border: var(--hair) solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--float);
 }
 .options {
   box-sizing: border-box;
@@ -233,6 +265,15 @@
 .primary:disabled {
   opacity: 0.55;
   cursor: default;
+}
+.spot {
+  display: block;
+  width: 100%;
+  height: var(--target);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
 }
 .slider {
   width: 100%;

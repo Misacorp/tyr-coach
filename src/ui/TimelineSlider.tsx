@@ -7,15 +7,18 @@ type Props = {
   start: number;
   end: number;
   seek: (t: number) => void;
+  // Where a page has a second one, what this one is about.
+  label?: string;
   children?: ReactNode;
 };
 /** Use when scrubbing a replay in seconds. The whole track can be dragged. */
-export function TimelineSlider({ value, start, end, seek, children }: Props) {
+export function TimelineSlider(props: Props) {
+  const { value, start, end, seek, label = msg.time, children } = props;
   const part = (value - start) / (Math.ceil(end) - start);
   return (
     <Slider
       className={styles.slider}
-      aria-label={msg.time}
+      aria-label={label}
       value={Math.floor(value)}
       minValue={start}
       maxValue={Math.ceil(end)}

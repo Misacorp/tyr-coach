@@ -94,52 +94,46 @@ test("every start from one side of a map plays at once", async ({ page }) => {
   );
   await clean(page);
 
-  // The filters hold no map here, because its name is a button.
-  await view.getByRole("button", { name: "Filter", exact: true }).click();
-  await expect(view.getByRole("toolbar", { name: "Map" })).toHaveCount(0);
-  await view
-    .getByRole("toolbar", { name: "Tank" })
-    .getByRole("button")
-    .first()
-    .click();
+  // The tank is the only filter, so it stands in the open.
+  await view.getByRole("button", { name: "All tanks Tank" }).click();
+  const tanks = page.getByRole("listbox", { name: "Tank" });
+  await clean(page);
+  await tanks.getByRole("option").nth(1).click();
   await expect(page).toHaveURL(/tank=/);
   await expect(rows.first()).toBeVisible();
-  await view.getByRole("button", { name: "Filter", exact: true }).click();
   // One button goes from side to side, and keeps the tank.
   await view.getByRole("button", { name: /^South/ }).click();
   await expect(page).toHaveURL(/tank=.*from=north/);
   await view.getByRole("button", { name: /^North/ }).click();
   await expect(page).toHaveURL(/tank=.*from=south/);
-  // By keyboard: the arrows go through the pictures, and Escape keeps the map.
+  await expect(view.getByRole("button", { name: /^South/ })).toBeVisible();
+  // By keyboard: it starts at the chosen map and side, and Escape keeps them.
   const picker = view.getByRole("button", { name: /^[A-Z].* Map$/ });
   await picker.focus();
   await page.keyboard.press("Enter");
-  const maps = page.getByRole("listbox", { name: "Map" });
-  await expect(maps.getByRole("option", { name: "Ravine" })).toBeFocused();
+  const maps = page.getByRole("dialog", { name: "Map" });
+  await expect(
+    maps.getByRole("button", { name: "Ravine, south" }),
+  ).toBeFocused();
   await clean(page);
   await page.keyboard.press("Escape");
   await expect(maps).toHaveCount(0);
   await expect(picker).toBeFocused();
   await expect(page).toHaveURL(/map=Ravine&from=south/);
   await page.keyboard.press("Enter");
+  await expect(
+    maps.getByRole("button", { name: "Ravine, south" }),
+  ).toBeFocused();
   // Space chooses, and does not play or pause.
-  await expect(maps.getByRole("option", { name: "Ravine" })).toBeFocused();
-  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("Space");
   await expect(maps).toHaveCount(0);
-  await expect(page).not.toHaveURL(/map=Ravine/);
-  await expect(rows.first()).toBeVisible();
-  // Letters find their map.
-  await expect(picker).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(maps.locator("[role=option]:focus")).toHaveCount(1);
-  await page.keyboard.type("Sc");
-  await expect(maps.getByRole("option", { name: "Scorch" })).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/map=Scorch$/);
-  await expect(maps).toHaveCount(0);
+  await expect(page).toHaveURL(/tank=.*map=Ravine&from=north/);
+  // One press chooses another map and its side. Its tanks are others.
+  await picker.click();
+  await maps.getByRole("button", { name: "Scorch, south" }).click();
+  await expect(page).toHaveURL(/openings\?map=Scorch&from=south$/);
   await expect(picker).toHaveText("Scorch");
-  await expect(rows.first()).toBeVisible();
   for (const [width, height] of [
     [1280, 720],
     [1024, 600],
@@ -196,18 +190,16 @@ test("chosen filters leave the title of a phone its line", async ({ page }) => {
   const [above, below] = [await title.boundingBox(), await chip.boundingBox()];
   expect(below!.y).toBeGreaterThanOrEqual(above!.y + above!.height);
 });
-test("a phone has title, map, side and filters in one line", async ({
-  page,
-}) => {
+test("a phone has title, map, side and tank in one line", async ({ page }) => {
   await enter(page, "ada");
-  // The longest name of a map, and a filter that is on.
-  await page.goto("/#/openings?map=Wind+Valley&from=south&since=month");
+  // The longest name of a map, and a tank that is chosen.
+  await page.goto("/#/openings?map=Wind+Valley&from=south&tank=Maul");
   const line = page.getByRole("main").locator("header").first();
   const parts = [
     line.getByRole("heading", { name: "Openings" }),
     line.getByRole("button", { name: /^[A-Z].* Map$/ }),
     line.getByRole("button", { name: /^South/ }),
-    line.getByRole("button", { name: "Filter", exact: true }),
+    line.getByRole("button", { name: "Maul Tank" }),
   ];
   for (const width of [320, 360, 390, 600]) {
     await page.setViewportSize({ width, height: 700 });
@@ -231,58 +223,97 @@ test("a phone has title, map, side and filters in one line", async ({
     ).toBeGreaterThan(0.3);
   }
 });
-test("the openings show where the other team likes to hide", async ({
+test("the bushes of the other team are a layer over the openings", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  const broken: string[] = [];
+  page.on("pageerror", (e) => broken.push(e.message));
   await enter(page, "ada");
   await page.goto("/#/openings?map=Ravine&from=south");
   const view = page.getByRole("region", { name: "Openings", exact: true });
-  await view.getByRole("button", { name: "Their bushes", exact: true }).click();
-  await expect(page).toHaveURL(/from=south&show=bushes/);
-  const side = view.getByRole("region", { name: "Their bushes" });
-  const rows = side.getByRole("listitem");
-  await expect(rows.first()).toContainText(/\d+% of starts/);
-  const rings = view.locator("[data-bush]");
-  await expect(rings).toHaveCount(await rows.count());
-  // The most used one is open, with the distance for the player's own tank.
-  const hint = side.getByText(/from beyond \d+ m/);
-  await expect(hint).toBeVisible();
-  await rows.first().getByRole("button").click();
-  await expect(hint).toHaveCount(0);
-  // A ring on the map does the same as its row.
-  await rings.nth(1).click();
-  await expect(rows.nth(1).getByRole("button")).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  await clean(page);
-  // The clock only covers the opening.
-  await view.getByRole("slider").press("End");
-  await expect(view.getByText("2:30", { exact: true })).toBeVisible();
-  // It stays open on the other side, and the runs are one press away.
-  await view.getByRole("button", { name: /^South/ }).click();
-  await expect(page).toHaveURL(/from=north&show=bushes/);
-  await view.getByRole("button", { name: /runs?$/ }).click();
+  const rings = view.getByRole("button", { name: /^Their bush, \d+% of/ });
+  const runs = view.locator("[data-run]");
+  // Both are on the same map from the start.
+  await expect(rings.first()).toBeVisible();
+  await expect(runs.first()).toBeAttached();
+  const layers = view.getByRole("button", { name: "Show on the map" });
+  await layers.click();
+  await view.getByRole("button", { name: "Your runs" }).click();
+  await expect(runs).toHaveCount(0);
+  await view.getByRole("button", { name: "Your runs" }).click();
+  await view.getByRole("button", { name: "Their bushes" }).click();
   await expect(rings).toHaveCount(0);
+  await view.getByRole("button", { name: "Their bushes" }).click();
+  await page.keyboard.press("Escape");
+  await expect(layers).toBeFocused();
+
+  // A pointer alone opens nothing. A press opens the bush beside the map.
+  const side = view.getByRole("region", { name: /^Their bush/ });
+  await rings.first().hover();
+  await expect(side).toHaveCount(0);
+  await rings.first().click();
+  await expect(side.getByText(/^Mostly \d:\d\d–\d:\d\d/)).toBeVisible();
+  await expect(side.getByText(/% chance$/)).toBeVisible();
+  await expect(side.getByRole("list")).toContainText(/Light|Medium|Heavy/);
+  await clean(page);
+  // Its playhead is the clock of the page.
+  const head = side.getByRole("slider", { name: "Time in the opening" });
+  await head.press("Home");
+  await expect(side.getByText("Nobody so far")).toBeVisible();
+  await expect(view.getByText("0:00", { exact: true })).toHaveCount(2);
+  await head.press("End");
+  await expect(view.getByText("2:30", { exact: true })).toHaveCount(2);
+
+  // The distance is only there for a chosen tank, and the bush stays open.
+  await expect(side.getByText(/from beyond/)).toHaveCount(0);
+  await view.getByRole("button", { name: "All tanks Tank" }).click();
+  await page.getByRole("option").nth(1).click();
+  await expect(side.getByText(/from beyond \d+ m/)).toBeVisible();
+  await expect(view.getByText("2:30", { exact: true })).toHaveCount(2);
+  // Closing leads back to the runs, and the keyboard to the ring.
+  await side.getByRole("button", { name: "Close" }).click();
+  await expect(side).toHaveCount(0);
+  await expect(rings.first()).toBeFocused();
+  await expect(view.getByRole("region", { name: /runs?$/ })).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(side).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(side).toHaveCount(0);
+
   // Nobody knows the bushes of a map without a picture.
-  await page.goto("/#/openings?map=Dunes&show=bushes");
-  await expect(side.getByText(/^Nobody knows/)).toBeVisible();
+  await page.goto("/#/openings?map=Dunes");
+  await layers.click();
+  await expect(view.getByText(/^Nobody knows/)).toBeVisible();
   for (const [width, height] of [
     [1024, 600],
     [390, 844],
     [320, 568],
   ]) {
     await page.setViewportSize({ width, height });
-    await page.goto("/#/openings?map=Ravine&from=south&show=bushes");
-    await expect(rings.first()).toBeVisible();
+    await page.goto("/#/openings?map=Ravine&from=south");
+    await rings.first().click();
+    await expect(side).toBeVisible();
     await expect
       .poll(() =>
         page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
       )
       .toBe(0);
+    // The map does not cover the graph.
+    await expect
+      .poll(() =>
+        side.getByRole("group").evaluate((x) => {
+          const { x: left, y, width, height } = x.getBoundingClientRect();
+          return x.contains(
+            document.elementFromPoint(left + width / 3, y + height / 2),
+          );
+        }),
+      )
+      .toBe(true);
     await page.screenshot({ path: "test-results/bushes-" + width + ".png" });
+    await side.getByRole("button", { name: "Close" }).click();
   }
+  expect(broken).toEqual([]);
 });
 test("a match leads to the openings from its side", async ({ page }) => {
   await enter(page, "ada");

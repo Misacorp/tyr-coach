@@ -369,6 +369,8 @@ The recorded camouflage does not change in a bush, so the circles do not know ab
 
 Hides v1 (`src/hides.ts`) lists the stops of the own team: less than 6 m of movement for at least 8 s, within 4 m of a bush, begun in the first 120 s after the first tank drives. The first 8 s do not count, because everybody still stands at the start. Stops of several matches within 15 m are one bush, and it takes three matches. The other team is never used, because a recording only shows it while it is spotted, which hides exactly those who hide well. The page uses the past of the same side instead.
 
+**The graph of a bush** (Chances v1, `src/chances.ts`) covers the first 150 s. For each second it has the share of starts in which somebody stood there, spread over the seconds around it with a bell curve of 4 s. When one match had two tanks there at once, each counts as half, so all tanks together are the chance that anybody is there. That is lower than the share of starts on the ring, because not everybody comes at the same time: in Ravine a bush used in 71% of 14 northern starts has somebody in it in at most 39% of them at one moment. "Mostly" is the time around the peak with at least half its chance. With so few starts, one match more or less moves a value by several points.
+
 **Blind fire.** Shells of our team at a tank that was not spotted, in the same recordings:
 
 | Shell | Hit | Damage per shell |

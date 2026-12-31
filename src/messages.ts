@@ -263,6 +263,7 @@ export const msg = {
   openingsMap: "Every opening on the map",
   compareOpenings: (map: string, side: string) =>
     `Compare your openings on ${map}, ${side.toLowerCase()}`,
+  sideOf: (map: string, side: string) => map + ", " + side.toLowerCase(),
   switchTo: (side: "north" | "south") => "Switch to the " + side + " side",
   spawns: { north: "North", south: "South" },
   runs: (n: number, all: number) =>
@@ -282,19 +283,27 @@ export const msg = {
   noOpeningsYet: "No openings yet. They come with your matches.",
   notLoadedRuns: (n: number) => n + " did not load",
   // Where the other team hides at the start.
+  ownRuns: "Your runs",
   bushes: "Their bushes",
   aboutBushes: (n: number) =>
     "Where teams that start on the other side stop in the first two minutes. It comes from your own team in " +
     n +
     (n === 1 ? " match" : " matches") +
-    " from there. The circle is how far that bush can spot your tank after a shot. Others may stand closer.",
+    " from there. The graph is how likely somebody is there at each moment.",
   noBushes: (n: number) =>
     n < 5
       ? "Too few matches from the other side so far."
       : "No bush here is used again and again.",
   unknownBushes: "Nobody knows the bushes of this map yet.",
   ofStarts: (share: string) => share + " of starts",
-  around: (from: string, to: string) => from + "–" + to,
+  bushOf: (share: string) => "Their bush, " + share + " of starts",
+  mostly: (from: string, to: string) => "Mostly " + from + "–" + to,
+  bushTime: "Time in the opening",
+  weights: { light: "Light", medium: "Medium", heavy: "Heavy" },
+  someoneThere: (share: string) => share + " chance",
+  nobodyThere: "Nobody so far",
+  opened: "The graph ends at 2:30",
+  otherTanks: (n: number) => n + (n === 1 ? " other tank" : " other tanks"),
   bySquad: (n: number) => "your squad " + n + (n === 1 ? " time" : " times"),
   safeFrom: (tank: string, range: string) =>
     tank +
@@ -304,6 +313,7 @@ export const msg = {
   metres: (n: string) => n + " m",
   filter: "Filter",
   filters: { since: "Time", tank: "Tank", map: "Map" },
+  allTanks: "All tanks",
   spans: { today: "Today", week: "This week", month: "This month" },
   unfilter: (name: string) => "Remove filter: " + name,
   noneLike: "No matches fit this filter.",

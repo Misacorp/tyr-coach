@@ -1,0 +1,38 @@
+/* A ring with a chevron that turns to the side. The letters change places in
+ * the same direction, and stay upright. */
+.compass {
+  flex: none;
+  display: block;
+  width: var(--section);
+  height: var(--section);
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ring {
+  transform-box: view-box;
+  transform-origin: center;
+  transition: transform var(--swing);
+}
+.south .ring {
+  transform: rotate(180deg);
+}
+.n,
+.s {
+  stroke-width: 2;
+  transform-box: fill-box;
+  transition:
+    transform var(--enter),
+    opacity var(--quick);
+}
+.south .n {
+  opacity: 0;
+  transform: translateY(-60%);
+}
+.north .s {
+  opacity: 0;
+  transform: translateY(60%);
+}

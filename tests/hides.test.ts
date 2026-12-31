@@ -117,9 +117,10 @@ test("a bush counts once for each match, and only from that side", () => {
   assert.equal(bushes.length, 1);
   const [bush] = bushes;
   assert.deepEqual([bush.matches, bush.share, bush.squad], [3, 0.75, 1]);
-  assert.equal(bush.tanks[0], "Kestrel");
-  assert.equal(bush.tanks.length, 3);
-  assert.deepEqual([bush.from, bush.to], [60, 80]);
+  assert.deepEqual([bush.starts, bush.visits.length], [4, 4]);
+  assert.deepEqual(bush.visits[0], {
+    ...{ match: 0, from: 40, to: 60, tank: "Kestrel" },
+  });
   assert.deepEqual(usualBushes(list, "south").bushes, []);
   assert.deepEqual(usualBushes([], "south"), { starts: 0, bushes: [] });
 });

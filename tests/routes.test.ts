@@ -24,19 +24,15 @@ test("every page survives its own address", () => {
       page: "openings",
       tank: "Atlas",
       map: "Core",
-      since: undefined,
       from: "south",
       match: 12,
-      bushes: true,
     },
     {
       page: "openings",
       tank: undefined,
       map: undefined,
-      since: undefined,
       from: undefined,
       match: undefined,
-      bushes: undefined,
     },
     { page: "settings" },
   ];
@@ -63,4 +59,9 @@ test("an unknown address leads to the last match", () => {
   assert.deepEqual(routeOf("#/match/3/replay?t=x"), replay);
   // A side that no map has, and a match that is no number.
   assert.equal(hrefOf(routeOf("#/openings?from=up&match=x")), "#/openings");
+  // What the openings no longer have.
+  assert.equal(
+    hrefOf(routeOf("#/openings?map=Core&since=week&show=bushes")),
+    "#/openings?map=Core",
+  );
 });

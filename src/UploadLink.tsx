@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { msg } from "./messages";
 import { Button } from "./ui/Button";
 import { Link } from "./ui/Link";
@@ -21,6 +21,11 @@ export function UploadLink({ name = "", code, again, done }: Props) {
   const [trouble, say] = useState("");
   const [busy, wait] = useState(false);
   const [copied, mark] = useState(false);
+  const all = useRef<HTMLDivElement>(null);
+  // The button that made it is gone. The first step comes before the link.
+  useEffect(() => {
+    if (link) all.current?.focus();
+  }, [link]);
   async function make() {
     wait(true);
     say("");
@@ -52,37 +57,26 @@ export function UploadLink({ name = "", code, again, done }: Props) {
       say(msg.notCopied);
     }
   }
-  const [before, program, after] = msg.install;
+  const [program, after] = msg.install;
+  const connect = (
+    <>
+      <div className={s.copy}>
+        {/* Not the field for the name with other words in it. */}
+        <TextLine key="link" label={msg.uploadLink} value={link} />
+        <Button variant="primary" action={copy}>
+          {copied ? msg.copied : msg.copy}
+        </Button>
+      </div>
+      <p>{msg.connect}</p>
+      <p className={s.note}>{msg.linkOnce}</p>
+    </>
+  );
   return (
-    <div className={s.choice}>
-      {link ? (
-        <>
-          {/* Not the field for the name with other words in it. */}
-          <TextLine key="link" label={msg.uploadLink} value={link} />
-          <Button variant="primary" action={copy}>
-            {copied ? msg.copied : msg.copy}
-          </Button>
-          <p>{msg.linkOnce}</p>
-          {again ? (
-            <p>{msg.connectAgain}</p>
-          ) : (
-            <ol>
-              <li>{msg.enableReplays}</li>
-              <li>
-                {before}
-                <Link variant="text" href={uploader} outside>
-                  {program}
-                </Link>
-                {after}
-              </li>
-              <li>{msg.connect}</li>
-            </ol>
-          )}
-        </>
-      ) : (
+    <div ref={all} tabIndex={-1} className={s.upload}>
+      {!link ? (
         <>
           <TextLine label={msg.joinName} value={player} change={type} />
-          <p>{again ? msg.anotherWhy : msg.joinPublic}</p>
+          <p className={s.note}>{again ? msg.anotherWhy : msg.joinPublic}</p>
           <Button
             variant={again ? "regular" : "primary"}
             disabled={busy || !player.trim()}
@@ -91,6 +85,28 @@ export function UploadLink({ name = "", code, again, done }: Props) {
             {again ? msg.makeAnother : msg.makeLink}
           </Button>
         </>
+      ) : again ? (
+        connect
+      ) : (
+        <ol className={s.steps}>
+          <li>
+            <b>{msg.stepReplays}</b>
+            <p>{msg.enableReplays}</p>
+          </li>
+          <li>
+            <b>{msg.stepInstall}</b>
+            <p>
+              <Link variant="text" href={uploader} outside>
+                {program}
+              </Link>
+              {after}
+            </p>
+          </li>
+          <li>
+            <b>{msg.stepConnect}</b>
+            {connect}
+          </li>
+        </ol>
       )}
       {trouble && <p role="alert">{trouble}</p>}
     </div>

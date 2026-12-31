@@ -55,6 +55,10 @@ CREATE TABLE IF NOT EXISTS senders (
   -- The SHA-256 of the key. A new link replaces it.
   key TEXT NOT NULL UNIQUE,
   made INTEGER NOT NULL,
+  -- When an uploader first used the key. A new link begins without it. A
+  -- database that had this table before needs once:
+  -- ALTER TABLE senders ADD COLUMN used INTEGER;
+  used INTEGER,
   -- 1 when the owner wants no more replays from them.
   blocked INTEGER NOT NULL DEFAULT 0
 ) WITHOUT ROWID;

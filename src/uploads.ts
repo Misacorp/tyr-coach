@@ -2,17 +2,27 @@
 // what was sent. The server's part is platform/cloudflare/senders.ts.
 export const uploader =
   "https://github.com/Misacorp/tyr-coach-uploader/releases";
-export type Sent = {
-  hash: string;
-  /** When it was read, in milliseconds. */
-  at: number;
-  read: boolean;
+/** Whether one's own link works. */
+export type Light = {
+  /** In the game. Replays are read for this player. */
+  name: string;
+  state:
+    // Nothing used the link yet.
+    | "waiting"
+    | "works"
+    // Nobody in the last replay has that name.
+    | "name"
+    // The last replay could not be read.
+    | "unread"
+    // No room, or enough for today. The uploader tries again by itself.
+    | "closed"
+    // The owner blocked this player.
+    | "off";
+  /** When the last replay was read, in milliseconds. */
+  at?: number;
 };
-export type Sending = {
-  /** Without its key, which the server does not know. */
-  link?: { name: string; made: number; blocked: boolean };
-  sent: Sent[];
-};
+/** Without a link, the player never joined. */
+export type Sending = { link?: Light };
 
 const place = "join";
 const codeIn = (hash: string) => /^#join=([\w-]{8,64})$/.exec(hash)?.[1];
@@ -55,9 +65,4 @@ export async function makeLink(name: string, code?: string) {
   if (answer.status === 429) return { trouble: "many" as const };
   if (!answer.ok) throw Error("Server " + answer.status);
   return (await answer.json()) as { link: string };
-}
-export async function takeBack(hash: string) {
-  const answer = await ask("/" + hash, "DELETE");
-  // Gone already is as good.
-  if (!answer.ok && answer.status !== 404) throw Error("Server");
 }

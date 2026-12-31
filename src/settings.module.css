@@ -16,6 +16,9 @@
   border: var(--hair) solid var(--line);
   background: var(--panel);
 }
+.roomy {
+  gap: var(--group);
+}
 .card h3 {
   color: var(--muted);
   font-family: var(--mono);
@@ -47,7 +50,7 @@
   padding: 0;
   list-style: none;
 }
-.choice ul li {
+.choice li {
   border: var(--hair) solid var(--line);
 }
 .choice b {
@@ -57,30 +60,93 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.choice ol {
+/* From the join link to a working uploader. */
+.join {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: var(--section);
+}
+.join h2 {
+  margin: 0;
+}
+.upload {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--group);
+  width: 100%;
+  text-align: start;
+}
+.upload [role="alert"] {
+  color: var(--harm);
+}
+.upload .note {
+  max-width: none;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--caption);
+}
+.steps {
   display: grid;
   max-width: var(--plot);
-  gap: var(--tight);
-  margin: 0;
-  padding-inline-start: var(--group);
-}
-.sent {
-  display: grid;
-  width: 100%;
+  gap: var(--section);
   margin: 0;
   padding: 0;
   list-style: none;
+  counter-reset: step;
 }
-.sent li {
+.steps li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--control);
+  padding-inline-start: var(--page);
+  counter-increment: step;
+}
+.steps li::before {
+  content: counter(step);
+  position: absolute;
+  color: var(--primary);
+  font-family: var(--mono);
+  font-weight: var(--bold);
+}
+.steps li p {
+  max-width: none;
+  color: var(--muted);
+}
+/* The button goes below the link when both do not fit. */
+.copy {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: end;
   gap: var(--control);
-  padding: var(--tight) 0;
-  border-top: var(--hair) solid var(--line);
 }
-.sent span {
-  flex: 1;
+.copy > :first-child {
+  flex: 1 1 var(--sidebar);
   min-width: 0;
-  overflow-wrap: anywhere;
+}
+.light {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--tight) var(--control);
+  align-items: center;
+  text-align: start;
+}
+.light::before {
+  content: "";
+  width: var(--inset);
+  height: var(--inset);
+  border-radius: var(--round);
+  background: var(--muted);
+}
+.light[data-tone="works"]::before {
+  background: var(--gain);
+}
+.light[data-tone="problem"]::before {
+  background: var(--harm);
+}
+.light span {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: var(--caption);
 }

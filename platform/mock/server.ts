@@ -161,7 +161,7 @@ export async function mockServer(now: Date, real?: Report[]) {
 }
 
 const ours =
-  /^\/(sign-in|signed-in|sign-out|activity|made-up-discord|players|player|mine|insights|uploads)(\/|\?|$)/;
+  /^\/(sign-in|signed-in|sign-out|activity|made-up-discord|players|player|mine|insights|uploads|replays)(\/|\?|$)/;
 /** Between Vite, which has the files of the app, and the code above. */
 function plugin(answer: (request: Request) => Promise<Response>): Plugin {
   // What Cloudflare adds to each file. Without a certificate, not all of it.

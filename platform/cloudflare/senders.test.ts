@@ -119,7 +119,7 @@ test("one join link gives each player a link of their own", async () => {
   assert.equal(await open(), 204);
   for (const wrong of [undefined, "", "wrong", await hashOf(code)])
     assert.equal((await make(cat, "Cat", wrong)).status, 403, wrong);
-  assert.deepEqual(await sent(cat), { sent: [] });
+  assert.deepEqual(await sent(cat), {});
   const first = await keyOf(await make(cat, " Cat\u202e ", code));
   const other = await keyOf(await make(dan, "Dan", code));
   assert.notEqual(first, other);
@@ -242,14 +242,13 @@ test("the owner sees who joined, and can block them", async () => {
     blocked: 1,
     used: 0,
   });
-  const { link } = (await sent(cat)) as { link: { blocked: boolean } };
-  assert.equal(link.blocked, true);
+  assert.deepEqual(await sent(cat), { link: { name: "Cat", state: "off" } });
   assert.equal(await block("DELETE"), 204);
   assert.equal(await send(key), 200);
 });
 
 test("a player takes back only what they sent, and it stays away", async () => {
-  const { make, keyOf, open, send, read, sent, page, ...rest } = await setup();
+  const { make, keyOf, open, send, read, page, ...rest } = await setup();
   const { base, gone, ask, env, scans } = rest;
   await open();
   const key = await keyOf(await make(cat, "Cat", code));
@@ -271,12 +270,6 @@ test("a player takes back only what they sent, and it stays away", async () => {
       }
     ).matches.length;
   assert.equal(await seen(), 1);
-  const { link, sent: list } = (await sent(cat)) as {
-    link: { name: string };
-    sent: object[];
-  };
-  assert.equal(link.name, "Cat");
-  assert.deepEqual(list, [{ hash, at: 5, read: true }]);
 
   assert.equal(await back(cat), 204);
   assert.deepEqual(gone, ["d-" + cat + "/" + hash]);
@@ -285,7 +278,6 @@ test("a player takes back only what they sent, and it stays away", async () => {
     assert.equal(base.prepare("SELECT * FROM " + table).all().length, 0);
   assert.equal(base.prepare("SELECT used FROM rooms").get()!.used, 0);
   assert.equal(await back(cat), 404);
-  assert.deepEqual(((await sent(cat)) as { sent: object[] }).sent, []);
   // The uploader still has the file and asks again after its next start.
   assert.equal(await send(key), 204);
   // Nor does a second copy bring it back that was on its way.
@@ -301,21 +293,75 @@ test("a player takes back only what they sent, and it stays away", async () => {
 });
 
 test("a player hears of an own replay that could not be read", async () => {
-  const { make, keyOf, open, send, ask, page, env, read, sent } = await setup();
+  const { make, keyOf, open, send, ask, page, env, read } = await setup();
   await open();
   const key = await keyOf(await make(cat, "Nobody", code));
   await send(key);
   await ask("reader-key", "PUT", "/reports/d-" + cat + "/" + hash, "no-name");
-  assert.deepEqual(
-    ((await sent(cat)) as { sent: { read: boolean }[] }).sent.map(
-      (x) => x.read,
-    ),
-    [false],
-  );
   await read("ann", "b".repeat(64));
   await choose(env.DB, cat, 1);
   const mine = (await (await page(cat, "GET", "/mine")).json()) as {
     unread: number[];
   };
   assert.equal(mine.unread.length, 1);
+});
+
+test("the light says whether the link of a player works", async () => {
+  const { make, keyOf, open, send, ask, sent, base, scans } = await setup();
+  await open();
+  const light = async (state: string, name = "Cat") => {
+    const { link } = (await sent(cat)) as {
+      link: { state: string; name: string; at?: number };
+    };
+    assert.equal(link.state, state);
+    assert.equal(link.name, name);
+    return link.at;
+  };
+  const old = await keyOf(await make(cat, "Cat", code));
+  await light("waiting");
+  // An uploader asked for the first time, and nothing is read yet.
+  await send(old);
+  await light("works");
+  const say = (state: string) =>
+    ask("reader-key", "PUT", "/reports/d-" + cat + "/" + hash, state);
+  await say("no-name");
+  assert.ok(await light("name"));
+  await say("unreadable");
+  assert.ok(await light("unread"));
+  // A new link begins again, whatever came through the old one.
+  base.exec("UPDATE replays SET at = 5");
+  const next = await keyOf(await make(cat, "Kitty"));
+  await light("waiting", "Kitty");
+  assert.equal(await send(old), 401);
+  await light("waiting", "Kitty");
+  // The server knows that replay already, but the uploader is connected.
+  assert.equal(await send(next), 204);
+  await light("works", "Kitty");
+  // Only the newest one counts.
+  const put = base.prepare(
+    "INSERT INTO replays (person, hash, state, at) VALUES (?, ?, ?, ?)",
+  );
+  const soon = Date.now() + 1000;
+  put.run("d-" + cat, "x", "unreadable", soon);
+  await light("unread", "Kitty");
+  put.run("d-" + cat, "y", "read", soon + 1);
+  assert.equal(await light("works", "Kitty"), soon + 1);
+  // The server takes nothing.
+  for (const [shut, again] of [
+    ["INSERT INTO stopped (at) VALUES (1)", "DELETE FROM stopped"],
+    [
+      `UPDATE days SET used = ${limits.each} WHERE who = 'd-${cat}'`,
+      "DELETE FROM days",
+    ],
+    [
+      `INSERT INTO rooms (person, used) VALUES ('ann', ${limits.ours})`,
+      "DELETE FROM rooms",
+    ],
+  ]) {
+    base.exec(shut);
+    await light("closed", "Kitty");
+    base.exec(again);
+    await light("works", "Kitty");
+  }
+  assert.deepEqual([...scans], [], "Reads a whole table");
 });

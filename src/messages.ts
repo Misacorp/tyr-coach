@@ -714,45 +714,50 @@ export const msg = {
   uploads: "Your uploads",
   joinFirst: "Sign in first. Then you get a link for your own replays.",
   joinTitle: "Send your replays",
-  joinWhy:
-    "A small Windows program sends each match after you play it. Your link tells the server that they are yours.",
+  joinWhy: "A small Windows program sends each match after you play it.",
   joinName: "Your exact name in the game",
   joinPublic:
-    "Replays hold the names of all players in the match, and everybody who signs in can see how it went.",
+    "Everybody who signs in can see your matches, with the names of all players.",
   makeLink: "Get my upload link",
   replaceLink: "Replace the link",
   makeAnother: "Make a new link",
-  anotherWhy:
-    "The old link stops working at once. Do this if somebody else saw it, or if your name in the game changed.",
+  anotherWhy: "The old link stops working at once.",
   badCode: "This join link does not work any more. Ask for a new one.",
   tooMany: "No more links today. Try again tomorrow.",
-  uploadsOff: "The owner has turned your uploads off.",
-  sendsAs: (name: string, made: string) =>
-    "Your link from " + made + " sends replays of " + name + ".",
   uploadLink: "Your upload link",
-  linkOnce: "It is shown only now. Keep it to yourself, like a password.",
+  linkOnce: "Shown only now. Keep it to yourself, like a password.",
   copy: "Copy",
   copied: "Copied",
   notCopied: "Copying did not work. Select the link and copy it.",
-  enableReplays: "In Tyr, turn on Settings > Game > Enable Replays.",
-  // Around a link to it.
-  install: ["Install ", "the uploader", " on your gaming PC and start it."],
+  stepReplays: "Turn on replays",
+  enableReplays: "In Tyr: Settings > Game > Enable Replays",
+  stepInstall: "Install the uploader",
+  // A link, and what follows it.
+  install: ["Download it", " on your gaming PC and start it."],
+  stepConnect: "Connect it",
   connect:
-    "Copy the link on that PC. Then right-click the green icon next to the clock and choose “Connect with copied invite”.",
-  connectAgain:
     "Copy the link on your gaming PC. Then right-click the green icon next to the clock and choose “Connect with copied invite”.",
-  showSent: "Show what you sent",
-  hideSent: "Hide what you sent",
+  // What the light says, and what it means.
+  light: {
+    waiting: "Setup pending",
+    works: "It works",
+    problem: "There is a problem",
+  },
+  lightWhy: {
+    waiting: "This turns green when the uploader sends its first replay.",
+    works: "Each match is sent after you play it.",
+    name: (name: string) =>
+      "Nobody in your last replay is called " +
+      name +
+      ". Replace the link and give your exact name.",
+    unread: "Your last replay could not be read.",
+    closed:
+      "The server takes no more replays right now. The uploader tries again by itself.",
+    off: "The owner has turned your uploads off.",
+  },
+  lastReplay: (when: string) => "Last replay: " + when,
   joinDone: "Open Tyr Coach",
-  joinDoneWhy:
-    "Your matches appear about a minute after the first replay is sent.",
   notNowJoin: "Not now",
-  receivedAt: (when: string) => "Sent " + when,
-  notRead: "Could not be read",
-  takeBack: "Delete this upload",
-  takeBackSure:
-    "Delete it for everybody? Teammates lose this match too, unless somebody else recorded it.",
-  takeBackYes: "Delete",
   settings: "Settings",
   player: "Player",
   aboutPlayer:

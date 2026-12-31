@@ -251,9 +251,6 @@ export function online(send: typeof fetch = fetch, size = pageSize) {
     const mine = { game, played, about, tank, map, text, fits, t, at };
     told = Promise.resolve(isEmpty(mine) ? others : [mine, ...others]);
   }
-  /** The match in one recording, as its own player saw it. */
-  const recorded = (hash: string) =>
-    [...games.values()].find((game) => game.has(hash))?.get(hash)!.b;
   /** When the newest known match was read. */
   const latest = () =>
     Math.max(
@@ -266,7 +263,6 @@ export function online(send: typeof fetch = fetch, size = pageSize) {
     insights,
     tell,
     gameOf,
-    recorded,
     latest,
     before,
     report,

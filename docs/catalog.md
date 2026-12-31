@@ -155,6 +155,15 @@ import { useRuns } from "./src/hooks/useRuns"
 type Signature = (matches: Matches, list: Brief[]) => ReturnType<typeof useRuns>
 ```
 
+## useSending
+
+Use when a page says whether the player's own upload link works.
+
+```ts
+import { useSending } from "./src/hooks/useSending"
+type Signature = (on: boolean) => ReturnType<typeof useSending>
+```
+
 ## useSought
 
 Use when an address names a match that may be further back than the list.

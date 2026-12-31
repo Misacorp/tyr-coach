@@ -14,8 +14,6 @@ export function TextLine({ label, value, change }: Props) {
       value={value}
       onChange={change}
       isReadOnly={!change}
-      // It took the place of the button that made it.
-      autoFocus={!change}
     >
       <Label>{label}</Label>
       <Input

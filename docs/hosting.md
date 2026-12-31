@@ -12,13 +12,13 @@ Private S3 bucket --4. event--> Lambda, then the file is deleted
 Browser --6. sign in with Discord, then my reports--> Worker
 ```
 
-| Folder in `platform` | Holds |
-| --- | --- |
-| `cloudflare` | `hosted.ts` is the Worker: it knows people, gives out addresses and keeps reports. `worker.ts` is where Cloudflare starts, because its runtime refuses a file that exports plain values. `viewer.ts` is everything a browser may do, `activity.ts` the same [inside Discord](platform.md), `session.ts` signs who it is, `pool.ts` knows who played in which match, `insights.ts` keeps what players write, `senders.ts` gives players [their own upload links](#upload-links-that-players-make), and `count.ts` counts for the daily limits. `schema.sql` is the bookkeeping in D1 |
-| `aws` | `stack.ts` lists everything at AWS, in CDK. `reader` is the code of the Lambda. [`kill-switch`](../platform/aws/kill-switch/README.md) is a separate tool for any project |
-| `shared` | What several places use: the limits, the signatures for S3 and stand-ins for tests |
-| `local` | The owner's computer: `people.ts` makes and withdraws keys and turns uploads off and on. It also links a Discord account to a player. `collect.ts` brings the reports of one person here. Also the watcher and the receiver |
-| `discord` | The check for a later shared room in Discord |
+| Folder in `platform` | Holds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cloudflare`         | `hosted.ts` is the Worker: it knows people, gives out addresses and keeps reports. `worker.ts` is where Cloudflare starts, because its runtime refuses a file that exports plain values. `viewer.ts` is everything a browser may do, `activity.ts` the same [inside Discord](platform.md), `session.ts` signs who it is, `pool.ts` knows who played in which match, `insights.ts` keeps what players write, `senders.ts` gives players [their own upload links](#upload-links-that-players-make), and `count.ts` counts for the daily limits. `schema.sql` is the bookkeeping in D1 |
+| `aws`                | `stack.ts` lists everything at AWS, in CDK. `reader` is the code of the Lambda. [`kill-switch`](../platform/aws/kill-switch/README.md) is a separate tool for any project                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `shared`             | What several places use: the limits, the signatures for S3 and stand-ins for tests                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `local`              | The owner's computer: `people.ts` makes and withdraws keys and turns uploads off and on. It also links a Discord account to a player. `collect.ts` brings the reports of one person here. Also the watcher and the receiver                                                                                                                                                                                                                                                                                                                                                         |
+| `discord`            | The check for a later shared room in Discord                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 ## Decisions
 
@@ -34,15 +34,15 @@ Browser --6. sign in with Discord, then my reports--> Worker
 
 ## Before an address is given out
 
-| Check | Value |
-| --- | --- |
+| Check                                                | Value                                                                                               |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | A known key, one per person. Only its hash is stored | From the owner, or [made by the player](#upload-links-that-players-make) with the owner's join link |
-| This content was not read before | By SHA-256 |
-| The announced size | Up to 20 MB. Real ones have 3 to 9 MB |
-| Addresses for one person | 50 a day, and about 60 requests a minute |
-| Addresses for everybody together | 1,000 a day |
-| Room for reports | 300 MB per person and 900 MB in all, about 3,500 matches |
-| Uploads are not turned off | `npm run people -- <folder> stop <address>` |
+| This content was not read before                     | By SHA-256                                                                                          |
+| The announced size                                   | Up to 20 MB. Real ones have 3 to 9 MB                                                               |
+| Addresses for one person                             | 50 a day, and about 60 requests a minute                                                            |
+| Addresses for everybody together                     | 1,000 a day                                                                                         |
+| Room for reports                                     | 300 MB per person and 900 MB in all, about 3,500 matches                                            |
+| Uploads are not turned off                           | `npm run people -- <folder> stop <address>`                                                         |
 
 The owner chose 50 and 1,000. Counting is one statement in the database, so requests at the same moment cannot pass a limit together. A day begins at midnight UTC. There is no limit on open uploads: the first start sends ten replays in a row, and the daily limits bound the rest.
 
@@ -73,25 +73,26 @@ The owner shares one **join link**, `<address>/#join=<code>`, and need not do an
 
 One link for sending cannot serve several players: the key says for which player a replay is read, and a replay without that player becomes no report.
 
-| Address | Does |
-| --- | --- |
-| `GET /uploads` | The name, date and state of the link, and the newest 50 replays that came through it |
-| `POST /uploads/link` | A new link instead of the old one. The first time it needs the code. The key is in this answer only |
-| `DELETE /uploads/<sha256>` | Takes a replay back, for everybody. It stays known, so the uploader does not send it again |
+| Address                    | Does                                                                                                                       |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `GET /uploads`             | Whether the link works, the name it is for, and when the last replay was read                                              |
+| `POST /uploads/link`       | A new link instead of the old one. The first time it needs the code. The key is in this answer only                        |
+| `DELETE /uploads/<sha256>` | Takes a replay back, for everybody. It stays known, so the uploader does not send it again. No button in the app does this |
 
 - One link for each Discord account. In `replays` and in storage the sender is called `d-<Discord account>`.
 - **The code opens the door once.** Another code does not end the links that were made before. Blocking does, one player at a time, also for a replay that is on its way.
 - 10 new links a day for one account and 100 for everybody. The limits for replays are the same as for other keys. Three players can fill the 900 MB for reports, so look at `joined` now and then.
 - Nobody checks the name. A replay without a player of that name becomes no report, and with one it is read as that player saw the match.
 - After a change of the name in the game, a player replaces the link in Settings.
+- **The light** is gray until an uploader first uses the link. Then the last replay that came since the link was made decides: green when it was read, red when it was not. It is also red while the server takes no replays, and for a blocked player. The server never hears from an uploader that is not running, so the light stays green then, with the date of the last replay.
 
-| The owner wants | `npm run people -- "$FOLDER" ...` |
-| --- | --- |
-| The join link, the same each time | `join <address>` |
-| Another join link, because strangers have this one | `join <address> new` |
-| Nobody else to join | `join <address> off` |
-| To see who joined, and how much room they use | `joined <address>` |
-| To stop somebody, or to allow them again | `block d-<account> <address>`, `unblock d-<account> <address>` |
+| The owner wants                                    | `npm run people -- "$FOLDER" ...`                              |
+| -------------------------------------------------- | -------------------------------------------------------------- |
+| The join link, the same each time                  | `join <address>`                                               |
+| Another join link, because strangers have this one | `join <address> new`                                           |
+| Nobody else to join                                | `join <address> off`                                           |
+| To see who joined, and how much room they use      | `joined <address>`                                             |
+| To stop somebody, or to allow them again           | `block d-<account> <address>`, `unblock d-<account> <address>` |
 
 **The first time,** run step 3 of [Deploy](#deploy) before step 2, because the Worker needs the new tables. AWS stays as it is.
 
@@ -99,10 +100,10 @@ One link for sending cannot serve several players: the key says for which player
 
 A report is a quarter of a megabyte, and its summary 600 bytes, or about 1,100 with a squad (`src/brief.ts`). The Lambda makes one for each of the 16 players, and D1 keeps them in `briefs`. Lists, graphs and "usually" need nothing else.
 
-| | Before | Now |
-| --- | --- | --- |
-| Open the app with 42 matches | every report, 10 MB | 42 summaries, 38 kB, and one report |
-| Open Patterns with 126 matches | every report, 30 MB | 126 summaries, 98 kB |
+|                                | Before              | Now                                 |
+| ------------------------------ | ------------------- | ----------------------------------- |
+| Open the app with 42 matches   | every report, 10 MB | 42 summaries, 38 kB, and one report |
+| Open Patterns with 126 matches | every report, 30 MB | 126 summaries, 98 kB                |
 
 **After a change of a tip, a graph's rule or `Brief`, raise `briefVersion` and refill the table.** An app does not read summaries of another version, so matches are missing until then:
 
@@ -125,14 +126,14 @@ Each replay holds the game's own id of the match and the clock of the server ([h
 
 **D1 counts each row that a query reads, not each query.** The free plan has 5 million a day. So no request may read a whole table, and a test checks that (`fakeDatabase` in `platform/shared/fakes.ts`). Two audits on 26 December 2026 with 5,000 made-up recordings found these:
 
-| Action | Rows read before | Now |
-| --- | --- | --- |
-| Look for new matches each minute | 2 | 2 |
-| Open the app as a player with 316 matches | 1,270 | about 290 |
-| Look at older matches, for each match shown | 4, and 4 for each other match of that player | 4 |
-| Send one replay | 9,100 | 100 |
-| Remove one recording | 160,000 | 1,300 |
-| Refill the summaries, for each match | 80,000 | 16 |
+| Action                                      | Rows read before                             | Now       |
+| ------------------------------------------- | -------------------------------------------- | --------- |
+| Look for new matches each minute            | 2                                            | 2         |
+| Open the app as a player with 316 matches   | 1,270                                        | about 290 |
+| Look at older matches, for each match shown | 4, and 4 for each other match of that player | 4         |
+| Send one replay                             | 9,100                                        | 100       |
+| Remove one recording                        | 160,000                                      | 1,300     |
+| Refill the summaries, for each match        | 80,000                                       | 16        |
 
 On the live database a page of 10 out of 49 matches read 211 rows before and 75 to 83 now. The cost of a page no longer grows with the history, and `fakeDatabase` also lists queries that would bring that back (`histories`).
 
@@ -168,12 +169,12 @@ Its role can read and delete in this one bucket. Its key for the Worker can only
 
 Prices: [Lambda](https://aws.amazon.com/lambda/pricing/) from its page, S3 from other sites because the official page did not show them: $0.005 for 1,000 uploads and $0.023 for a GB each month.
 
-| Case | A month |
-| --- | --- |
-| 1,000 normal replays every day | About $0.15. Lambda stays in its free part |
-| 1,000 a day, each as slow as allowed, twice | About $1 |
-| Also, reading is broken and 7 days of 20 MB files pile up | About $4 |
-| All limits fail, and one Lambda runs without a pause | About $15, plus storage |
+| Case                                                      | A month                                    |
+| --------------------------------------------------------- | ------------------------------------------ |
+| 1,000 normal replays every day                            | About $0.15. Lambda stays in its free part |
+| 1,000 a day, each as slow as allowed, twice               | About $1                                   |
+| Also, reading is broken and 7 days of 20 MB files pile up | About $4                                   |
+| All limits fail, and one Lambda runs without a pause      | About $15, plus storage                    |
 
 Ten Lambdas can run at once, because that is the limit of this new account. Then the worst is about $212 a month, but the switch below ends it within the day. Holding one place free for each function needs a limit of [at least 101](https://docs.aws.amazon.com/lambda/latest/dg/configuration-concurrency.html). AWS [raises the limit by itself](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html) as an account is used, so do not count on ten. It can be raised in Service Quotas of this account. Templates for quotas in the organization [change new accounts only](https://docs.aws.amazon.com/servicequotas/latest/userguide/organization-templates.html).
 
@@ -181,12 +182,12 @@ Ten Lambdas can run at once, because that is the limit of this new account. Then
 
 Any of these turns off the key that signs addresses and the Lambda, and sends an email. Only a person [starts them again](../platform/aws/kill-switch/README.md#start-again).
 
-| Trigger | Normal |
-| --- | --- |
-| More than 500 requests to the bucket in a minute | 3 for each replay |
-| More than 150 runs of the Lambda in 5 minutes | 1 for each replay |
-| More than 1,500 runs in a day | At most 1,000 replays |
-| $5 in a month, for the whole account | Under $2 |
+| Trigger                                          | Normal                |
+| ------------------------------------------------ | --------------------- |
+| More than 500 requests to the bucket in a minute | 3 for each replay     |
+| More than 150 runs of the Lambda in 5 minutes    | 1 for each replay     |
+| More than 1,500 runs in a day                    | At most 1,000 replays |
+| $5 in a month, for the whole account             | Under $2              |
 
 1,500 of the slowest runs every day still fit in the free part of Lambda. Counting the requests may cost up to about $2 a month: S3 has some 16 such numbers, ten are free, and each other one costs $0.30.
 
@@ -225,17 +226,17 @@ A new client secret from Discord needs step 2 again. To sign everybody out, dele
 
 ### Proven on the real accounts
 
-| Tried on 25 December 2026 | Answer |
-| --- | --- |
-| No key, a wrong key, or a good key without encryption | 401, 401, 403 |
-| 20 MB and one byte | 413 |
-| Other content of the same size | 400 |
-| Longer than signed, or without `If-None-Match` | 403 |
-| The same file again | 412, or 200 once the Lambda deleted the first |
-| After the time is up, also when the upload began before | 403 |
-| Read or list the bucket without a key | 403 |
-| A made-up match | A report after 2.3 seconds, and the file was gone |
-| The switch | [Works](../platform/aws/kill-switch/README.md), and counts refused requests |
+| Tried on 25 December 2026                               | Answer                                                                      |
+| ------------------------------------------------------- | --------------------------------------------------------------------------- |
+| No key, a wrong key, or a good key without encryption   | 401, 401, 403                                                               |
+| 20 MB and one byte                                      | 413                                                                         |
+| Other content of the same size                          | 400                                                                         |
+| Longer than signed, or without `If-None-Match`          | 403                                                                         |
+| The same file again                                     | 412, or 200 once the Lambda deleted the first                               |
+| After the time is up, also when the upload began before | 403                                                                         |
+| Read or list the bucket without a key                   | 403                                                                         |
+| A made-up match                                         | A report after 2.3 seconds, and the file was gone                           |
+| The switch                                              | [Works](../platform/aws/kill-switch/README.md), and counts refused requests |
 
 ## When something is wrong
 
@@ -247,14 +248,14 @@ A new client secret from Discord needs step 2 again. To sign everybody out, dele
 
 ## Before other people get a key
 
-- Players with a link of their own can delete what they sent, in Settings. For keys made by hand only the owner can, with `DELETE /reports/<name>/<sha256>`. That also takes back the names that a made-up replay gave to players.
+- The owner deletes a replay with `DELETE /reports/<name>/<sha256>`. That also takes back the names that a made-up replay gave to players. Players have no button for it.
 - The time of a match is that of the computer that recorded it. A friend in another time zone sees that time.
 - The list of people with a key made by hand is one secret of at most 5 KB, which is room for about 40.
 
 ## Other places considered
 
-| Place | Why not |
-| --- | --- |
-| Cloudflare, paid | Simplest, but beyond [$5 a month](https://developers.cloudflare.com/workers/platform/pricing/) it is billed by use |
-| R2 for the replays | Billed by use, and a Worker on the free plan cannot read them |
-| On the gaming PC | No AWS and no upload of raw files. But each player must update when the game breaks the decoder |
+| Place              | Why not                                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| Cloudflare, paid   | Simplest, but beyond [$5 a month](https://developers.cloudflare.com/workers/platform/pricing/) it is billed by use |
+| R2 for the replays | Billed by use, and a Worker on the free plan cannot read them                                                      |
+| On the gaming PC   | No AWS and no upload of raw files. But each player must update when the game breaks the decoder                    |

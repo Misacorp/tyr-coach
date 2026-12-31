@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { Door } from "./Door";
+import { useSending } from "./hooks/useSending";
 import { msg } from "./messages";
 import { Button } from "./ui/Button";
+import { UploadLight } from "./UploadLight";
 import { UploadLink } from "./UploadLink";
 import { dropCode } from "./uploads";
+import s from "./settings.module.css";
 type Props = {
   code: string;
   // Nobody finds a new player before their first match.
@@ -12,21 +15,24 @@ type Props = {
 /** Use when somebody came with the owner's join link and is signed in. */
 export function Join({ code, name }: Props) {
   const [done, finish] = useState(false);
+  const { link } = useSending(done);
   return (
     <Door>
-      <h2>{msg.joinTitle}</h2>
-      {!done && <p>{msg.joinWhy}</p>}
-      <UploadLink name={name} code={code} done={() => finish(true)} />
-      {done && <p>{msg.joinDoneWhy}</p>}
-      <Button
-        variant="quiet"
-        action={() => {
-          dropCode();
-          location.replace("/");
-        }}
-      >
-        {done ? msg.joinDone : msg.notNowJoin}
-      </Button>
+      <div className={s.join}>
+        <h2>{msg.joinTitle}</h2>
+        {!done && <p>{msg.joinWhy}</p>}
+        <UploadLink name={name} code={code} done={() => finish(true)} />
+        {done && link && <UploadLight light={link} />}
+        <Button
+          variant="quiet"
+          action={() => {
+            dropCode();
+            location.replace("/");
+          }}
+        >
+          {done ? msg.joinDone : msg.notNowJoin}
+        </Button>
+      </div>
     </Door>
   );
 }

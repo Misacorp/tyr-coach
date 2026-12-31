@@ -4,7 +4,7 @@ import { hashOf } from "../shared/key.ts";
 import { limits, reasons } from "../shared/limits.ts";
 import { type Keys, presign } from "../shared/sign.ts";
 import { header, unpack } from "../shared/seats.ts";
-import { count, dayOf } from "./count.ts";
+import { count, dayOf, room } from "./count.ts";
 import { allInsights } from "./insights.ts";
 import { forget, remember } from "./pool.ts";
 import { manageSenders, nameOfSender, senderWith } from "./senders.ts";
@@ -73,18 +73,7 @@ async function personOf(request: Request, { PEOPLE, DB }: Env) {
   ).find(([, person]) => person.key === hash);
   if (found) return { name: found[0], player: found[1].player };
   // Or somebody who made their own link in the app.
-  return senderWith(DB, hash);
-}
-
-async function room(db: Env["DB"], person: string) {
-  const used = await db
-    .prepare(
-      `SELECT coalesce(sum(used), 0) AS ours,
-       coalesce(sum(CASE person WHEN ?1 THEN used END), 0) AS mine FROM rooms`,
-    )
-    .bind(person)
-    .first<{ ours: number; mine: number }>();
-  return used!.ours < limits.ours && used!.mine < limits.mine;
+  return senderWith(DB, hash, Date.now());
 }
 
 /** May this person send a replay with this content and size, and where to? */

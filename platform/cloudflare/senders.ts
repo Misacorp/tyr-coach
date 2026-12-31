@@ -1,10 +1,10 @@
 // Players who made an upload link for themselves in the app. The first time
 // they need the join link of the owner. See docs/hosting.md.
 import { visible } from "../../src/insight.ts";
-import type { Sending, Sent } from "../../src/uploads.ts";
+import type { Sending } from "../../src/uploads.ts";
 import { hashOf, newKey } from "../shared/key.ts";
 import { limits } from "../shared/limits.ts";
-import { count, dayOf } from "./count.ts";
+import { count, dayOf, takes } from "./count.ts";
 import type { Env } from "./hosted.ts";
 import { forget } from "./pool.ts";
 
@@ -13,13 +13,22 @@ type DB = Env["DB"];
 export const senderOfAccount = (discord: string) => "d-" + discord;
 
 /** Whose key this is, unless the owner blocked them. */
-export const senderWith = (db: DB, hash: string) =>
-  db
+export async function senderWith(db: DB, hash: string, now: number) {
+  const found = await db
     .prepare(
-      "SELECT person AS name, name AS player FROM senders WHERE key = ? AND blocked = 0",
+      `SELECT person AS name, name AS player, used FROM senders
+       WHERE key = ? AND blocked = 0`,
     )
     .bind(hash)
-    .first<{ name: string; player: string }>();
+    .first<{ name: string; player: string; used: number | null }>();
+  // Once for each link, so that the player sees that it is connected.
+  if (found && !found.used)
+    await db
+      .prepare("UPDATE senders SET used = ? WHERE key = ?")
+      .bind(now, hash)
+      .all();
+  return found;
+}
 
 /** The name in the game that a sender's replays are read for. */
 export const nameOfSender = async (db: DB, person: string) =>
@@ -30,30 +39,47 @@ export const nameOfSender = async (db: DB, person: string) =>
       .first<{ name: string }>()
   )?.name;
 
-type Row = { name: string; made: number; blocked: 0 | 1 };
+type Row = {
+  name: string;
+  made: number;
+  used: number | null;
+  blocked: 0 | 1;
+};
 const rowOf = (db: DB, person: string) =>
   db
-    .prepare("SELECT name, made, blocked FROM senders WHERE person = ?")
+    .prepare("SELECT name, made, used, blocked FROM senders WHERE person = ?")
     .bind(person)
     .first<Row>();
 
-/** What the settings show: the link without its key, and the newest replays. */
-export async function sendingOf(db: DB, discord: string): Promise<Sending> {
+/** Whether the link of this account works, for the light in the settings. */
+export async function sendingOf(
+  db: DB,
+  discord: string,
+  now = Date.now(),
+): Promise<Sending> {
   const person = senderOfAccount(discord);
   const row = await rowOf(db, person);
-  if (!row) return { sent: [] };
-  const { results } = await db
+  if (!row) return {};
+  const { name, made, used } = row;
+  if (row.blocked) return { link: { name, state: "off" } };
+  if (!(await takes(db, person, now)))
+    return { link: { name, state: "closed" } };
+  // What came before this link says nothing about it.
+  const last = await db
     .prepare(
-      `SELECT hash, at, state = 'read' AS read FROM replays
-       WHERE person = ? AND state NOT IN ('asked', 'removed')
-       ORDER BY at DESC LIMIT 50`,
+      `SELECT state, at FROM replays WHERE person = ? AND at >= ?
+       AND state NOT IN ('asked', 'removed') ORDER BY at DESC LIMIT 1`,
     )
-    .bind(person)
-    .all<Omit<Sent, "read"> & { read: 0 | 1 }>();
-  return {
-    link: { name: row.name, made: row.made, blocked: row.blocked === 1 },
-    sent: results.map((one) => ({ ...one, read: one.read === 1 })),
-  };
+    .bind(person, made)
+    .first<{ state: string; at: number }>();
+  if (!last) return { link: { name, state: used ? "works" : "waiting" } };
+  const state =
+    last.state === "read"
+      ? "works"
+      : last.state === "no-name"
+        ? "name"
+        : "unread";
+  return { link: { name, state, at: last.at } };
 }
 
 /** A new upload link in place of the one before, or a status that says why
@@ -89,7 +115,7 @@ export async function makeLink(
     .prepare(
       `INSERT INTO senders (person, name, key, made) VALUES (?, ?, ?, ?)
        ON CONFLICT DO UPDATE SET name = excluded.name, key = excluded.key,
-         made = excluded.made WHERE blocked = 0
+         made = excluded.made, used = NULL WHERE blocked = 0
        RETURNING person`,
     )
     .bind(person, name, await hashOf(key), now)
@@ -134,7 +160,7 @@ export async function manageSenders(request: Request, db: DB, path: string) {
     if (method !== "GET") return 405;
     const { results } = await db
       .prepare(
-        `SELECT person, name, made, blocked, coalesce(used, 0) AS used
+        `SELECT person, name, made, blocked, coalesce(rooms.used, 0) AS used
          FROM senders LEFT JOIN rooms USING (person) ORDER BY person LIMIT 1000`,
       )
       .all();

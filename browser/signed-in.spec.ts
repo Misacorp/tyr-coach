@@ -353,6 +353,10 @@ test("the stats compare the tanks of a player", async ({ page }) => {
   const answer = page.getByRole("heading", { name: /^You / }).first();
   await expect(answer).toHaveText(/^You deal the most damage in \w+$/);
   await expect(table.locator("[aria-sort]")).toHaveText("Damage");
+  // Each header shows that it sorts.
+  const signs = table.locator("thead svg");
+  await expect(signs).toHaveCount(6);
+  for (const sign of await signs.all()) await expect(sign).toBeVisible();
   // The answer names the tank at the top, whatever sorts them.
   for (const [name, words] of [
     ["Alive", /^You stay alive the longest in/],
@@ -363,6 +367,20 @@ test("the stats compare the tanks of a player", async ({ page }) => {
     const tank = (await answer.textContent())!.split(" ").at(-1)!;
     await expect(rows.first()).toContainText(tank);
   }
+  // A second press turns the order around, and the answer stays.
+  const said = await answer.textContent();
+  const names = () => rows.locator("th span").allTextContents();
+  const down = await names();
+  await table.getByRole("button", { name: "Blocked" }).click();
+  const sort = table.locator("[aria-sort]");
+  await expect(sort).toHaveAttribute("aria-sort", "ascending");
+  expect(await names()).toEqual([...down].reverse());
+  await expect(answer).toHaveText(said!);
+  await table.getByRole("button", { name: "Tank" }).click();
+  await expect(sort).toHaveText("Tank");
+  expect(await names()).toEqual([...down].sort());
+  await table.getByRole("button", { name: "Damage" }).click();
+  await expect(sort).toHaveAttribute("aria-sort", "descending");
   await clean(page);
   // The filter for a tank marks its row, and the others stay.
   const all = await rows.count();
@@ -385,6 +403,12 @@ test("the stats compare the tanks of a player", async ({ page }) => {
     .getByRole("toolbar", { name: "Sort by" })
     .getByRole("button", { name: "Wins" })
     .click();
+  await page
+    .getByRole("button", { name: "Wins, highest first" })
+    .press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Wins, lowest first" }),
+  ).toBeFocused();
   await expect(rows.first().getByRole("cell")).toHaveText(/%|—/);
   await clean(page);
 });

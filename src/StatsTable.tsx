@@ -1,3 +1,4 @@
+import { ArrowDown, ArrowDownUp, ArrowUp } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { Brief } from "./brief";
 import { useMedia } from "./hooks/useMedia";
@@ -6,6 +7,7 @@ import {
   enough,
   type Measure,
   measures,
+  type Order,
   sorted,
   statsOf,
   type TankStats,
@@ -27,26 +29,39 @@ const written = (of: Measure, value: number) =>
   of === "lived" ? clock(value) : of === "wins" ? share(value) : count(value);
 /** Use when asking in which tank the player does the most of something. */
 export function StatsTable({ matches, chosen }: Props) {
-  const [by, sort] = useState<Measure>("dealt");
+  const [order, sort] = useState<Order>({ by: "dealt", reverse: false });
   const [all, showAll] = useState(false);
   // A phone has room for one number, so that one gets a bar to compare.
   const narrow = useMedia("(max-width: 600px)");
   const { rows, best } = useMemo(() => statsOf(matches), [matches]);
-  const order = useMemo(() => sorted(rows, by), [rows, by]);
-  const first = order.find((r) => r[by].n >= enough && r[by].mean);
+  const list = useMemo(() => sorted(rows, order), [rows, order]);
+  // The names have no bars, and no number for a phone to show.
+  const by = order.by === "tank" ? "dealt" : order.by;
+  // The same answer whichever way the rows go.
+  const first = rows.find((r) => r[by].n >= enough && r[by].mean === best[by]);
   // Before any tank has enough matches, the highest of them all.
   const top = best[by] || Math.max(...rows.map((r) => r[by].mean ?? 0));
-  const seen = order.filter((r, i) => all || i < few || r.tank === chosen);
-  const choice = (of: Measure) => (
-    <Button
-      variant="small"
-      pressed={by === of}
-      tip={msg.sortBy(text.columns[of])}
-      action={() => sort(of)}
-    >
-      {text.columns[of]}
-    </Button>
-  );
+  const seen = list.filter((r, i) => all || i < few || r.tank === chosen);
+  const choice = (of: Order["by"]) => {
+    const active = order.by === of;
+    const name = of === "tank" ? msg.filters.tank : text.columns[of];
+    // Highest first, or from A to Z, unless the order is reversed.
+    const down = (of === "tank") === order.reverse;
+    const Sign = !active ? ArrowDownUp : down ? ArrowDown : ArrowUp;
+    return (
+      <Button
+        variant="small"
+        pressed={active}
+        // A header says its direction itself, but a button on a phone cannot.
+        label={narrow && active ? msg.orderOf(name, order.reverse) : undefined}
+        tip={active ? msg.reverse : msg.sortBy(name)}
+        action={() => sort({ by: of, reverse: active && !order.reverse })}
+      >
+        {(active || !narrow) && <Sign size={12} aria-hidden="true" />}
+        {name}
+      </Button>
+    );
+  };
   const cell = (row: TankStats, of: Measure) => {
     const { n, mean } = row[of];
     const sure = n >= enough;
@@ -54,7 +69,7 @@ export function StatsTable({ matches, chosen }: Props) {
       <td
         key={of}
         className={[
-          of === by && s.by,
+          (narrow || of === order.by) && s.by,
           !sure && s.few,
           sure && mean === best[of] && mean > 0 && s.best,
         ]
@@ -76,7 +91,7 @@ export function StatsTable({ matches, chosen }: Props) {
     <Story
       wide
       name={text.name}
-      finding={first && text.most[by](first.tank)}
+      finding={first && best[by] > 0 ? text.most[by](first.tank) : undefined}
       note={text.note(enough)}
     >
       {narrow && (
@@ -92,12 +107,17 @@ export function StatsTable({ matches, chosen }: Props) {
         {!narrow && (
           <thead>
             <tr>
-              <th scope="col">{msg.filters.tank}</th>
-              {measures.map((of) => (
+              {(["tank", ...measures] as const).map((of) => (
                 <th
                   key={of}
                   scope="col"
-                  aria-sort={by === of ? "descending" : undefined}
+                  aria-sort={
+                    order.by !== of
+                      ? undefined
+                      : (of === "tank") === order.reverse
+                        ? "descending"
+                        : "ascending"
+                  }
                 >
                   {choice(of)}
                 </th>
@@ -125,9 +145,9 @@ export function StatsTable({ matches, chosen }: Props) {
           ))}
         </tbody>
       </table>
-      {order.length > few && (
+      {list.length > few && (
         <Button open={all} action={() => showAll(!all)}>
-          {all ? msg.fewerTanks : msg.everyTank(order.length)}
+          {all ? msg.fewerTanks : msg.everyTank(list.length)}
         </Button>
       )}
     </Story>

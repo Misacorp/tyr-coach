@@ -91,13 +91,20 @@ export function statsOf(list: Brief[]) {
   };
 }
 export type TankStats = ReturnType<typeof statsOf>["rows"][number];
-/** The highest average first. Tanks with too few matches come after all others. */
-export const sorted = (rows: TankStats[], by: Measure) => {
-  const sure = (r: TankStats) => Number(r[by].n >= enough);
+export type Order = { by: Measure | "tank"; reverse: boolean };
+/** The highest average first, or the names from A to Z, and the other way when
+ * reversed. Tanks with too few matches come after all others both ways, and
+ * those without any number last. */
+export const sorted = (rows: TankStats[], { by, reverse }: Order) => {
+  const way = reverse ? -1 : 1;
+  if (by === "tank")
+    return [...rows].sort((a, b) => way * a.tank.localeCompare(b.tank));
+  const rank = ({ [by]: x }: TankStats) =>
+    x.n >= enough ? 0 : x.mean === null ? 2 : 1;
   return [...rows].sort(
     (a, b) =>
-      sure(b) - sure(a) ||
-      (b[by].mean ?? -1) - (a[by].mean ?? -1) ||
+      rank(a) - rank(b) ||
+      way * ((b[by].mean ?? 0) - (a[by].mean ?? 0)) ||
       b.matches - a.matches,
   );
 };

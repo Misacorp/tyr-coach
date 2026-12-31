@@ -4,7 +4,14 @@ import { type Brief, briefOf, joinBriefs } from "../src/brief.ts";
 import { moveOff } from "../src/data.ts";
 import { example } from "../src/example.ts";
 import type { Report } from "../src/report.ts";
-import { enough, sorted, statsOf, type Work, workOf } from "../src/stats.ts";
+import {
+  enough,
+  type Order,
+  sorted,
+  statsOf,
+  type Work,
+  workOf,
+} from "../src/stats.ts";
 
 const id = example.squadSuggestion.host;
 const off = moveOff(example);
@@ -73,13 +80,19 @@ test("only a tank with enough known matches leads", () => {
     ...many(4, "Helio", {}),
     played(null, { dealt: 9000 }),
   ]);
+  const order = (by: Order["by"], reverse = false) =>
+    sorted(rows, { by, reverse }).map((r) => r.tank);
   assert.equal(best.dealt, 1500);
   assert.equal(best.blocked, 0);
-  assert.deepEqual(
-    sorted(rows, "dealt").map((r) => r.tank),
-    ["Atlas", "Maul", "Helio"],
-  );
-  assert.deepEqual(sorted(rows, "wins")[0].wins, { n: enough, mean: 1 });
+  assert.deepEqual(order("dealt"), ["Atlas", "Maul", "Helio"]);
+  // The other way, a tank with too few matches still is no answer.
+  assert.deepEqual(order("dealt", true), ["Maul", "Atlas", "Helio"]);
+  assert.deepEqual(order("tank"), ["Atlas", "Helio", "Maul"]);
+  assert.deepEqual(order("tank", true), ["Maul", "Helio", "Atlas"]);
+  assert.deepEqual(sorted(rows, { by: "wins", reverse: false })[0].wins, {
+    n: enough,
+    mean: 1,
+  });
   const helio = rows.find((r) => r.tank === "Helio")!;
   assert.equal(helio.matches, enough + 3);
   assert.deepEqual(helio.dealt, { n: enough - 1, mean: 3000 });

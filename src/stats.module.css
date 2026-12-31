@@ -23,6 +23,10 @@
   padding-left: 0;
   text-align: left;
 }
+/* Its sign stands above the edge of the pictures. */
+.table thead th:first-child button {
+  margin-left: calc(-1 * var(--control));
+}
 .table th > div {
   display: flex;
   align-items: center;
@@ -40,7 +44,7 @@
   font-weight: var(--normal);
   line-height: var(--dense);
 }
-.table svg {
+.table td svg {
   display: block;
   width: 100%;
   height: var(--tight);

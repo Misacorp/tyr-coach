@@ -270,11 +270,11 @@ Tanks are seen from above. The hull turns with the hull and the gun with the gun
 
 ## Patterns: Stats and five graphs
 
-**Stats** stands at the top (owner's request, name and place of 31 December 2026). It answers in which tank the player does the most of something: damage, spotting, blocked, alive and wins. Each tank is a row, and a press on a column sorts them. The sentence above names the tank that leads. How each number is counted is in [replays](replays.md#stats).
+**Stats** stands at the top (owner's request, name and place of 31 December 2026). It answers in which tank the player does the most of something: damage, assist, blocked, alive and wins. Each tank is a row. **Every header sorts and has a sign for it**, and a second press turns the order around (owner's request of 31 December 2026). An arrow shows the direction of the active one. The sentence above names the tank that leads, whichever way the rows go. How each number is counted is in [replays](replays.md#stats).
 
 - Only the column that sorts has bars. Bars in all five made a wall of lines.
 - A phone shows one number for each tank, with the columns as buttons above.
-- Tanks with fewer than five known matches are gray, come last and never lead.
+- Tanks with fewer than five known matches are gray, come last both ways and never lead.
 - Eight tanks show at first. A chosen tank is always there and marked, and the filter for a tank does not hide the others, because there would be nothing to compare.
 
 Trade, Range, Opponents, Survival and Armor. What each one asks, its thresholds and the evidence are in [replays](replays.md#patterns). Choose the type of graph by the question:

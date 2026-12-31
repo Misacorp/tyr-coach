@@ -394,7 +394,7 @@ Added on 25 December 2026. All three are optional in a report. Older reports sta
 - **Totals arrive late**, by up to 2.1 seconds. Do not use them to order events.
 - **A last shell counts in full.** The total holds the whole damage of a shell that destroys a tank, but `hits` holds only the health it took. So never match a destroying hit by its amount.
 - **This explains most of the missing damage.** For the owner, `hits` name 25,184 of 33,059. Full last shells are 2,771 of the rest, and hits without a known shooter another 4,253.
-- **Assist** holds a flat 100 for the first sight of an opponent and a share of what teammates then hit. It may also hold damage on tanks with broken tracks.
+- **Assist** holds a flat 100 for the first sight of an opponent and a share of what teammates then hit. **Health given to teammates counts too, point for point.** On 31 December 2026, 160 matches had 330 heals by a teammate with running totals. In 328 the assist of the healer rose at that moment, and in 282 by exactly the healed amount. Of the 1,273 assist of an average Valor, 524 was recorded healing. Never call this number spotting. It may also hold damage on tanks with broken tracks.
 - **No reload is no proof of a loaded gun.** Opponents only have reloads while they are in sight.
 - Reloads use the server's clock. It drifts against the recording by up to 1.3 seconds in a match, so the decoder uses its latest update.
 - Totals show how much the other team did, also out of sight. A tip must not use that, because the player could not know it.
@@ -581,7 +581,7 @@ Stats (`src/stats.ts`, stats v1) holds the averages of each tank for one match. 
 | Column | What it counts | Known in |
 |---|---|---|
 | Damage | Total of the scoreboard, as everywhere else | 139 of 160 |
-| Spotting | The assist of the scoreboard, [explained here](#running-totals-reloads-and-height) | 139 |
+| Assist | The assist of the scoreboard, [explained here](#running-totals-reloads-and-height). It is not spotting alone. | 139 |
 | Blocked | Blocked damage of the scoreboard | 139 |
 | Alive | Seconds from the moment tanks could drive until the player fell. A survivor lives until the end, if the recording has a scoreboard. | 160 |
 | Wins | Share of the matches with a known result | 110 |

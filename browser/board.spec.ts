@@ -215,9 +215,10 @@ test("patterns answers five questions and filters by tank and map", async ({
   await expect(view.getByText(/^You dealt more than you took/)).toBeVisible();
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height });
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth),
-    ).toBe(width);
+    // The stats hear of a new width a moment later.
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+      .toBe(width);
     await clean(page);
     await page.screenshot({
       path: "test-results/patterns-" + width + ".png",

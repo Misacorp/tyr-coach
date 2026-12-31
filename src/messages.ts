@@ -350,6 +350,9 @@ export const msg = {
   early: "Not enough matches yet to say more",
   sort: "Sort by",
   sortBy: (name: string) => "Sort by " + name.toLowerCase(),
+  reverse: "Reverse the order",
+  orderOf: (name: string, reverse: boolean) =>
+    name + (reverse ? ", lowest first" : ", highest first"),
   everyTank: (n: number) => "Show all " + n + " tanks",
   fewerTanks: "Show fewer tanks",
   // One headline for each graph. It says what the matches show, not why.
@@ -358,20 +361,20 @@ export const msg = {
       name: "Stats",
       columns: {
         dealt: "Damage",
-        assist: "Spotting",
+        assist: "Assist",
         blocked: "Blocked",
         lived: "Alive",
         wins: "Wins",
       },
       most: {
         dealt: (tank: string) => "You deal the most damage in " + tank,
-        assist: (tank: string) => "Your spotting helps the most in " + tank,
+        assist: (tank: string) => "You assist the most in " + tank,
         blocked: (tank: string) => "You block the most damage in " + tank,
         lived: (tank: string) => "You stay alive the longest in " + tank,
         wins: (tank: string) => "You win most often in " + tank,
       },
       note: (n: number) =>
-        "Averages for one match. Alive counts from the start of the match. Spotting is what the game calls assist: opponents you saw first, and a share of what teammates then hit. Tanks with fewer than " +
+        "Averages for one match. Alive counts from the start of the match. Assist is the number of the game: opponents you saw first, a share of what teammates then hit, and health you gave to teammates. Tanks with fewer than " +
         n +
         " matches that hold a number are gray and never lead. This table keeps all tanks when you choose one above.",
     },
@@ -547,7 +550,7 @@ export const msg = {
   scoreColumns: [
     ["Matches", "Matches together in this session"],
     ["Damage", "Average damage a match"],
-    ["Spotting", "Average spotting assist a match"],
+    ["Assist", "Average assist a match: spotting and healing"],
     ["Survived", "Matches this player survived"],
   ],
   survivedOf: (n: number, of: number) => n + " of " + of,

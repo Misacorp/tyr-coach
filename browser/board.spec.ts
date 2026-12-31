@@ -1322,6 +1322,28 @@ const days = [1, 2, 3].map((n) =>
     ["Newport", "Oldham", "Midway"][n - 1],
   ),
 );
+/** Waits until the browser keeps this many matches. A match shows before it is
+ * saved, so that nobody waits, and a reload in between would lose it. */
+const stored = (page: Page, n: number) =>
+  expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const done = <T>(ask: IDBRequest<T>) =>
+          new Promise<T>((resolve, reject) => {
+            ask.onsuccess = () => resolve(ask.result);
+            ask.onerror = () => reject(ask.error);
+          });
+        // Opening one that is not there would make an empty one.
+        const all = await indexedDB.databases();
+        if (!all.some((x) => x.name === "tyr-coach")) return 0;
+        const db = await done(indexedDB.open("tyr-coach"));
+        const shelf = db.transaction("matches").objectStore("matches");
+        const found = await done(shelf.count());
+        db.close();
+        return found;
+      }),
+    )
+    .toBe(n);
 test("opened matches are still there after a reload, until forgotten", async ({
   page,
 }) => {
@@ -1331,6 +1353,7 @@ test("opened matches are still there after a reload, until forgotten", async ({
   await expect(view.getByText("Forget all matches")).toHaveCount(0);
   await load(page, days);
   await expect(page).toHaveTitle(/Midway/);
+  await stored(page, 3);
   await page.reload();
   await expect(page).toHaveTitle(/Midway/);
   await expect(page.getByText("Demo")).toHaveCount(0);
@@ -1348,6 +1371,7 @@ test("opened matches are still there after a reload, until forgotten", async ({
     ),
   });
   await expect(page).toHaveTitle(/Ravine/);
+  await stored(page, 4);
   await page.reload();
   await recent(page);
   await expect(rows).toHaveCount(4);

@@ -73,6 +73,13 @@ test("somebody new comes with the join link and leaves with their own", async ({
     document.dispatchEvent(new Event("visibilitychange")),
   );
   await expect(light).toHaveText(/^It works/);
+  // It lines up with the steps, and the way on is beside it.
+  const left = async (what: typeof light) => (await what.boundingBox())!.x;
+  const open = page.getByRole("button", { name: "Open Tyr Coach" });
+  expect(await left(light)).toBe(
+    await left(page.getByRole("listitem").first()),
+  );
+  expect(await left(open)).toBeGreaterThan((await left(light)) + 100);
   await clean(page);
   await page.screenshot({ path: "test-results/join-works.png" });
   for (const width of [390, 320]) {

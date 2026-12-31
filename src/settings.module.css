@@ -114,6 +114,24 @@
   max-width: none;
   color: var(--muted);
 }
+/* Whether it works, and the way on. */
+.next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--group);
+  width: 100%;
+  padding-top: var(--section);
+  border-top: var(--hair) solid var(--line);
+}
+.next > :first-child:not(:last-child) {
+  flex: 1 1 var(--sidebar);
+}
+.next > :last-child {
+  flex-grow: 1;
+  max-width: var(--sidebar);
+  margin-inline-start: auto;
+}
 /* The button goes below the link when both do not fit. */
 .copy {
   display: flex;

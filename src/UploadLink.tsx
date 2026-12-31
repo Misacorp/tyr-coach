@@ -63,7 +63,7 @@ export function UploadLink({ name = "", code, again, done }: Props) {
       <div className={s.copy}>
         {/* Not the field for the name with other words in it. */}
         <TextLine key="link" label={msg.uploadLink} value={link} />
-        <Button variant="primary" action={copy}>
+        <Button variant={copied ? "regular" : "primary"} action={copy}>
           {copied ? msg.copied : msg.copy}
         </Button>
       </div>

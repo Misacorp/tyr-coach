@@ -232,7 +232,9 @@ test("the bushes of the other team are a layer over the openings", async ({
   await enter(page, "ada");
   await page.goto("/#/openings?map=Ravine&from=south");
   const view = page.getByRole("region", { name: "Openings", exact: true });
-  const rings = view.getByRole("button", { name: /^Their bush, \d+% of/ });
+  const rings = view.getByRole("button", {
+    name: /^Enemies hide here in \d+% of/,
+  });
   const runs = view.locator("[data-run]");
   // Both are on the same map from the start.
   await expect(rings.first()).toBeVisible();
@@ -249,13 +251,27 @@ test("the bushes of the other team are a layer over the openings", async ({
   await expect(layers).toBeFocused();
 
   // A pointer alone opens nothing. A press opens the bush beside the map.
-  const side = view.getByRole("region", { name: /^Their bush/ });
+  const side = view.getByRole("region", { name: /^Enemies hide here/ });
   await rings.first().hover();
   await expect(side).toHaveCount(0);
+  // The title of both panels looks the same and stands at the same spot.
+  const look = () =>
+    view.locator("section header h3").evaluate((h) => {
+      const { font, color } = getComputedStyle(h);
+      const { x, y, height } = h.getBoundingClientRect();
+      return [font, color, x, y, height].join();
+    });
+  const before = await look();
   await rings.first().click();
-  await expect(side.getByText(/^Mostly \d:\d\d–\d:\d\d/)).toBeVisible();
   await expect(side.getByText(/% chance$/)).toBeVisible();
-  await expect(side.getByRole("list")).toContainText(/Light|Medium|Heavy/);
+  expect(await look()).toBe(before);
+  // Always all three, because one alone says nothing.
+  const key = side.getByRole("list");
+  await expect(key.getByRole("listitem")).toHaveText([
+    "Light",
+    "Medium",
+    "Heavy",
+  ]);
   await clean(page);
   // Its playhead is the clock of the page.
   const head = side.getByRole("slider", { name: "Time in the opening" });
@@ -266,10 +282,10 @@ test("the bushes of the other team are a layer over the openings", async ({
   await expect(view.getByText("2:30", { exact: true })).toHaveCount(2);
 
   // The distance is only there for a chosen tank, and the bush stays open.
-  await expect(side.getByText(/from beyond/)).toHaveCount(0);
   await view.getByRole("button", { name: "All tanks Tank" }).click();
   await page.getByRole("option").nth(1).click();
-  await expect(side.getByText(/from beyond \d+ m/)).toBeVisible();
+  await expect(key.getByRole("listitem").last()).toHaveText(/^\d+ m$/);
+  await expect(key.getByRole("img")).toBeVisible();
   await expect(view.getByText("2:30", { exact: true })).toHaveCount(2);
   // Closing leads back to the runs, and the keyboard to the ring.
   await side.getByRole("button", { name: "Close" }).click();

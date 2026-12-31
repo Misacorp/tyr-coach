@@ -4,13 +4,13 @@ import { chancesOf, span } from "../src/chances.ts";
 import type { Bush } from "../src/hides.ts";
 
 const bush = (starts: number, ...visits: Bush["visits"]): Bush => ({
-  ...{ x: 0, y: 0, share: 1, matches: 1, squad: 0, starts, visits },
+  ...{ x: 0, y: 0, share: 1, matches: 1, starts, visits },
 });
 const near = (a: number, b: number) =>
   assert.ok(Math.abs(a - b) < 0.01, a + "");
 
 test("the graph is the share of starts with somebody there", () => {
-  const { total, tanks, weights, peak, busy } = chancesOf(
+  const { total, tanks, weights, peak } = chancesOf(
     bush(
       4,
       { match: 0, from: 30, to: 90, tank: "Kestrel" },
@@ -24,7 +24,6 @@ test("the graph is the share of starts with somebody there", () => {
   near(total[span], 0);
   // Half the peak at the edges, because a stop is spread over some seconds.
   near(total[30], 0.28);
-  assert.ok(Math.abs(busy[0] - 30) <= 1 && Math.abs(busy[1] - 89) <= 1);
   near(tanks.find((x) => x.tank === "Maul")!.row[60], 0.25);
   // The weights stand on each other, so together they are the whole.
   for (const t of [20, 60, 88])

@@ -97,7 +97,7 @@ export function BushMarks(props: Props) {
         >
           <Button
             variant="spot"
-            label={msg.bushOf(share(bush.share))}
+            label={msg.hideHere(share(bush.share))}
             tip=""
             pressed={at === chosen}
             action={() => choose(at)}

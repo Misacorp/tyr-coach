@@ -52,15 +52,10 @@ export function chancesOf({ visits, starts }: Bush) {
     second(span + 1).map((t) => sum(some.map(({ row }) => row[t])));
   const total = add(all);
   const peak = Math.max(...total);
-  // The time around the peak with at least half its chance.
-  const busy = [total.indexOf(peak), total.indexOf(peak)];
-  while (total[busy[0] - 1] >= peak / 2) busy[0]--;
-  while (total[busy[1] + 1] >= peak / 2) busy[1]++;
   return {
     tanks: all,
     total,
     peak,
-    busy,
     weights: weights.map((weight) => ({
       weight,
       row: add(all.filter(({ tank }) => tanks[tank][0] === weight)),

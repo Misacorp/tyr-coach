@@ -103,8 +103,6 @@ export type Bush = Point & {
   // Of all starts from that side.
   share: number;
   matches: number;
-  // In how many of these it was somebody of the own squad.
-  squad: number;
   starts: number;
   // Every stop there, in seconds after the start. Matches are only numbered.
   visits: { match: number; from: number; to: number; tank: Tank | null }[];
@@ -114,8 +112,8 @@ export type Bush = Point & {
 export function usualBushes(list: Brief[], side: Spawn) {
   const starts = list.filter((b) => b.from === side && b.hides);
   let left = starts.flatMap((b, match) =>
-    b.hides!.map(([x, y, from, to, tank, squad]) => ({
-      ...{ match, x, y, from, to, tank, squad },
+    b.hides!.map(([x, y, from, to, tank]) => ({
+      ...{ match, x, y, from, to, tank },
     })),
   );
   const matches = (some: typeof left) => new Set(some.map((h) => h.match)).size;
@@ -136,7 +134,6 @@ export function usualBushes(list: Brief[], side: Spawn) {
       y: typical("y"),
       share: matches(best) / starts.length,
       matches: matches(best),
-      squad: matches(best.filter((h) => h.squad)),
       starts: starts.length,
       visits: best.map(({ match, from, to, tank }) => ({
         ...{ match, from, to, tank },

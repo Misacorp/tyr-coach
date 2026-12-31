@@ -1,15 +1,24 @@
 import { type Chances, span } from "./chances";
-import { clock, msg, share } from "./messages";
+import { clock, count, msg, share } from "./messages";
+import { loudWithin } from "./sight";
 import { TankIcon } from "./TankIcon";
+import type { Tank } from "./tanks";
 import { TimelineSlider } from "./ui/TimelineSlider";
 import s from "./openings.module.css";
-type Props = { chances: Chances; time: number; seek: (t: number) => void };
+type Props = {
+  chances: Chances;
+  time: number;
+  seek: (t: number) => void;
+  // What the player drives here. The yellow circle on the map is about it.
+  tank?: Tank;
+};
 // As many tanks as a glance takes in, and the least that is worth a row.
 const rows = 4,
   least = 0.005;
+const over = (time: number) => time > span;
 const percent = (part: number) => 100 * part + "%";
 /** Use when asking how likely somebody is in a bush at each moment, and in what. The playhead has the answer for its second. */
-export function BushGraph({ chances, time, seek }: Props) {
+export function BushGraph({ chances, time, seek, tank }: Props) {
   const { total, peak, weights, tanks } = chances;
   const at = Math.min(Math.floor(time), span);
   // Lines at round shares, with a little room above the peak.
@@ -31,24 +40,33 @@ export function BushGraph({ chances, time, seek }: Props) {
         .join("L") +
       "Z";
     floor = roof;
-    return { weight, d, known: row.some((n) => n >= least) };
+    return { weight, d };
   });
   const there = tanks
     .map(({ tank, row }) => ({ tank, now: row[at] }))
     .filter(({ now }) => now >= least)
     .sort((a, b) => b.now - a.now);
-  const over = time > span;
+  // The card is as high as its longest list, so nothing moves while it plays.
+  const most = Math.max(
+    ...total.map((_, t) => tanks.filter(({ row }) => row[t] >= least).length),
+  );
+  const listed = over(time) ? 0 : Math.min(there.length, rows + 1);
   return (
     <div className={s.chances}>
       <ul className={s.weights}>
-        {[...areas].reverse().map(
-          ({ weight, known }) =>
-            known && (
-              <li key={weight}>
-                <span className={s[weight]} />
-                {msg.weights[weight]}
-              </li>
-            ),
+        {/* All three, because one alone does not say what it means. */}
+        {weights.map(({ weight }) => (
+          <li key={weight}>
+            <span className={s[weight]} />
+            {msg.weights[weight]}
+          </li>
+        ))}
+        {tank && (
+          <li className={s.metres}>
+            <span />
+            {msg.metres(count(loudWithin(tank)))}
+            <TankIcon tank={tank} named />
+          </li>
         )}
       </ul>
       <div className={s.graph}>
@@ -97,13 +115,13 @@ export function BushGraph({ chances, time, seek }: Props) {
           }}
         >
           <b>
-            {over
+            {over(time)
               ? msg.opened
               : total[at] < least
                 ? msg.nobodyThere
                 : msg.someoneThere(share(total[at]))}
           </b>
-          {!over &&
+          {!over(time) &&
             there.slice(0, rows).map(({ tank, now }) => (
               <div key={tank}>
                 <TankIcon tank={tank} large />
@@ -111,9 +129,12 @@ export function BushGraph({ chances, time, seek }: Props) {
                 <span>{share(now)}</span>
               </div>
             ))}
-          {!over && there.length > rows && (
+          {!over(time) && there.length > rows && (
             <small>{msg.otherTanks(there.length - rows)}</small>
           )}
+          {Array.from({ length: Math.min(most, rows + 1) - listed }, (_, i) => (
+            <div key={i} aria-hidden="true" />
+          ))}
         </div>
       </div>
     </div>

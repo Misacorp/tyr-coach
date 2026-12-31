@@ -56,30 +56,21 @@
   height: 0;
   min-height: 100%;
 }
+/* As high with a button to close it as without. */
 .side header {
   display: flex;
   align-items: center;
   gap: var(--tight);
+  min-height: var(--target);
 }
 .side h3 {
   margin: 0;
   font-size: var(--body);
   line-height: var(--dense);
-}
-.side .theirs {
-  font-size: var(--heading);
+  text-wrap: balance;
 }
 .side header > button:last-child:not(:first-of-type) {
   margin-left: auto;
-}
-.hint,
-.facts {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--caption);
-}
-.hint {
-  color: var(--highlight);
 }
 .theirs {
   color: var(--opponent);
@@ -102,14 +93,28 @@
   color: var(--muted);
   font-size: var(--micro);
 }
+.weights {
+  flex-wrap: wrap;
+  gap: var(--tight) var(--group);
+}
 .weights li {
   display: flex;
+  white-space: nowrap;
   align-items: center;
   gap: var(--tight);
 }
 .weights span {
   width: var(--inset);
   height: var(--inset);
+}
+/* The yellow circle on the map, and whom it is for. */
+.weights .metres {
+  margin-left: auto;
+  color: var(--highlight);
+}
+.weights .metres span {
+  border: var(--ring) solid currentColor;
+  border-radius: var(--round);
 }
 .graph {
   flex: 1;
@@ -156,7 +161,6 @@
 .ticks {
   justify-content: space-between;
 }
-/* As high as its longest list, so nothing below it moves. */
 .below {
   position: relative;
 }
@@ -167,11 +171,14 @@
   align-content: start;
   gap: var(--tight);
   width: var(--roster);
-  min-height: calc(var(--graph) - var(--page));
   padding: var(--control);
   border: var(--hair) solid var(--line);
   background: var(--raised);
   font-size: var(--caption);
+}
+.card > div,
+.card > small {
+  min-height: var(--page);
 }
 .card > div {
   display: grid;

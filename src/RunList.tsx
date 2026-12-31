@@ -1,7 +1,7 @@
 import { msg } from "./messages";
 import { RunRow } from "./RunRow";
 import type { Run } from "./runs";
-import { Info } from "./ui/Info";
+import { SideHead } from "./SideHead";
 import s from "./openings.module.css";
 type Props = {
   // In the order of the list.
@@ -28,13 +28,9 @@ export function RunList(props: Props) {
   return (
     <section className={s.side} aria-label={title}>
       {runs.length ? (
-        <header>
-          <h3>{title}</h3>
-          {best && (
-            <Info label={msg.explain(msg.bestRun)}>{msg.aboutBest}</Info>
-          )}
+        <SideHead title={title}>
           {missing > 0 && <small>{msg.notLoadedRuns(missing)}</small>}
-        </header>
+        </SideHead>
       ) : (
         <p className={s.note}>{msg.noOpenings}</p>
       )}

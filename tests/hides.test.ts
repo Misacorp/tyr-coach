@@ -116,7 +116,7 @@ test("a bush counts once for each match, and only from that side", () => {
   // Two at 300 metres would not be a habit either.
   assert.equal(bushes.length, 1);
   const [bush] = bushes;
-  assert.deepEqual([bush.matches, bush.share, bush.squad], [3, 0.75, 1]);
+  assert.deepEqual([bush.matches, bush.share], [3, 0.75]);
   assert.deepEqual([bush.starts, bush.visits.length], [4, 4]);
   assert.deepEqual(bush.visits[0], {
     ...{ match: 0, from: 40, to: 60, tank: "Kestrel" },

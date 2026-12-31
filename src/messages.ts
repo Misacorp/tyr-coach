@@ -277,8 +277,6 @@ export const msg = {
   again: "Play again",
   bestRun: "Best run",
   longest: "Lasted longest",
-  aboutBest:
-    "A run you survived and won, with the most damage. If you fell in all of them, the one that lasted longest.",
   noOpenings: "No matches from this side fit.",
   noOpeningsYet: "No openings yet. They come with your matches.",
   notLoadedRuns: (n: number) => n + " did not load",
@@ -286,30 +284,28 @@ export const msg = {
   ownRuns: "Your runs",
   bushes: "Their bushes",
   aboutBushes: (n: number) =>
-    "Where teams that start on the other side stop in the first two minutes. It comes from your own team in " +
+    "Learned from your own team in " +
     n +
     (n === 1 ? " match" : " matches") +
-    " from there. The graph is how likely somebody is there at each moment.",
+    " that started on their side.",
   noBushes: (n: number) =>
     n < 5
       ? "Too few matches from the other side so far."
       : "No bush here is used again and again.",
   unknownBushes: "Nobody knows the bushes of this map yet.",
-  ofStarts: (share: string) => share + " of starts",
-  bushOf: (share: string) => "Their bush, " + share + " of starts",
-  mostly: (from: string, to: string) => "Mostly " + from + "–" + to,
+  hideHere: (share: string) => "Enemies hide here in " + share + " of matches",
   bushTime: "Time in the opening",
   weights: { light: "Light", medium: "Medium", heavy: "Heavy" },
   someoneThere: (share: string) => share + " chance",
   nobodyThere: "Nobody so far",
   opened: "The graph ends at 2:30",
   otherTanks: (n: number) => n + (n === 1 ? " other tank" : " other tanks"),
-  bySquad: (n: number) => "your squad " + n + (n === 1 ? " time" : " times"),
   safeFrom: (tank: string, range: string) =>
-    tank +
-    ": from beyond " +
+    "Shoot from more than " +
     range +
-    " m, a shot does not show you to this bush.",
+    " m away, outside the yellow circle, and nobody in this bush spots your " +
+    tank +
+    ".",
   metres: (n: string) => n + " m",
   filter: "Filter",
   filters: { since: "Time", tank: "Tank", map: "Map" },

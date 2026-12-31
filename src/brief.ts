@@ -12,6 +12,7 @@ import { shellsAt } from "./received.ts";
 import type { Report } from "./report.ts";
 import { scored, shotSummary } from "./shots.ts";
 import { standingOf, type Standing } from "./standing.ts";
+import { type Work, workOf } from "./stats.ts";
 import { type Spawn, spawnOf } from "./spawn.ts";
 import { type Squad, squadOf } from "./squad.ts";
 import { model, type Tank } from "./tanks.ts";
@@ -48,6 +49,9 @@ export type Brief = {
   sums: { dealt: number; taken: number } | null;
   // Damage dealt on the scoreboard.
   total: number | null;
+  // What the game counted for this player, also when they left after they
+  // fell. Missing in summaries from before 31 December 2026.
+  work?: Work;
   // The place in the order the own team fell. Eighth is last, or alive.
   place: number | null;
   // For each distance: dealt, taken, hits.
@@ -142,6 +146,7 @@ function make(m: Report): Brief {
     kinds: findings(m, host).map((f) => f.kind),
     sums: m.hits ? { dealt, taken } : null,
     total: scored(m, host, dealt),
+    work: workOf(m, host),
     place: placeOf(m, host),
     ranges,
     unseen,
@@ -198,6 +203,9 @@ export function joinBriefs(parts: { b: Brief; team: boolean }[]) {
   ];
   const outcome = all.find((b) => b.outcome)?.outcome ?? null;
   const total = all.find((b) => b.total !== null)?.total ?? null;
+  // Each number from the first recording that knows it.
+  const counted = (of: keyof Work) =>
+    all.find((b) => typeof b.work?.[of] === "number")?.work![of] ?? null;
   const mates = [first, ...more].filter((b) => b.squad);
   // The one that knows how everybody ended. The other team never sees it.
   const told = mates.find((b) => b.squad!.whole) ?? mates[0];
@@ -206,6 +214,14 @@ export function joinBriefs(parts: { b: Brief; team: boolean }[]) {
     outcome,
     standing: outcome ? null : first.standing,
     total: total && Math.max(total, first.sums?.dealt ?? 0),
+    ...(all.some((b) => b.work) && {
+      work: {
+        dealt: counted("dealt"),
+        assist: counted("assist"),
+        blocked: counted("blocked"),
+        lived: counted("lived"),
+      },
+    }),
     squad: told ? onClock(told, first) : null,
     place: first.place ?? more.find((b) => b.place !== null)?.place ?? null,
   };

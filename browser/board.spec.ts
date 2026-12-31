@@ -207,7 +207,8 @@ test("patterns answers five questions and filters by tank and map", async ({
     .getByRole("link", { name: "Patterns" })
     .click();
   const view = page.getByRole("region", { name: "Patterns" });
-  await expect(view.getByRole("heading", { level: 3 })).toHaveCount(5);
+  // The stats and five graphs.
+  await expect(view.getByRole("heading", { level: 3 })).toHaveCount(6);
   await expect(
     view.getByRole("img", { name: /^1 win · 2 losses · 1 without/ }),
   ).toBeVisible();
@@ -254,6 +255,46 @@ test("patterns answers five questions and filters by tank and map", async ({
     page.getByRole("heading", { name: "Ranger on Oldham", level: 2 }),
   ).toBeVisible();
   await expect(page.getByText("Defeat")).toBeVisible();
+});
+test("the stats show the best tanks first, and all of them on request", async ({
+  page,
+}) => {
+  const tanks =
+    "Maul Atlas Helio Fuse Kestrel Ranger Valor Rook Tempest Ikarus";
+  const list = tanks.split(" ").flatMap((tank, i) =>
+    // The last one has the best matches, but only two of them.
+    Array.from({ length: i === 9 ? 2 : 5 }, (_, k) => {
+      const day = String(10 + k).padStart(2, "0");
+      const m = structuredClone(
+        dated(10 * i + k + 1, `2026-01-${day}T1${i}:00:00`, "Newport"),
+      );
+      m.roster!.p1.tank = tank as never;
+      m.players.find((p) => p.id === "p1")!.damage = 3000 - 100 * i;
+      if (i === 9) m.players.find((p) => p.id === "p1")!.damage = 4000;
+      return m;
+    }),
+  );
+  await load(page, list);
+  await page.goto("/#/patterns");
+  const table = page.getByRole("table", { name: "Stats" });
+  const rows = table.locator("tbody tr");
+  await expect(rows).toHaveCount(8);
+  await expect(rows.first()).toContainText("Maul");
+  await expect(
+    page.getByRole("heading", { name: "You deal the most damage in Maul" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Show all 10 tanks" }).click();
+  await expect(rows).toHaveCount(10);
+  await expect(rows.last()).toContainText("Ikarus");
+  await expect(rows.last()).toContainText("4,000");
+  await clean(page);
+  await page.screenshot({ path: "test-results/stats-many.png" });
+  // A chosen tank is always there.
+  await page.getByRole("button", { name: "Show fewer tanks" }).click();
+  await expect(rows).toHaveCount(8);
+  await page.goto("/#/patterns?tank=Ikarus");
+  await expect(rows).toHaveCount(9);
+  await expect(rows.last()).toContainText("Ikarus");
 });
 test("back returns to what was left, with its filter, place and time", async ({
   page,

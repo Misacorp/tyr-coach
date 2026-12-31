@@ -122,6 +122,7 @@ export function madeUp(name: string, now: Date, most: number): Report[] {
   // Rolls of its own, so that the matches stay the same with and without them.
   const roll = dice(most * 104729);
   const sneak = dice(most * 1299709);
+  const work = dice(most * 15485863);
   const start = new Date(now);
   start.setMinutes(start.getMinutes() - 20);
   return Array.from({ length: most }, (_, i) => {
@@ -183,6 +184,11 @@ export function madeUp(name: string, now: Date, most: number): Report[] {
       ...{ blocked: 0, assist: p.id === seats[1] ? 1240 : 0 },
       ...(p.id === seats[1] || p.id === healer ? { damage: 430 } : {}),
       ...(p.id === host && healer && seats[1] ? { damage: 1970 } : {}),
+      // Too little for a card of the squad.
+      ...(p.id === host && {
+        blocked: Math.floor(work() * 190),
+        assist: Math.floor(work() * 280),
+      }),
     }));
     return next() < 0.15 ? cut(m, 120 + Math.floor(next() * 80)) : m;
   });

@@ -280,6 +280,14 @@ test("the bushes of the other team are a layer over the openings", async ({
   await expect(side).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(side).toHaveCount(0);
+  // A press on another bush opens that one, and one beside them all closes it.
+  await rings.first().click();
+  await rings.nth(1).click();
+  await expect(side).toBeVisible();
+  await view
+    .getByRole("img", { name: "Every opening on the map" })
+    .click({ position: { x: 10, y: 200 } });
+  await expect(side).toHaveCount(0);
 
   // Nobody knows the bushes of a map without a picture.
   await page.goto("/#/openings?map=Dunes");
@@ -319,6 +327,50 @@ test("the bushes of the other team are a layer over the openings", async ({
     }
   }
   expect(broken).toEqual([]);
+});
+test("the stats compare the tanks of a player", async ({ page }) => {
+  await enter(page, "ada");
+  await page.goto("/#/patterns");
+  const table = page.getByRole("table", { name: "Stats" });
+  const rows = table.locator("tbody tr");
+  await expect(rows.first()).toBeVisible();
+  const answer = page.getByRole("heading", { name: /^You / }).first();
+  await expect(answer).toHaveText(/^You deal the most damage in \w+$/);
+  await expect(table.locator("[aria-sort]")).toHaveText("Damage");
+  // The answer names the tank at the top, whatever sorts them.
+  for (const [name, words] of [
+    ["Alive", /^You stay alive the longest in/],
+    ["Blocked", /^You block the most damage in/],
+  ] as const) {
+    await table.getByRole("button", { name }).click();
+    await expect(answer).toHaveText(words);
+    const tank = (await answer.textContent())!.split(" ").at(-1)!;
+    await expect(rows.first()).toContainText(tank);
+  }
+  await clean(page);
+  // The filter for a tank marks its row, and the others stay.
+  const all = await rows.count();
+  await page.goto("/#/patterns?tank=Maul");
+  await expect(rows.nth(1)).toBeVisible();
+  expect(await rows.count()).toBeGreaterThanOrEqual(all);
+  for (const width of [1280, 1024, 600, 390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(rows.first().getByRole("cell")).toHaveCount(
+      width > 600 ? 5 : 1,
+    );
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+      )
+      .toBe(0);
+    await page.screenshot({ path: "test-results/stats-" + width + ".png" });
+  }
+  await page
+    .getByRole("toolbar", { name: "Sort by" })
+    .getByRole("button", { name: "Wins" })
+    .click();
+  await expect(rows.first().getByRole("cell")).toHaveText(/%|—/);
+  await clean(page);
 });
 test("a match leads to the openings from its side", async ({ page }) => {
   await enter(page, "ada");

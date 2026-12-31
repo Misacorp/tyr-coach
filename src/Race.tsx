@@ -113,7 +113,14 @@ export function Race(props: Props) {
       // On its ring as well as in its panel.
       onKeyDown={(e) => e.key === "Escape" && bush && shut()}
     >
-      <div className={s.field} ref={field}>
+      <div
+        className={s.field}
+        ref={field}
+        // Anywhere on the map but on a bush. The keyboard has Escape.
+        onClick={(e) =>
+          (e.target as Element).closest("button") || pick(undefined)
+        }
+      >
         <RunMap
           map={map}
           view={view}

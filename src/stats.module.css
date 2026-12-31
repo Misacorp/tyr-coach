@@ -1,0 +1,83 @@
+/* One row for each tank. The column that sorts them has bars. */
+.table {
+  width: 100%;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: var(--caption);
+  font-variant-numeric: tabular-nums;
+}
+.table th,
+.table td {
+  padding: var(--tight) var(--control);
+  border-top: var(--hair) solid var(--line);
+  text-align: right;
+}
+.table thead th {
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  font-size: var(--micro);
+}
+.table tr > th:first-child {
+  width: 24%;
+  padding-left: 0;
+  text-align: left;
+}
+.table th > div {
+  display: flex;
+  align-items: center;
+  gap: var(--control);
+}
+.table th img {
+  width: var(--touch);
+  height: var(--page);
+  object-fit: contain;
+}
+.table small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--micro);
+  font-weight: var(--normal);
+  line-height: var(--dense);
+}
+.table svg {
+  display: block;
+  width: 100%;
+  height: var(--tight);
+  margin-top: var(--tight);
+  background: var(--canvas);
+  /* It keeps its room, so that the numbers of a row stay on one line. */
+  visibility: hidden;
+}
+.table .by svg {
+  visibility: visible;
+}
+.table rect {
+  fill: var(--friendly);
+}
+.table .few {
+  color: var(--muted);
+}
+.table .few rect {
+  fill: var(--guide);
+}
+.table .best {
+  color: var(--primary);
+  font-weight: var(--bold);
+}
+.table .best rect {
+  fill: var(--primary);
+}
+.chosen > * {
+  background: var(--raised);
+}
+.choices > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tight);
+}
+@media (max-width: 600px) {
+  .table tr > th:first-child {
+    width: 60%;
+  }
+}

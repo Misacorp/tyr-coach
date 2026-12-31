@@ -102,7 +102,7 @@ Everything in the menu reaches from edge to edge, the logo too, so that the whol
 | Recent matches | Which match was that?        | Every match, a page of 20 at a time, with a quick look at the one under the pointer           |
 | Report         | How did this match go?       | Result, one tip to try and one to repeat, dealt against taken, an action replay of the moment |
 | Replay         | What exactly happened there? | The map as large as possible, one tank and its fights beside it, tips on the timeline         |
-| Patterns       | What keeps happening?        | Five graphs, for any tank, map and time                                                       |
+| Patterns       | What keeps happening?        | Stats for each tank, and five graphs, for any tank, map and time                              |
 | Openings       | Which way out works best?    | Every start from one side of a map, all at once, and the bushes of the other side             |
 | Settings       | Who am I here?               | The player, own insights, and signing out                                                     |
 
@@ -268,7 +268,14 @@ Speaking instead of writing is [planned](voice.md).
 
 Tanks are seen from above. The hull turns with the hull and the gun with the gun, so "Turned toward the fire" can be seen without another indicator. Do not add arrows or cones for direction. Tanks are drawn far larger than the map's scale but keep their sizes to each other. The outline carries the side (lime, blue, salmon) and its bright part the health, from left to right on the screen. A report from before version 16 has no directions and shows the pictures from the side.
 
-## Patterns: five graphs
+## Patterns: Stats and five graphs
+
+**Stats** stands at the top (owner's request, name and place of 31 December 2026). It answers in which tank the player does the most of something: damage, spotting, blocked, alive and wins. Each tank is a row, and a press on a column sorts them. The sentence above names the tank that leads. How each number is counted is in [replays](replays.md#stats).
+
+- Only the column that sorts has bars. Bars in all five made a wall of lines.
+- A phone shows one number for each tank, with the columns as buttons above.
+- Tanks with fewer than five known matches are gray, come last and never lead.
+- Eight tanks show at first. A chosen tank is always there and marked, and the filter for a tank does not hide the others, because there would be nothing to compare.
 
 Trade, Range, Opponents, Survival and Armor. What each one asks, its thresholds and the evidence are in [replays](replays.md#patterns). Choose the type of graph by the question:
 
@@ -286,8 +293,8 @@ Tried and dropped. Do not bring these back without new evidence:
 
 - **Small cards with a number and a line.** The owner: they "say pretty much nothing useful" at first glance. Ten matches in several tanks do not make a trend.
 - **Compare**. It mixed damage from hiding, team health and spacing on one page and answered no question.
-- **Lists by map or tank.** The filters answer that.
-- **Damage per minute**, **win rate**, **assist** and **time near teammates**. The reasons are in [replays](replays.md#patterns).
+- **Lists by map.** The filters answer that. Lists by tank came back as Stats, because by then 160 matches made a comparison possible.
+- **Damage per minute** and **time near teammates**. The reasons are in [replays](replays.md#patterns).
 - **A picker for backgrounds**, and the label "Private · Names visible".
 
 Marks of matches in a graph are one stop for the keyboard, with arrow keys inside (`src/ui/Steps.tsx`). Trade shows the latest 30 matches and Survival the latest 60, and both say so. The sentence above a graph counts all of them.
@@ -307,7 +314,7 @@ All own matches from one side of a map play at the same time, like the attempts 
 - A row or a tank under the pointer dims all others, and a press keeps it. A pointer at rest chooses nothing, because rows and tanks move under it. The small button in a row opens the replay.
 - **Their bushes** are a layer over the same map (owner's decision of 31 December 2026). They show where the other team hides in the first two minutes. Each side of a map is learned from the own team: whenever it starts in the north, all eight tanks show where northern teams stop. Runs and bushes are both on at first, and each can be switched off under "Show on the map". The zoom fits both, so it does not change with a layer.
   - A ring for each bush that somebody used in at least three matches, at most six. The number is the share of all starts from that side. A ring fills with the chance that somebody is there now.
-  - A pointer alone does nothing. A press opens the bush beside the map, in place of the list of runs, and the X in the corner or Escape closes it. The time stops, at the busiest moment when nobody is there now.
+  - A pointer alone does nothing. A press opens the bush beside the map, in place of the list of runs, and the X in the corner, Escape or a press beside the bushes closes it (owner's request of 31 December 2026). The time stops, at the busiest moment when nobody is there now.
   - **The graph** answers how likely somebody is there at each moment, and in what. Light, medium and heavy tanks stand on each other in three steps of the color of the other team, so the top edge is the chance of all. Its playhead is the clock of the page, so the runs move with it. A card under the playhead names the likeliest four tanks of that second.
   - **The distance only shows for a chosen tank.** It is a second question. With a tank in the filter, a yellow circle around the open bush is how far a tank in it can spot that tank right after a shot, and one line beside the map says the same. The bush stays open while the tank changes.
   - "Your squad" says how often it was the own squad, because the habits of friends say less about strangers.

@@ -573,3 +573,19 @@ Left out after a look at the first ten matches:
 - Tips over time: the main page already shows how often a tip came back.
 
 Ten matches are few. Each headline reports what happened, not why, and none compares early matches with late ones.
+
+### Stats
+
+Stats (`src/stats.ts`, stats v1) holds the averages of each tank for one match. Win rate and assist were left out of the graphs above when ten matches held few of them. On 31 December 2026, the 160 matches of the owner held 110 results and 139 totals.
+
+| Column | What it counts | Known in |
+|---|---|---|
+| Damage | Total of the scoreboard, as everywhere else | 139 of 160 |
+| Spotting | The assist of the scoreboard, [explained here](#running-totals-reloads-and-height) | 139 |
+| Blocked | Blocked damage of the scoreboard | 139 |
+| Alive | Seconds from the moment tanks could drive until the player fell. A survivor lives until the end, if the recording has a scoreboard. | 160 |
+| Wins | Share of the matches with a known result | 110 |
+
+**A player who fell and left early has final totals too.** The running totals of the game stop when a tank is destroyed, apart from what arrives late, so the last one within the recording counts when it went on for at least 3 seconds. That adds 26 of the 47 matches without a scoreboard. For 896 tanks that fell in matches with a scoreboard, the total 3 seconds after the fall was the final one for damage in 887, for assist in 855 and for blocked in 896. All that was missing is 0.1% of the damage and 2.3% of the assist. Teammates still hit opponents that the player spotted. A player who was alive when such a recording stopped has no total, because it could still grow.
+
+Each number is averaged over the matches where it is known. A tank needs five of those to lead a column. Below that, one good match decides: Tricera won both of its two matches and would lead the wins. Several recordings of one match fill in what the first one does not know. A summary from before that date has only the scoreboard's damage and the result.

@@ -2,7 +2,7 @@ import { useEffect, useMemo } from "react";
 import { ArmorGraph } from "./ArmorGraph";
 import type { Brief } from "./brief";
 import { FallGraph } from "./FallGraph";
-import { type Filter } from "./filter";
+import { type Filter, filtered } from "./filter";
 import { Filters } from "./Filters";
 import { newest } from "./history";
 import { useFiltered } from "./hooks/useFiltered";
@@ -11,6 +11,7 @@ import { Mark } from "./Mark";
 import { count, msg } from "./messages";
 import { RangeGraph } from "./RangeGraph";
 import { RivalGraph } from "./RivalGraph";
+import { StatsTable } from "./StatsTable";
 import { TradeGraph } from "./TradeGraph";
 import b from "./board.module.css";
 import h from "./home.module.css";
@@ -32,13 +33,19 @@ const kinds: End[] = [
 const sure = (b: End) => (b.standing === "even" ? null : b.standing);
 /** Use when a player looks back at all their matches, for one tank or map. */
 export function Patterns({ matches, filter, choose }: Props) {
-  const { more, older } = matches;
+  const { list, more, older } = matches;
+  const { tank, map, since } = filter;
   // A pattern needs every match, but only a line about each.
   useEffect(() => {
     if (more) older("all");
   }, [more]);
   const found = useFiltered(matches, filter).shown;
   const shown = useMemo(() => newest(found).reverse(), [found]);
+  // It compares the tanks, so the choice of one does not hide the others.
+  const every = useMemo(
+    () => filtered(list, { map, since }),
+    [list, map, since],
+  );
   const ends = kinds.map((end) => ({
     end,
     n: shown.filter((m) => m.outcome === end.outcome && sure(m) === sure(end))
@@ -72,6 +79,7 @@ export function Patterns({ matches, filter, choose }: Props) {
       </div>
       {shown.length ? (
         <div className={[h.group, s.stories].join(" ")}>
+          <StatsTable matches={every} chosen={tank} />
           <TradeGraph matches={shown} />
           <RangeGraph matches={shown} />
           <RivalGraph matches={shown} />

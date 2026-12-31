@@ -352,8 +352,33 @@ export const msg = {
   noOutcome: "No result",
   noWinner: "Winner unknown",
   early: "Not enough matches yet to say more",
+  sort: "Sort by",
+  sortBy: (name: string) => "Sort by " + name.toLowerCase(),
+  everyTank: (n: number) => "Show all " + n + " tanks",
+  fewerTanks: "Show fewer tanks",
   // One headline for each graph. It says what the matches show, not why.
   stories: {
+    stats: {
+      name: "Stats",
+      columns: {
+        dealt: "Damage",
+        assist: "Spotting",
+        blocked: "Blocked",
+        lived: "Alive",
+        wins: "Wins",
+      },
+      most: {
+        dealt: (tank: string) => "You deal the most damage in " + tank,
+        assist: (tank: string) => "Your spotting helps the most in " + tank,
+        blocked: (tank: string) => "You block the most damage in " + tank,
+        lived: (tank: string) => "You stay alive the longest in " + tank,
+        wins: (tank: string) => "You win most often in " + tank,
+      },
+      note: (n: number) =>
+        "Averages for one match. Alive counts from the start of the match. Spotting is what the game calls assist: opponents you saw first, and a share of what teammates then hit. Tanks with fewer than " +
+        n +
+        " matches that hold a number are gray and never lead. This table keeps all tanks when you choose one above.",
+    },
     trade: {
       name: "Trade",
       ahead: (n: number, of: number, open: boolean) =>

@@ -6,7 +6,7 @@ Tyr Coach reads replays from [Tyr](https://www.playtyr.com/), a team tank game, 
 
 - **Home** shows how your last match went, with at most one thing to repeat and one to try. The map beside them plays the moment each tip is about.
 - **The replay** shows the whole match from above: who was spotted, who shot whom, how much it hurt and where the match turned.
-- **Patterns** looks for habits over many matches, such as the range where you lose fights or the tanks that beat you.
+- **Patterns** looks for habits over many matches, such as the range where you lose fights or the tanks that beat you. Its stats show which tank you do best in.
 - **Squad cards** show what you and your friends did best in a session.
 
 The tips come from fixed rules, tested on real matches. No language model is involved.

@@ -144,9 +144,14 @@
   .marked img {
     width: var(--page);
   }
+  .marked {
+    position: relative;
+  }
+  /* Inside the button, or a long word would make the page wider. */
   .marked > span,
   .marked > svg:last-child {
     position: absolute;
+    inset: 0;
     clip-path: inset(50%);
   }
 }
@@ -269,7 +274,7 @@
 .spot {
   display: block;
   width: 100%;
-  height: var(--target);
+  height: 100%;
   padding: 0;
   border: 0;
   background: transparent;

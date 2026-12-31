@@ -17,6 +17,9 @@ type Props = {
   // What the player drives here, when that is known.
   tank?: Tank;
 };
+/** So far from the edge of the map that a finger hits it, but not a neighbor. */
+const edge = (from: number, room: number) =>
+  "calc(" + from / 8 + "% - min(var(--target) / 2, " + room / 8 + "%))";
 /** Use when a map shows which bushes the other team likes. The number is the share of starts, and a ring fills with the chance that somebody is there now. */
 export function BushMarks(props: Props) {
   const { bushes, view, time, chosen, choose, tank } = props;
@@ -34,6 +37,20 @@ export function BushMarks(props: Props) {
         (o.x > p.x || (o.x === p.x && o.at > p.at)),
     ),
   }));
+  // Half the way to the next one above or below that has its number on the same
+  // side, so that each can be pressed.
+  const room = (at: number, way: 1 | -1) =>
+    Math.min(
+      ...spots
+        .filter(
+          (o) =>
+            o.left === spots[at].left &&
+            Math.abs(o.x - spots[at].x) < 60 &&
+            way * (o.y - spots[at].y) > 0,
+        )
+        .map((o) => Math.abs(o.y - spots[at].y) / 2),
+      800,
+    );
   const open = tank && spots.find(({ at }) => at === chosen);
   const top = Math.max(...bushes.map((x) => x.chances.peak));
   return (
@@ -70,7 +87,12 @@ export function BushMarks(props: Props) {
           className={left ? s.left : undefined}
           style={{
             /* frontend-ignore token -- the place of the bush on the map */
-            inset: [y / 8 + "%", "auto", "auto", x / 8 + "%"].join(" "),
+            inset: [
+              edge(y, room(at, -1)),
+              "auto",
+              edge(800 - y, room(at, 1)),
+              x / 8 + "%",
+            ].join(" "),
           }}
         >
           <Button

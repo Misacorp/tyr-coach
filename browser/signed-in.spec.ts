@@ -312,6 +312,11 @@ test("the bushes of the other team are a layer over the openings", async ({
       .toBe(true);
     await page.screenshot({ path: "test-results/bushes-" + width + ".png" });
     await side.getByRole("button", { name: "Close" }).click();
+    // Bushes close together do not cover each other.
+    for (const ring of await rings.all()) {
+      await ring.click();
+      await expect(ring).toHaveAttribute("aria-pressed", "true");
+    }
   }
   expect(broken).toEqual([]);
 });

@@ -14,6 +14,7 @@ import {
   senderOf,
   unreadOf,
 } from "./pool.ts";
+import { makeLink, senderOfAccount, sendingOf, takeBack } from "./senders.ts";
 import { base64, seal, unseal } from "./session.ts";
 
 const discord = "https://discord.com";
@@ -170,11 +171,11 @@ export async function viewer(
   const url = new URL(request.url);
   const { method } = request;
   const path =
-    /^\/(sign-in|signed-in|sign-out|activity|players|mine|mine\/([0-9a-f]{64})|player\/(\d{1,15})|insights|insights\/about\/([a-z]{2,20}))$/.exec(
+    /^\/(sign-in|signed-in|sign-out|activity|players|mine|mine\/([0-9a-f]{64})|player\/(\d{1,15})|insights|insights\/about\/([a-z]{2,20})|uploads|uploads\/(link|[0-9a-f]{64}))$/.exec(
       url.pathname,
     );
   if (!path) return;
-  const [, page, hash, chosen, about] = path;
+  const [, page, hash, chosen, about, upload] = path;
   const inside = insideOf(env);
   if (page === "activity" && !inside) return;
   // Another site must not be able to change anything.
@@ -191,8 +192,17 @@ export async function viewer(
   }
   if (page === "activity") {
     if (method !== "POST" || from !== inside) return reply(405);
-  } else if (chosen || about ? method !== "PUT" || !ours : method !== "GET")
-    return reply(405);
+  } else {
+    const right =
+      chosen || about
+        ? "PUT"
+        : upload
+          ? upload === "link"
+            ? "POST"
+            : "DELETE"
+          : "GET";
+    if (method !== right || (right !== "GET" && !ours)) return reply(405);
+  }
   if (page === "sign-in" || page === "signed-in" || page === "activity") {
     // Strangers get here, and it makes us ask Discord something.
     const place = request.headers.get("cf-connecting-ip") ?? "";
@@ -215,6 +225,16 @@ export async function viewer(
     const name = (url.searchParams.get("name") ?? "").slice(0, 128);
     return Response.json(await find(env.DB, name), { headers: base });
   }
+  // Before the question who this is: nobody finds a player without matches.
+  if (page === "uploads")
+    return Response.json(await sendingOf(env.DB, id), { headers: base });
+  if (upload === "link") {
+    const link = await makeLink(env.DB, id, request);
+    return typeof link === "number"
+      ? reply(link)
+      : Response.json({ link }, { headers: base });
+  }
+  if (upload) return reply(await takeBack(env, id, upload));
   const player = await playerOf(env.DB, id);
   // Signed in, but has not said yet who it is.
   if (!player) return Response.json({}, { status: 403, headers: base });
@@ -239,7 +259,11 @@ export async function viewer(
               Math.max(1, Number(ask("most")) || pageSize),
             ),
           }),
-      unreadOf(env.DB, sendersNamed(env.PEOPLE, player.name), now),
+      unreadOf(
+        env.DB,
+        [...sendersNamed(env.PEOPLE, player.name), senderOfAccount(id)],
+        now,
+      ),
     ]);
     const body = { name: player.name, now, ...found, unread };
     return Response.json(body, { headers: base });

@@ -15,7 +15,7 @@ It runs in a browser on a computer or a phone, and inside Discord as an Activity
 
 ## Use it
 
-Sign in with Discord at [tyr-coach.misacorp.dev](https://tyr-coach.misacorp.dev) and pick your player. Your matches show up when you or a teammate sends replays with the [uploader for Windows](https://github.com/Misacorp/tyr-coach-uploader). Sending needs a key from the owner, because it uses paid storage.
+Sign in with Discord at [tyr-coach.misacorp.dev](https://tyr-coach.misacorp.dev) and pick your player. Your matches show up when you or a teammate sends replays with the [uploader for Windows](https://github.com/Misacorp/tyr-coach-uploader). To send, open the join link of the owner once and get an upload link of your own. Not everybody gets that link, because sending uses paid storage.
 
 You can also run it yourself and drop `.replay` files into the window. The browser reads them, and nothing is uploaded.
 

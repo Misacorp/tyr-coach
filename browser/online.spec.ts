@@ -31,6 +31,9 @@ function pageOf(matches: Match[], query: URLSearchParams) {
 async function serve(page: Page, matches: Match[]) {
   // Nobody wrote anything yet.
   await page.route(/\/insights$/, (route) => route.fulfill({ json: [] }));
+  await page.route(/\/uploads$/, (route) =>
+    route.fulfill({ json: { sent: [] } }),
+  );
   await page.route(/\/mine(\?|$)/, (route) =>
     route.fulfill({
       json: {

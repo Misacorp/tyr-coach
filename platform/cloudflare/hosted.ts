@@ -1,12 +1,13 @@
 // The hosted part on Cloudflare's free plan. It never sees a replay: it gives
 // out addresses in S3 for one file each, and keeps the reports made from them.
-import { sha256 } from "../shared/replay.ts";
+import { hashOf } from "../shared/key.ts";
 import { limits, reasons } from "../shared/limits.ts";
 import { type Keys, presign } from "../shared/sign.ts";
 import { header, unpack } from "../shared/seats.ts";
 import { count, dayOf } from "./count.ts";
 import { allInsights } from "./insights.ts";
 import { forget, remember } from "./pool.ts";
+import { manageSenders, nameOfSender, senderWith } from "./senders.ts";
 import { viewer } from "./viewer.ts";
 
 // Only what is used here of the runtime's own types.
@@ -60,17 +61,19 @@ const reply = (status: number) =>
   new Response(null, { status, headers: fresh });
 
 /** Whose key this is. The key itself is stored nowhere. */
-async function personOf(request: Request, people: string) {
+async function personOf(request: Request, { PEOPLE, DB }: Env) {
   const key = /^Bearer (\S{8,200})$/.exec(
     request.headers.get("authorization") ?? "",
   )?.[1];
   if (!key) return;
   // Hashes of long random keys. How long the search takes tells nothing useful.
-  const hash = await sha256(new TextEncoder().encode(key));
+  const hash = await hashOf(key);
   const found = Object.entries(
-    JSON.parse(people) as Record<string, Person>,
+    JSON.parse(PEOPLE) as Record<string, Person>,
   ).find(([, person]) => person.key === hash);
-  return found && { name: found[0], player: found[1].player };
+  if (found) return { name: found[0], player: found[1].player };
+  // Or somebody who made their own link in the app.
+  return senderWith(DB, hash);
 }
 
 async function room(db: Env["DB"], person: string) {
@@ -145,10 +148,11 @@ async function answer(
   )
     .bind(person, hash)
     .first<{ state: string }>();
-  const { player } =
-    (JSON.parse(env.PEOPLE) as Record<string, Person>)[person] ?? {};
-  // Never asked for, read already, or the person is gone.
-  if (!row || row.state === "read" || !player) return reply(404);
+  const player =
+    (JSON.parse(env.PEOPLE) as Record<string, Person>)[person]?.player ??
+    (await nameOfSender(env.DB, person));
+  // Never asked for, read already, taken back, or the person is gone.
+  if (!row || /^(read|removed)$/.test(row.state) || !player) return reply(404);
   if (request.method === "GET")
     return Response.json({ player }, { headers: fresh });
   if (request.method !== "PUT") return reply(405);
@@ -192,7 +196,7 @@ async function manage(request: Request, env: Env, url: URL) {
   if (url.pathname === "/reports" && method === "GET") {
     const { results } = await env.DB.prepare(
       `SELECT person, hash, state, at FROM replays
-       WHERE at > ? AND state <> 'asked' ORDER BY at LIMIT 500`,
+       WHERE at > ? AND state NOT IN ('asked', 'removed') ORDER BY at LIMIT 500`,
     )
       .bind(Number(url.searchParams.get("after")) || 0)
       .all();
@@ -202,6 +206,9 @@ async function manage(request: Request, env: Env, url: URL) {
     const after = Number(url.searchParams.get("after")) || 0;
     return Response.json(await allInsights(env.DB, after), { headers: fresh });
   }
+  const about = await manageSenders(request, env.DB, url.pathname);
+  if (typeof about === "number") return reply(about);
+  if (about) return Response.json(about, { headers: fresh });
   const [, person, hash] = place.exec(url.pathname) ?? [];
   if (!person) return reply(404);
   if (method === "DELETE") {
@@ -230,7 +237,7 @@ export async function hosted(request: Request, env: Env, send = fetch) {
     return reply(403);
   const page = await viewer(request, env, send);
   if (page) return page;
-  const person = await personOf(request, env.PEOPLE);
+  const person = await personOf(request, env);
   if (!person) return reply(401);
   if (person.name === owner) return manage(request, env, url);
   if (person.name === reader) {

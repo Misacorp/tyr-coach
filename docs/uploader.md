@@ -74,7 +74,7 @@ A replay is known by the SHA-256 of its content, never by its name. The uploader
 
 Both are safe to repeat. The uploader keeps no list of its own. After a restart it asks again and sends only what is missing. A file must stay the same for five seconds, and its header must say that recording ended. When the server is away it waits up to five minutes between tries. Matches are lost only if the game deletes them before the server returns.
 
-`platform/local/intake.ts` holds these rules without anything specific to Node's server, but it holds the whole file in memory. The [hosted part](hosting.md) works differently. The uploader asks it with `POST /replays/<sha256>?size=<bytes>`. It answers 204 when the replay is known, or 200 with an address in S3 and the headers to send there. It answers 413 for a size over 20 MB, 426 to uploaders before 0.2, 429 at a daily limit and 507 when full. Version 0.2 tries this first, and falls back to the requests above when the server answers 404 or 405.
+`platform/local/intake.ts` holds these rules without anything specific to Node's server, but it holds the whole file in memory. The [hosted part](hosting.md) works differently, and players can [make their own invite](hosting.md#upload-links-that-players-make) there. The uploader asks it with `POST /replays/<sha256>?size=<bytes>`. It answers 204 when the replay is known, or 200 with an address in S3 and the headers to send there. It answers 413 for a size over 20 MB, 426 to uploaders before 0.2, 429 at a daily limit and 507 when full. Version 0.2 tries this first, and falls back to the requests above when the server answers 404 or 405.
 
 ## Before other people upload
 

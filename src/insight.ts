@@ -38,7 +38,7 @@ export const isEmpty = ({ text, fits }: Words) => !text && fits === null;
 /** The text without what nobody can see: codes that steer a terminal, turn the
  * reading direction around or hide words. Emoji need their joiner. Pages show
  * the rest as it is, so `<` needs no care here. */
-const visible = (text: string) =>
+export const visible = (text: string) =>
   text
     .replace(/\r\n?|[\u2028\u2029]/g, "\n")
     .replace(/(?![\n\t\u200c\u200d])[\p{Cc}\p{Cf}\p{Co}\p{Cs}]/gu, "")

@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS replays (
   hash TEXT NOT NULL,
   -- How many addresses were given out. Each one is for a file of its own.
   tries INTEGER NOT NULL DEFAULT 1,
-  -- asked, read, or why it could not be read.
+  -- asked, read, removed by whoever sent it, or why it could not be read.
   state TEXT NOT NULL DEFAULT 'asked',
   -- Milliseconds. When the state changed.
   at INTEGER NOT NULL,
@@ -18,6 +18,9 @@ CREATE INDEX IF NOT EXISTS replays_by_time ON replays (at);
 -- Few, so that each look can ask for them.
 CREATE INDEX IF NOT EXISTS replays_unread ON replays (person, at)
   WHERE state NOT IN ('asked', 'read');
+-- What somebody sent, newest first, for the settings.
+CREATE INDEX IF NOT EXISTS replays_by_sender ON replays (person, at)
+  WHERE state NOT IN ('asked', 'removed');
 
 -- Bytes of everybody's reports, so that nobody has to add up all replays. This
 -- counts them again each time.
@@ -39,6 +42,22 @@ CREATE TABLE IF NOT EXISTS days (
 
 -- With any row in here, nobody gets an address.
 CREATE TABLE IF NOT EXISTS stopped (at INTEGER NOT NULL);
+
+-- The SHA-256 of the code in the owner's join link. No row: nobody can join.
+CREATE TABLE IF NOT EXISTS joining (code TEXT PRIMARY KEY) WITHOUT ROWID;
+
+-- Who made an upload link in the app. The others are in people.ts.
+CREATE TABLE IF NOT EXISTS senders (
+  -- 'd-' and the Discord account.
+  person TEXT PRIMARY KEY,
+  -- In the game. Their replays are read for this player.
+  name TEXT NOT NULL,
+  -- The SHA-256 of the key. A new link replaces it.
+  key TEXT NOT NULL UNIQUE,
+  made INTEGER NOT NULL,
+  -- 1 when the owner wants no more replays from them.
+  blocked INTEGER NOT NULL DEFAULT 0
+) WITHOUT ROWID;
 
 -- Everybody who was in a recorded match, on either team.
 CREATE TABLE IF NOT EXISTS players (

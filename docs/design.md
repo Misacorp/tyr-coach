@@ -249,7 +249,9 @@ New matches appear by themselves, and the page of the last match changes to the 
 - **A message never moves the replay.** There it lies above the playback bar (`src/Notices.tsx`), because the replay fills the window.
 - After trouble the app asks again after 15, 30 and 45 seconds, and then each minute.
 
-**Settings** is alone at the bottom of the menu, below a line, by the owner's wish. It holds the player, a way to change it, everything they wrote, and **Sign out**. It is only there when somebody is signed in, because without a server there is nothing to set.
+**Settings** is alone at the bottom of the menu, below a line, by the owner's wish. It holds the player, a way to change it, their [upload link and what they sent](hosting.md#upload-links-that-players-make), everything they wrote, and **Sign out**. It is only there when somebody is signed in, because without a server there is nothing to set.
+
+**The join link** leads to one page in the style of the sign-in: the name in the game, one button, and then the upload link with four steps. It comes before the question which player this is, because nobody finds a new player before their first match. The upload link is shown once, so the press that leads to the uploader opens a new tab. The code leaves the address at once.
 
 A replay that could not be read says so once, at the top, while it is newer than every match. The list keeps the line for a week. Before, such a match was missing without a word.
 

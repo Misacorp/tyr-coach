@@ -1,0 +1,151 @@
+// Players who made an upload link for themselves in the app. The first time
+// they need the join link of the owner. See docs/hosting.md.
+import { visible } from "../../src/insight.ts";
+import type { Sending, Sent } from "../../src/uploads.ts";
+import { hashOf, newKey } from "../shared/key.ts";
+import { limits } from "../shared/limits.ts";
+import { count, dayOf } from "./count.ts";
+import type { Env } from "./hosted.ts";
+import { forget } from "./pool.ts";
+
+type DB = Env["DB"];
+/** Stands where a name from people.ts stands, such as in `replays`. */
+export const senderOfAccount = (discord: string) => "d-" + discord;
+
+/** Whose key this is, unless the owner blocked them. */
+export const senderWith = (db: DB, hash: string) =>
+  db
+    .prepare(
+      "SELECT person AS name, name AS player FROM senders WHERE key = ? AND blocked = 0",
+    )
+    .bind(hash)
+    .first<{ name: string; player: string }>();
+
+/** The name in the game that a sender's replays are read for. */
+export const nameOfSender = async (db: DB, person: string) =>
+  (
+    await db
+      .prepare("SELECT name FROM senders WHERE person = ? AND blocked = 0")
+      .bind(person)
+      .first<{ name: string }>()
+  )?.name;
+
+type Row = { name: string; made: number; blocked: 0 | 1 };
+const rowOf = (db: DB, person: string) =>
+  db
+    .prepare("SELECT name, made, blocked FROM senders WHERE person = ?")
+    .bind(person)
+    .first<Row>();
+
+/** What the settings show: the link without its key, and the newest replays. */
+export async function sendingOf(db: DB, discord: string): Promise<Sending> {
+  const person = senderOfAccount(discord);
+  const row = await rowOf(db, person);
+  if (!row) return { sent: [] };
+  const { results } = await db
+    .prepare(
+      `SELECT hash, at, state = 'read' AS read FROM replays
+       WHERE person = ? AND state NOT IN ('asked', 'removed')
+       ORDER BY at DESC LIMIT 50`,
+    )
+    .bind(person)
+    .all<Omit<Sent, "read"> & { read: 0 | 1 }>();
+  return {
+    link: { name: row.name, made: row.made, blocked: row.blocked === 1 },
+    sent: results.map((one) => ({ ...one, read: one.read === 1 })),
+  };
+}
+
+/** A new upload link in place of the one before, or a status that says why
+ * not. The key is in this answer and nowhere else. */
+export async function makeLink(
+  db: DB,
+  discord: string,
+  request: Request,
+  now = Date.now(),
+) {
+  const size = Number(request.headers.get("content-length"));
+  if (!(size > 0 && size <= 1000)) return 400;
+  const { name: said, code } = Object(await request.json().catch(() => {}));
+  const name = typeof said === "string" ? visible(said) : "";
+  if (!name || name.length > 64 || /[\n\t]/.test(name)) return 400;
+  const person = senderOfAccount(discord);
+  const row = await rowOf(db, person);
+  if (row?.blocked) return 403;
+  // Whoever joined once does not need the code again.
+  if (!row) {
+    if (typeof code !== "string") return 403;
+    const open = await db
+      .prepare("SELECT code FROM joining WHERE code = ?")
+      .bind(await hashOf(code))
+      .first();
+    if (!open) return 403;
+  }
+  const room = { each: limits.links, all: limits.allLinks };
+  if (!(await count(db, ["links " + discord, "links"], dayOf(now), room)))
+    return 429;
+  const key = newKey();
+  const { results } = await db
+    .prepare(
+      `INSERT INTO senders (person, name, key, made) VALUES (?, ?, ?, ?)
+       ON CONFLICT DO UPDATE SET name = excluded.name, key = excluded.key,
+         made = excluded.made WHERE blocked = 0
+       RETURNING person`,
+    )
+    .bind(person, name, await hashOf(key), now)
+    .all();
+  // Blocked a moment ago.
+  if (!results.length) return 403;
+  return new URL(request.url).origin + "/#" + key;
+}
+
+/** Takes a replay back that this account sent. It does not come again. */
+export async function takeBack(env: Env, discord: string, hash: string) {
+  const person = senderOfAccount(discord);
+  const row = await env.DB.prepare(
+    `SELECT hash FROM replays WHERE person = ? AND hash = ?
+     AND state NOT IN ('asked', 'removed')`,
+  )
+    .bind(person, hash)
+    .first();
+  if (!row) return 404;
+  await env.REPORTS.delete(person + "/" + hash);
+  await forget(env.DB, person, hash, true);
+  return 204;
+}
+
+/** For the owner: the code of the join link, and who used it. Nothing if this
+ * is another address. */
+export async function manageSenders(request: Request, db: DB, path: string) {
+  const { method } = request;
+  if (path === "/joining") {
+    if (method !== "PUT" && method !== "DELETE") return 405;
+    const code = method === "PUT" ? await request.text() : undefined;
+    if (code !== undefined && !/^[0-9a-f]{64}$/.test(code)) return 400;
+    await db.batch([
+      db.prepare("DELETE FROM joining"),
+      ...(code
+        ? [db.prepare("INSERT INTO joining (code) VALUES (?)").bind(code)]
+        : []),
+    ]);
+    return 204;
+  }
+  if (path === "/senders") {
+    if (method !== "GET") return 405;
+    const { results } = await db
+      .prepare(
+        `SELECT person, name, made, blocked, coalesce(used, 0) AS used
+         FROM senders LEFT JOIN rooms USING (person) ORDER BY person LIMIT 1000`,
+      )
+      .all();
+    return results;
+  }
+  const person = /^\/senders\/(d-\d{1,20})\/blocked$/.exec(path)?.[1];
+  if (!person) return;
+  if (method !== "PUT" && method !== "DELETE") return 405;
+  const { results } = await db
+    .prepare("UPDATE senders SET blocked = ? WHERE person = ? RETURNING person")
+    .bind(method === "PUT" ? 1 : 0, person)
+    .all();
+  return results.length ? 204 : 404;
+}

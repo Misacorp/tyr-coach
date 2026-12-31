@@ -84,8 +84,14 @@ export function remember(
 }
 
 /** Takes one recording out again, and what it said about its players. A made-up
- * replay may have given them other names. */
-export async function forget(db: DB, person: string, hash: string) {
+ * replay may have given them other names. With `keep`, the replay stays known,
+ * so that no uploader sends it again. */
+export async function forget(
+  db: DB,
+  person: string,
+  hash: string,
+  keep = false,
+) {
   const one = "person = ?1 AND hash = ?2";
   const { results } = await db
     .prepare(
@@ -122,7 +128,13 @@ export async function forget(db: DB, person: string, hash: string) {
          WHERE person = ?1 AND EXISTS (SELECT 1 FROM replays WHERE ${one})`,
       )
       .bind(person, hash),
-    db.prepare(`DELETE FROM replays WHERE ${one}`).bind(person, hash),
+    db
+      .prepare(
+        keep
+          ? `UPDATE replays SET state = 'removed', size = 0 WHERE ${one}`
+          : `DELETE FROM replays WHERE ${one}`,
+      )
+      .bind(person, hash),
   ]);
 }
 
@@ -201,12 +213,11 @@ export async function matchesOf(
 const week = 7 * day;
 /** When replays arrived that nobody could read, for whoever sent them. */
 export async function unreadOf(db: DB, people: string[], now: number) {
-  // Most players send nothing, and then there is nothing to ask.
-  if (!people.length) return [];
   const { results } = await db
     .prepare(
       `SELECT replays.at FROM json_each(?1) JOIN replays ON person = value
-       WHERE state NOT IN ('asked', 'read') AND replays.at > ?2
+       WHERE state NOT IN ('asked', 'read') AND state <> 'removed'
+         AND replays.at > ?2
        ORDER BY replays.at DESC LIMIT 20`,
     )
     .bind(JSON.stringify(people), now - week)

@@ -10,6 +10,8 @@ export type Online = {
 const minute = 60_000;
 // After trouble it looks sooner, but not all browsers at once for long.
 const soon = 15_000;
+/** What the app knows from the server. */
+export type Hosted = ReturnType<typeof useOnline>;
 /** Use when matches that the server read should appear by themselves. */
 export function useOnline(online?: Online) {
   const pool = online?.pool;
@@ -96,6 +98,7 @@ export function useOnline(online?: Online) {
     older,
     more: pool?.more() ?? false,
     unread,
+    recorded: pool?.recorded,
     // The newest replay is one of them, so somebody may be waiting for it.
     missed: unread[0] > (pool?.latest() ?? 0) ? unread[0] : undefined,
   };

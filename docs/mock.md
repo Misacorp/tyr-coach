@@ -11,6 +11,8 @@ Open <http://127.0.0.1:5190/sign-in> and choose who to be, or go there directly:
 | `/sign-in?as=cleo` | Has none                                             | The empty app                      |
 | `/sign-in?as=new`  | Has signed in, but did not say which player this is  | The first minute of a new player   |
 
+The join link is <http://127.0.0.1:5190/#join=made-up-code>. It gives real upload links, but nothing reads replays here.
+
 What you write stays until the server stops. Each sign-in is a new account, so tests that run together do not see each other.
 
 ## What is real and what is not

@@ -14,7 +14,7 @@ Browser --6. sign in with Discord, then my reports--> Worker
 
 | Folder in `platform` | Holds |
 | --- | --- |
-| `cloudflare` | `hosted.ts` is the Worker: it knows people, gives out addresses and keeps reports. `worker.ts` is where Cloudflare starts, because its runtime refuses a file that exports plain values. `viewer.ts` is everything a browser may do, `activity.ts` the same [inside Discord](platform.md), `session.ts` signs who it is, `pool.ts` knows who played in which match, `insights.ts` keeps what players write, and `count.ts` counts for the daily limits. `schema.sql` is the bookkeeping in D1 |
+| `cloudflare` | `hosted.ts` is the Worker: it knows people, gives out addresses and keeps reports. `worker.ts` is where Cloudflare starts, because its runtime refuses a file that exports plain values. `viewer.ts` is everything a browser may do, `activity.ts` the same [inside Discord](platform.md), `session.ts` signs who it is, `pool.ts` knows who played in which match, `insights.ts` keeps what players write, `senders.ts` gives players [their own upload links](#upload-links-that-players-make), and `count.ts` counts for the daily limits. `schema.sql` is the bookkeeping in D1 |
 | `aws` | `stack.ts` lists everything at AWS, in CDK. `reader` is the code of the Lambda. [`kill-switch`](../platform/aws/kill-switch/README.md) is a separate tool for any project |
 | `shared` | What several places use: the limits, the signatures for S3 and stand-ins for tests |
 | `local` | The owner's computer: `people.ts` makes and withdraws keys and turns uploads off and on. It also links a Discord account to a player. `collect.ts` brings the reports of one person here. Also the watcher and the receiver |
@@ -36,7 +36,7 @@ Browser --6. sign in with Discord, then my reports--> Worker
 
 | Check | Value |
 | --- | --- |
-| A known key, one per person. Only its hash is stored | Invite only |
+| A known key, one per person. Only its hash is stored | From the owner, or [made by the player](#upload-links-that-players-make) with the owner's join link |
 | This content was not read before | By SHA-256 |
 | The announced size | Up to 20 MB. Real ones have 3 to 9 MB |
 | Addresses for one person | 50 a day, and about 60 requests a minute |
@@ -65,7 +65,35 @@ The app is the content of `dist`. Cloudflare serves these files [without the Wor
 
 7. `/insights` lists what this account wrote, and `PUT /insights/about/<subject>` keeps one text about one match. Each has at most 1,000 characters. The subject must be one that the app asks about, and the server removes characters that nobody can see. The rest stays as written, because the database gets it as a value and the page shows it as text. One account may write 50 times a day and everybody together 500 times, removing included. At that limit it takes about a year to fill the free 500 MB of the database, which the summaries share.
 
-A browser never gets the rights of a key, and a key never those of a browser. Limits: 60 sign-ins a minute for one internet address and 300 requests a minute for one Discord account.
+A key never gets the rights of a browser. A browser never sends replays, but whoever joined can make a new upload link there. So somebody who takes over a session can send replays as that player, until the owner blocks them. Limits: 60 sign-ins a minute for one internet address and 300 requests a minute for one Discord account.
+
+### Upload links that players make
+
+The owner shares one **join link**, `<address>/#join=<code>`, and need not do anything for each player (owner's choice of 31 December 2026). Whoever opens it signs in with Discord, says their exact name in the game and gets an upload link of their own. That works in the uploader like an invite from `npm run people`, and those keep working too. Nothing has to be deployed.
+
+One link for sending cannot serve several players: the key says for which player a replay is read, and a replay without that player becomes no report.
+
+| Address | Does |
+| --- | --- |
+| `GET /uploads` | The name, date and state of the link, and the newest 50 replays that came through it |
+| `POST /uploads/link` | A new link instead of the old one. The first time it needs the code. The key is in this answer only |
+| `DELETE /uploads/<sha256>` | Takes a replay back, for everybody. It stays known, so the uploader does not send it again |
+
+- One link for each Discord account. In `replays` and in storage the sender is called `d-<Discord account>`.
+- **The code opens the door once.** Another code does not end the links that were made before. Blocking does, one player at a time, also for a replay that is on its way.
+- 10 new links a day for one account and 100 for everybody. The limits for replays are the same as for other keys. Three players can fill the 900 MB for reports, so look at `joined` now and then.
+- Nobody checks the name. A replay without a player of that name becomes no report, and with one it is read as that player saw the match.
+- After a change of the name in the game, a player replaces the link in Settings.
+
+| The owner wants | `npm run people -- "$FOLDER" ...` |
+| --- | --- |
+| The join link, the same each time | `join <address>` |
+| Another join link, because strangers have this one | `join <address> new` |
+| Nobody else to join | `join <address> off` |
+| To see who joined, and how much room they use | `joined <address>` |
+| To stop somebody, or to allow them again | `block d-<account> <address>`, `unblock d-<account> <address>` |
+
+**The first time,** run step 3 of [Deploy](#deploy) before step 2, because the Worker needs the new tables. AWS stays as it is.
 
 ### Summaries
 
@@ -183,7 +211,7 @@ Build the app with `npm run build` before each deployment of the Worker, because
 5. `npm run -s aws -- diff TyrCoach`, and read it. Then `npm run -s aws -- deploy TyrCoach --parameters Server=<address> --parameters Email=<owner> --parameters ReaderKey="$(cat "$FOLDER/.reader-key")"`. Without `-s`, npm prints the whole command with the key in it. Later deployments remember the parameters. The owner confirms the email from AWS. Without that, the switch works but tells nobody.
 6. `npm run aws -- deploy TyrCoachBudget`. It did not set off the switch.
 7. The owner makes the key for uploads, so that nobody sees it: `mise exec -- aws iam create-access-key --user-name <SignerName> | npm run -s people -- "$FOLDER" storage <Storage> eu-north-1`. Then step 2 again.
-8. `npm run people -- "$FOLDER" add <name> <address>` asks for the name in the game and prints the invite once. Repeat step 2, so the key starts to work.
+8. `npm run people -- "$FOLDER" join <address>` prints the [join link](#upload-links-that-players-make) for players. Or make a key by hand: `npm run people -- "$FOLDER" add <name> <address>` asks for the name in the game and prints the invite once. Repeat step 2, so the key starts to work.
 9. Connect the uploader, version 0.2 or later. Then `npm run collect -- "$FOLDER" <address> <name>`.
 
 Use `collect` or `watch` in one folder, not both at once.
@@ -219,9 +247,9 @@ A new client secret from Discord needs step 2 again. To sign everybody out, dele
 
 ## Before other people get a key
 
-- A way to delete one's own reports. Today only the owner can, with `DELETE /reports/<name>/<sha256>`. That also takes back the names that a made-up replay gave to players.
+- Players with a link of their own can delete what they sent, in Settings. For keys made by hand only the owner can, with `DELETE /reports/<name>/<sha256>`. That also takes back the names that a made-up replay gave to players.
 - The time of a match is that of the computer that recorded it. A friend in another time zone sees that time.
-- The list of people is one secret of at most 5 KB, which is room for about 40.
+- The list of people with a key made by hand is one secret of at most 5 KB, which is room for about 40.
 
 ## Other places considered
 

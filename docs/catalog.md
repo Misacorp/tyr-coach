@@ -287,6 +287,8 @@ type Props = {
     | "cover"
     | "column"
     | "mark";
+  // Somebody still needs the page they are on.
+  outside?: boolean;
   // The page on screen.
   current?: boolean;
 };
@@ -385,6 +387,20 @@ type Props = {
   value: string;
   change: (value: string) => void;
   most: number;
+};
+```
+
+## TextLine
+
+Use when somebody types one line, or takes one to another program.
+
+```ts
+import { TextLine } from "./src/ui/TextLine"
+type Props = {
+  label: string;
+  value: string;
+  // Without this, the text is only there to be copied.
+  change?: (value: string) => void;
 };
 ```
 

@@ -47,7 +47,7 @@
   padding: 0;
   list-style: none;
 }
-.choice li {
+.choice ul li {
   border: var(--hair) solid var(--line);
 }
 .choice b {
@@ -56,4 +56,30 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.choice ol {
+  display: grid;
+  gap: var(--tight);
+  margin: 0;
+  padding-inline-start: var(--group);
+}
+.sent {
+  display: grid;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sent li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--control);
+  padding: var(--tight) 0;
+  border-top: var(--hair) solid var(--line);
+}
+.sent span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }

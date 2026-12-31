@@ -13,6 +13,7 @@ import { parseReports, type Report } from "../../src/report.ts";
 import { type Env, hosted } from "../cloudflare/hosted.ts";
 import { link, remember } from "../cloudflare/pool.ts";
 import { fakeDatabase } from "../shared/fakes.ts";
+import { hashOf } from "../shared/key.ts";
 import { sha256 } from "../shared/replay.ts";
 import { madeUp } from "./matches.ts";
 
@@ -71,6 +72,9 @@ export async function mockServer(now: Date, real?: Report[]) {
     "INSERT INTO replays (person, hash, state, at) VALUES ('bea', 'x', 'unreadable', ?)",
   )
     .bind(Date.now() - 3600_000)
+    .all();
+  await DB.prepare("INSERT INTO joining (code) VALUES (?)")
+    .bind(await hashOf("made-up-code"))
     .all();
   const [first] = lists.ada!;
   const names = {
@@ -157,7 +161,7 @@ export async function mockServer(now: Date, real?: Report[]) {
 }
 
 const ours =
-  /^\/(sign-in|signed-in|sign-out|activity|made-up-discord|players|player|mine|insights)(\/|\?|$)/;
+  /^\/(sign-in|signed-in|sign-out|activity|made-up-discord|players|player|mine|insights|uploads)(\/|\?|$)/;
 /** Between Vite, which has the files of the app, and the code above. */
 function plugin(answer: (request: Request) => Promise<Response>): Plugin {
   // What Cloudflare adds to each file. Without a certificate, not all of it.

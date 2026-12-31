@@ -153,7 +153,7 @@ export function App({ saved, online }: Props) {
           ]}
         />
         {route.page === "settings" ? (
-          <Settings name={hosted.name} insights={insights} />
+          <Settings hosted={hosted} insights={insights} />
         ) : !b ? (
           // Nothing is known while the server is away.
           hosted.name && !seeking && <NoMatches name={hosted.name} />

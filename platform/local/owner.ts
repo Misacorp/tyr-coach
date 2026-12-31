@@ -16,9 +16,10 @@ export function ownerOf(
   } catch {
     stop("No owner key here. Run: npm run people -- <folder> add owner");
   }
-  async function ask(path: string, method = "GET") {
+  async function ask(path: string, method = "GET", body?: string) {
     const answer = await fetch(server + path, {
       method,
+      body,
       headers: { authorization: "Bearer " + key },
       // The key must never follow a redirect to somewhere else.
       redirect: "error",

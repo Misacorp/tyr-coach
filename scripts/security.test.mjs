@@ -44,7 +44,7 @@ for (const [file, value] of [
   ['.env.production', 'private'], ['.dev.vars', 'private'], ['match.REPLAY.bak', 'private'],
   ['game.tyr.json', '{}'], ['small.txt', '<!doctype html><script type="application/json" id="bundle">'],
   ['renamed.json', '{"players":[],"teamHealth":[],"deaths":[]}'],
-  ['local.sqlite-wal', 'private'], ['.owner-key', 'private'], ['.reader-key', 'private'], ['.uploader-key', 'private'],
+  ['local.sqlite-wal', 'private'], ['.owner-key', 'private'], ['.reader-key', 'private'], ['.uploader-key', 'private'], ['.join-key', 'private'],
   ['.hosted.json', '{}'], ['Refill.sql', 'private'], ['credentials.json', '{}'], ['linked', null],
   ['disguised.png', Buffer.from([0, 3])], ['huge.txt', Buffer.alloc(5242881)]
 ]) test('blocks ' + file, t => {

@@ -711,6 +711,49 @@ export const msg = {
   noInsights: "Nothing yet. A report asks you about the match and its tips.",
   loadingInsights: "Loading what you wrote…",
   whyTell: "Your feedback helps improve the tips in Tyr Coach.",
+  uploads: "Your uploads",
+  joinFirst: "Sign in first. Then you get a link for your own replays.",
+  joinTitle: "Send your replays",
+  joinWhy:
+    "A small Windows program sends each match after you play it. Your link tells the server that they are yours.",
+  joinName: "Your exact name in the game",
+  joinPublic:
+    "Replays hold the names of all players in the match, and everybody who signs in can see how it went.",
+  makeLink: "Get my upload link",
+  replaceLink: "Replace the link",
+  makeAnother: "Make a new link",
+  anotherWhy:
+    "The old link stops working at once. Do this if somebody else saw it, or if your name in the game changed.",
+  badCode: "This join link does not work any more. Ask for a new one.",
+  tooMany: "No more links today. Try again tomorrow.",
+  notJoined:
+    "To send your own replays, ask the owner of Tyr Coach for a join link.",
+  uploadsOff: "The owner has turned your uploads off.",
+  sendsAs: (name: string, made: string) =>
+    "Your link from " + made + " sends replays of " + name + ".",
+  uploadLink: "Your upload link",
+  linkOnce: "It is shown only now. Keep it to yourself, like a password.",
+  copy: "Copy",
+  copied: "Copied",
+  notCopied: "Copying did not work. Select the link and copy it.",
+  steps: [
+    "In Tyr, turn on Settings > Game > Enable Replays.",
+    "Install the uploader on your gaming PC and start it.",
+    "Copy your upload link on that PC.",
+    "Right-click the green icon next to the clock and choose “Connect with copied invite”.",
+  ],
+  getUploader: "Get the uploader",
+  joinDone: "Open Tyr Coach",
+  joinDoneWhy:
+    "Your matches appear about a minute after the first replay is sent.",
+  notNowJoin: "Not now",
+  noUploads: "Nothing sent yet.",
+  receivedAt: (when: string) => "Sent " + when,
+  notRead: "Could not be read",
+  takeBack: "Delete this upload",
+  takeBackSure:
+    "Delete it for everybody? Teammates lose this match too, unless somebody else recorded it.",
+  takeBackYes: "Delete",
   settings: "Settings",
   player: "Player",
   aboutPlayer:

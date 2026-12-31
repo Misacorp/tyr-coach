@@ -64,6 +64,7 @@ cdk.out/
 .owner-key
 .reader-key
 .uploader-key
+.join-key
 .hosted.json
 Refill.sql
 Insights.md

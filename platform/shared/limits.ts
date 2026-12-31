@@ -18,6 +18,9 @@ export const limits = {
    * together. At the worst that is 1.5 MB a day, of the 500 MB in D1. */
   insights: 50,
   allInsights: 500,
+  /** Upload links a day that one account may make, and everybody together. */
+  links: 10,
+  allLinks: 100,
 };
 /** Why a replay became no report. */
 export const reasons = ["different", "no-replay", "no-name", "unreadable"];

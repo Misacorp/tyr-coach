@@ -197,6 +197,16 @@ test("damage from hiding, trades and spotting are praised", () => {
   assert.deepEqual(kinds(m), ["trade"]);
   m.players[0].assist = 1500;
   assert.equal(advice(m, "p1")[0].kind, "spotting");
+  // The game counts healing as assist, but nobody spotted anything with it.
+  const heal = (amount: number) => [
+    { t: 5, player: "p2", healer: "p1", amount },
+  ];
+  const told = (amount: number) =>
+    advice({ ...m, heals: heal(amount) }, "p1").find(
+      (f) => f.kind === "spotting",
+    );
+  assert.equal(told(100)?.amount, 1400);
+  assert.equal(told(1400), undefined);
 });
 test("a trade shows the scoreboard's damage, but recorded hits decide", () => {
   const trade = (recorded: number, scoreboard: Report["scoreboard"]) => {

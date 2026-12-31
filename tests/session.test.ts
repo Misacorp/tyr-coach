@@ -314,6 +314,32 @@ test("something stands out only when it is no chance", () => {
     ["followed", "Ann", 150, 4],
   ]);
 });
+test("healing does not make somebody the eyes of the squad", () => {
+  const kinds = (healer: Partial<Mate>, assist = 0) =>
+    scoresOf(
+      [0, 10, 20, 30].map((t) =>
+        at(t, [mate("Ann", healer), mate("Bob", { assist })]),
+      ),
+    )
+      .highlights.filter((h) => h.kind === "eyes")
+      .map((h) => [h.who?.name, h.amount]);
+  const card = (healer: Partial<Mate>) =>
+    cardsOf(at(0, [mate("Ann", healer), mate("Bob")]))
+      .filter(({ award }) => award.kind === "eyes")
+      .map(({ award, proof }) => [award.who?.name, proof.amount]);
+  // All of it was healing, or most of it.
+  assert.deepEqual(kinds({ assist: 900, healed: 900 }), []);
+  assert.deepEqual(card({ assist: 900, healed: 900 }), []);
+  assert.deepEqual(kinds({ assist: 900, healed: 500 }, 600), [["Bob", 600]]);
+  // What is left is spotting.
+  assert.deepEqual(kinds({ assist: 1900, healed: 500 }), [["Ann", 1400]]);
+  assert.deepEqual(card({ assist: 1900, healed: 100 }), [["Ann", 1800]]);
+  // An older report does not say who healed. Only a Valor can have.
+  const old = { assist: 900, healed: null };
+  assert.deepEqual(kinds({ ...old, tank: "Valor" }), []);
+  assert.deepEqual(card({ ...old, tank: "Valor" }), []);
+  assert.deepEqual(kinds({ ...old, tank: "Maul" }), [["Ann", 900]]);
+});
 test("a friend has somebody's back more often than by chance", () => {
   const backs = (struck: number, times: number, n = 3) =>
     scoresOf(

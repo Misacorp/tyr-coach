@@ -37,6 +37,22 @@ export type Mate = {
   struck: number;
   backed: Record<string, number>;
 };
+/** Assist without the health given to others, which the game counts as assist
+ * as well. Unknown for a healer whose report does not say who healed. Some
+ * healing has no known source, so a little of it may be left. */
+export function spottingOf({
+  assist,
+  healed,
+  tank,
+}: Pick<Mate, "assist" | "healed" | "tank">) {
+  if (assist === null || (healed === null && tank === "Valor")) return null;
+  return Math.max(0, assist - (healed ?? 0));
+}
+/** Health that a player gave to others, if the report knows it. */
+export const healedBy = (m: Report, id: string) =>
+  m.heals
+    ? m.heals.reduce((sum, h) => sum + (h.healer === id ? h.amount : 0), 0)
+    : null;
 /** The seconds in which the squad did the most damage together. */
 export type Burst = {
   t: number;
@@ -183,7 +199,7 @@ export function squadOf(m: Report): Squad | null {
           ),
         ),
       ),
-      healed: m.heals ? sum(m.heals.filter((h) => h.healer === id)) : null,
+      healed: healedBy(m, id),
       regained: sum(back.filter((h) => h.player === id)),
       driven: driven(player.positions),
       finished: m.deaths.flatMap((d) => {

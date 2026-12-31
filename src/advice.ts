@@ -8,6 +8,7 @@ import { expected } from "./known.ts";
 import type { Report } from "./report.ts";
 import { shellsAt, turn, type Shell } from "./received.ts";
 import { scored, shotView } from "./shots.ts";
+import { healedBy, spottingOf } from "./squad.ts";
 import { model, type Tank } from "./tanks.ts";
 import { tracked } from "./tracked.ts";
 
@@ -45,7 +46,7 @@ export type Finding = {
   until?: number;
 };
 
-// Player advice v7. Reasons, evidence and rejected ideas: docs/replays.md.
+// Player advice v8. Reasons, evidence and rejected ideas: docs/replays.md.
 const window = 10;
 export const apart = 60;
 // Two shells are only one crossfire if the tank had not moved on in between.
@@ -347,8 +348,19 @@ export function findings(m: Report, id: string): Finding[] {
     1 + sum(pairs) / health,
     won.length ? Math.max(0, most(won).t - 2) : null,
   );
-  const assist = m.players.find((p) => p.id === id)!.assist ?? 0;
-  praise("spotting", assist >= health, assist, health, 1 + assist / health);
+  const spotting =
+    spottingOf({
+      assist: m.players.find((p) => p.id === id)!.assist ?? null,
+      healed: healedBy(m, id),
+      tank: model(m, id) ?? null,
+    }) ?? 0;
+  praise(
+    "spotting",
+    spotting >= health,
+    spotting,
+    health,
+    1 + spotting / health,
+  );
   // Recorded hits decide, so matches with and without a scoreboard compare.
   praise(
     "trade",

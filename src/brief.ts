@@ -21,7 +21,7 @@ import { model, type Tank } from "./tanks.ts";
 // a kilobyte, where the report has a quarter of a megabyte. The server keeps
 // one for each player, so after any change of what is in here or of a rule
 // behind it, raise the version and fill them again. See docs/hosting.md.
-export const briefVersion = 8;
+export const briefVersion = 9;
 export type Pair = [number, number];
 export type Brief = {
   version: typeof briefVersion;

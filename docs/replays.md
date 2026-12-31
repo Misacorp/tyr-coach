@@ -91,7 +91,7 @@ The summary shows the scoreboard's blocked total when the recording has one. Oth
 
 ## Squad sessions
 
-Squad v4 (`src/squad.ts`) holds what each squadmate did in one match, and session v5 (`src/session.ts`) adds a series of matches up. A break of more than 20 minutes, from the end of one recording to the start of the next, begins a new session. In 49 matches the breaks within a session were 1 to 8 minutes, and one of 27 minutes came with other squadmates.
+Squad v4 (`src/squad.ts`) holds what each squadmate did in one match, and session v6 (`src/session.ts`) adds a series of matches up. A break of more than 20 minutes, from the end of one recording to the start of the next, begins a new session. In 49 matches the breaks within a session were 1 to 8 minutes, and one of 27 minutes came with other squadmates.
 
 The squad is the party, or the clan while the party is unknown. Everything describes, and nothing is advice. A line appears from three matches on, and only when it is at least 1.25 times what an even split would give.
 
@@ -104,7 +104,7 @@ The squad is the party, or the clan while the party is unknown. Everything descr
 | Tanks you track get hit | Damage of squadmates to a tank while its track is broken by this player. At least 50 a match. | 0, 32, 155 a match |
 | Most damage | At least 1,000 a match. The list below the cards leaves it out, because the table shows it. | |
 | Has somebody's back | Hits an opponent within 10 seconds after it hit that squadmate. At least five, and 15% of the hits on that squadmate. Teammates outside the squad did so after 2 to 5% of the hits without meaning to. | 11 of 69, none, 5 of 19 |
-| Eyes, wall | Spotting assist (at least 300) and blocked damage (at least 200) a match | |
+| Eyes, wall | Assist without the health given to others (at least 300), and blocked damage (at least 200) a match | |
 | Medic | Health that shells of this player gave to others. At least 100 a match. | |
 | Most health back | Health regained from anywhere, at least 100 a match. A line, never a card. | |
 | Drives the farthest | Meters on the ground, at least 1,000 a match. A position comes at most 0.9 seconds after the one before. Only steps of a meter count, because a tank that stands still trembles (1 to 2% of the sum). A step above 50 m is an error. The largest real one was the dash of an Alecto, 20 to 24 m. In 32 matches the squad drove up to 3.4 km each, and one drove at least 1.25 times the average of the others in 22. | |
@@ -120,13 +120,15 @@ Each friend gets one card, the one with the largest lead. **Falling first is no 
 
 ### Cards of one match
 
-Cards v2 (`cardsOf` in `src/session.ts`) are for Home and use one match only. A card needs the smallest amount from the table above, here for that one match, and at least 1.25 times the average of the other friends. Damage after the others fell needs 150, hits answered need 2, and tanks finished for one friend need 2, because a single one was a weak card. Values that a recording without a scoreboard does not know count as nothing. Each friend gets the card with the largest lead. Somebody always lands the first hit, so that one comes last. In 45 matches, 32 had friends, and all of those had at least one card.
+Cards v3 (`cardsOf` in `src/session.ts`) are for Home and use one match only. A card needs the smallest amount from the table above, here for that one match, and at least 1.25 times the average of the other friends. Damage after the others fell needs 150, hits answered need 2, and tanks finished for one friend need 2, because a single one was a weak card. Values that a recording without a scoreboard does not know count as nothing. Each friend gets the card with the largest lead. Somebody always lands the first hit, so that one comes last. In 45 matches, 32 had friends, and all of those had at least one card.
 
 ### Healing
 
 Heals v1 (`src/decode/heals.ts`). The game has no total for healing, but the health of every tank is known. A rise is healing only up to the highest health the tank had before, so the parts that raise the maximum at the start do not count.
 
 A heal belongs to a Valor when one of its shells explains it, by the same rule that names a shooter, with a Valor of the same team. In 24 recordings that names 59 heals with 14,291 health, mostly 220 to 305 each. Of 84 large rises outside of zones with such a Valor in the team, 55 match a shell of it. Only 1 does when the times move by 6 seconds, and 1 matches a shell of another tank. So a named heal is nearly always right, but some are missing. The text says "health given", never that it is all of it.
+
+**Healing is no spotting** (owner decision of 31 December 2026). The game counts it as [assist](#running-totals-reloads-and-height), so "the eyes" and "Eyes for the team" subtract it (`spottingOf` in `src/squad.ts`). A Valor in a report that does not know who healed gets neither. Heals without a name stay in the number, so it can still be a little too high. In the summaries of 160 matches, for all players, the tip went from 211 to 165, and all 46 that lost it were Valors. In 28 of those, another praise took its place. The cards on Home went from 176 to 168.
 
 Reports have this as `heals` since the afternoon of 26 December 2026. Older ones do not say who healed, and their replays are gone, so those matches do not count for the medic. **Health regained** needs only the health, so it works for all matches. It holds everything: a Valor, zones (440 to 493 each), and what a tank does by itself (a Valor 30 to 57 at a time). Which one it was is unknown for many small ones, so no text says it.
 
@@ -152,7 +154,7 @@ Shot view v1 (`src/shots.ts`) says whether a tank was hidden when it fired and s
 
 ## Player summary
 
-Player advice v7 (`src/advice.ts`) describes one player in a finished match. It shows at most one thing to repeat and one to try, the one with the most damage behind it. When nothing qualifies it says nothing. In ten matches 103 of 160 players got at least one. Unless noted, a finding to try needs at least two hits and 30% of the tank's health, and opens its costliest ten seconds.
+Player advice v8 (`src/advice.ts`) describes one player in a finished match. It shows at most one thing to repeat and one to try, the one with the most damage behind it. When nothing qualifies it says nothing. In ten matches 103 of 160 players got at least one. Unless noted, a finding to try needs at least two hits and 30% of the tank's health, and opens its costliest ten seconds.
 
 | Finding | Rule | Evidence |
 |---|---|---|
@@ -171,7 +173,7 @@ Player advice v7 (`src/advice.ts`) describes one player in a finished match. It 
 | Fired from hiding | At least 30% of the tank's health dealt while hidden before and after the shot | After such a hit the shooter lost 32 health in the next 10 s, against 202 when already spotted (79 and 559 hits) |
 | Team crossfire | At least twice, the player and a teammate hit one opponent within 8 s from directions 60° or more apart, and at least one of these tanks fell within 15 s. | Such targets fell in 56% of cases, against 45% when hit from one side (+2 to +20, 290 and 270 cases in 95 matches). With a strong front 50% against 35%. |
 | Focused fire | Two thirds of at least five hits on targets a teammate hit within 10 s | Below a third of health such targets died within 10 s in 54% of cases against 41% |
-| Good trade, Eyes for the team | Damage dealt, or the scoreboard's spotting assist, at least equal to the tank's health | A common yardstick, not a tested rule. Good trade shows the scoreboard's damage when there is one, but recorded hits decide whether it appears, so matches with and without a scoreboard compare. |
+| Good trade, Eyes for the team | Damage dealt, or the scoreboard's assist without the health given to others, at least equal to the tank's health | A common yardstick, not a tested rule. Good trade shows the scoreboard's damage when there is one, but recorded hits decide whether it appears, so matches with and without a scoreboard compare. |
 
 Every tip with a moment has a scene (`src/scenes.ts`): 14 seconds from that moment, or for Outnumbered, Two sides and Tracked in the open up to 30, and for a flank up to 60, so that it reaches the losses. It ends three seconds after the tank is lost.
 
@@ -394,7 +396,7 @@ Added on 25 December 2026. All three are optional in a report. Older reports sta
 - **Totals arrive late**, by up to 2.1 seconds. Do not use them to order events.
 - **A last shell counts in full.** The total holds the whole damage of a shell that destroys a tank, but `hits` holds only the health it took. So never match a destroying hit by its amount.
 - **This explains most of the missing damage.** For the owner, `hits` name 25,184 of 33,059. Full last shells are 2,771 of the rest, and hits without a known shooter another 4,253.
-- **Assist** holds a flat 100 for the first sight of an opponent and a share of what teammates then hit. **Health given to teammates counts too, point for point.** On 31 December 2026, 160 matches had 330 heals by a teammate with running totals. In 328 the assist of the healer rose at that moment, and in 282 by exactly the healed amount. Of the 1,273 assist of an average Valor, 524 was recorded healing. Never call this number spotting. It may also hold damage on tanks with broken tracks.
+- **Assist** holds a flat 100 for the first sight of an opponent and a share of what teammates then hit. **Health given to teammates counts too, point for point.** On 31 December 2026, 160 matches had 330 heals by a teammate with running totals. In 328 the assist of the healer rose at that moment, and in 282 by exactly the healed amount. Of the 1,273 assist of an average Valor, 524 was recorded healing. Never call the whole number spotting. It may also hold damage on tanks with broken tracks.
 - **No reload is no proof of a loaded gun.** Opponents only have reloads while they are in sight.
 - Reloads use the server's clock. It drifts against the recording by up to 1.3 seconds in a match, so the decoder uses its latest update.
 - Totals show how much the other team did, also out of sight. A tip must not use that, because the player could not know it.

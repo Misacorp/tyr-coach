@@ -1,8 +1,8 @@
 import type { Brief } from "./brief.ts";
 import { newest } from "./history.ts";
-import type { Burst, Mate, Squad } from "./squad.ts";
+import { type Burst, type Mate, type Squad, spottingOf } from "./squad.ts";
 
-// Session v5. Matches that follow each other without a long break. Friends come
+// Session v6. Matches that follow each other without a long break. Friends come
 // and go, so everything is an average over the matches that each one played.
 const longestBreak = 20 * 60;
 const enough = 3;
@@ -165,16 +165,18 @@ export function scoresOf(session: Brief[]) {
     least: number,
     key:
       | "damage"
-      | "assist"
       | "blocked"
       | "followed"
       | "healed"
       | "regained"
-      | "driven",
+      | "driven"
+      | ((x: Mate) => number | null),
   ): Highlight[] => {
     const [first, ...others] = regulars
       .map(({ who, own }) => {
-        const values = known(own.map((x) => x[key] ?? null));
+        const values = known(
+          own.map((x) => (typeof key === "string" ? (x[key] ?? null) : key(x))),
+        );
         const amount = mean(values) ?? 0;
         return { who, amount, of: values.length, best: Math.max(...values) };
       })
@@ -195,7 +197,7 @@ export function scoresOf(session: Brief[]) {
       },
     ),
     ...often("opened", (q) => q.opened),
-    ...highest("eyes", 300, "assist"),
+    ...highest("eyes", 300, spottingOf),
     ...highest("wall", 200, "blocked"),
     ...highest("damage", 1000, "damage"),
     ...highest("followed", 50, "followed"),
@@ -293,7 +295,7 @@ function peaks(matches: Brief[], { kind, who, whom }: Award): Proof[] {
       case "followed":
         return some(x.followed);
       case "eyes":
-        return some(x.assist);
+        return some(spottingOf(x));
       case "wall":
         return some(x.blocked);
       case "damage":
@@ -335,7 +337,7 @@ export function proofsOf(matches: Brief[], given: Award[]) {
   return proofs;
 }
 
-/** Cards v2. What each friend did in one match that the others did much less of.
+/** Cards v3. What each friend did in one match that the others did much less of.
  * Whoever did nothing like that has no card. */
 export function cardsOf(b: Brief): { award: Award; proof: Proof }[] {
   const { squad, map, number } = b;
@@ -358,21 +360,12 @@ export function cardsOf(b: Brief): { award: Award; proof: Proof }[] {
     return { who: x, ...times.sort((a, b) => b.amount - a.amount)[0] };
   };
   const plain =
-    (
-      key:
-        | "damage"
-        | "assist"
-        | "blocked"
-        | "followed"
-        | "healed"
-        | "driven"
-        | "alone",
-    ) =>
+    (key: "damage" | "blocked" | "followed" | "healed" | "driven" | "alone") =>
     (who: Mate): Found => ({ who, amount: who[key] ?? 0 });
   // Below these numbers nothing is worth a card.
   const kinds: [CardKind, number, (x: Mate) => Found][] = [
     ["damage", 1000, plain("damage")],
-    ["eyes", 300, plain("assist")],
+    ["eyes", 300, (who) => ({ who, amount: spottingOf(who) ?? 0 })],
     ["wall", 200, plain("blocked")],
     ["medic", 100, plain("healed")],
     ["followed", 50, plain("followed")],

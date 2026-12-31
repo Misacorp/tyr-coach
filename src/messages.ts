@@ -142,7 +142,7 @@ export const msg = {
     }),
     spotting: (n: string) => ({
       title: "Eyes for the team",
-      detail: "Teammates dealt " + n + " damage to tanks you spotted.",
+      detail: "Spotting for your team earned you " + n + " assist.",
     }),
   },
   swing: (x: {
@@ -589,7 +589,7 @@ export const msg = {
       count(amount),
       "damage set up by breaking tracks",
     ],
-    eyes: counted("spotting assist"),
+    eyes: counted("assist for spotting"),
     wall: counted("damage blocked"),
     damage: counted("damage dealt"),
     medic: counted("health given to others"),
@@ -657,7 +657,7 @@ export const msg = {
     }),
     eyes: (x: Told) => ({
       title: x.who + (x.you ? " are" : " is") + " the eyes of the squad",
-      detail: average("spotting assist", x),
+      detail: average("assist for spotting", x),
     }),
     wall: (x: Told) => ({
       title: x.who + (x.you ? " are" : " is") + " the wall",

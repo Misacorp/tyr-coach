@@ -1,5 +1,7 @@
 // Sending one's own replays: the owner's join link, one's own upload link and
 // what was sent. The server's part is platform/cloudflare/senders.ts.
+import { tab } from "./tab.ts";
+
 export const uploader =
   "https://github.com/Misacorp/tyr-coach-uploader/releases";
 /** Whether one's own link works. */
@@ -31,23 +33,13 @@ export const hasCode = (hash: string) => !!codeIn(hash);
  * is, and leaves the address, so that nobody copies it from there. */
 export function takeCode() {
   const code = codeIn(location.hash);
-  try {
-    if (code) sessionStorage.setItem(place, code);
-    return code ?? sessionStorage.getItem(place) ?? undefined;
-  } catch {
-    // A browser that keeps nothing. Whoever is signed in can still join.
-    return code;
-  } finally {
-    if (code) history.replaceState(null, "", "/");
+  if (code) {
+    tab.set(place, code);
+    history.replaceState(null, "", "/");
   }
+  return code ?? tab.get(place);
 }
-export function dropCode() {
-  try {
-    sessionStorage.removeItem(place);
-  } catch {
-    // Then nothing was kept.
-  }
-}
+export const dropCode = () => tab.set(place);
 
 async function ask(path: string, method: string, body?: string) {
   const signal = AbortSignal.timeout(15_000);

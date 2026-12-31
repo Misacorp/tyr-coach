@@ -1,12 +1,14 @@
 // Players who made an upload link for themselves in the app. The first time
 // they need the join link of the owner. See docs/hosting.md.
+import type { Brief } from "../../src/brief.ts";
 import { visible } from "../../src/insight.ts";
 import type { Sending } from "../../src/uploads.ts";
 import { hashOf, newKey } from "../shared/key.ts";
 import { limits } from "../shared/limits.ts";
+import type { Seats } from "../shared/seats.ts";
 import { count, dayOf, takes } from "./count.ts";
 import type { Env } from "./hosted.ts";
-import { forget } from "./pool.ts";
+import { fold, forget } from "./pool.ts";
 
 type DB = Env["DB"];
 /** Stands where a name from people.ts stands, such as in `replays`. */
@@ -122,7 +124,31 @@ export async function makeLink(
     .all();
   // Blocked a moment ago.
   if (!results.length) return 403;
+  // Others may have played with them already. Then nobody need ask who this is,
+  // unless two players have that name.
+  await db
+    .prepare(
+      `INSERT INTO links (discord, player) SELECT ?, min(id) FROM players
+       WHERE fold = ? GROUP BY fold HAVING count(*) = 1 ON CONFLICT DO NOTHING`,
+    )
+    .bind(discord, fold(name))
+    .all();
   return new URL(request.url).origin + "/#" + key;
+}
+
+/** The first replay of a sender says which player the account is, unless the
+ * player has chosen one. */
+export async function recognize(db: DB, person: string, { seats }: Seats) {
+  const discord = /^d-(\d+)$/.exec(person)?.[1];
+  const own = seats.find(({ brief }) => (JSON.parse(brief) as Brief).own);
+  if (!discord || !own) return;
+  await db
+    .prepare(
+      `INSERT INTO links (discord, player) SELECT ?, id FROM players
+       WHERE account = ? ON CONFLICT DO NOTHING`,
+    )
+    .bind(discord, own.account)
+    .all();
 }
 
 /** Takes a replay back that this account sent. It does not come again. */

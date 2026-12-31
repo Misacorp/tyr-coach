@@ -243,6 +243,8 @@ Opened matches are saved without asking and without a message. The way to remove
 
 Without a sign-in there is one page: logo, name and one button, over the contour lines. No demo and no explanation, because players come here through a friend. The first time, one question follows: which player are you? The players with the most matches are listed at once, so most friends press their name without typing. Two or three letters find the others. Nobody is asked again, and nothing checks the answer: matches are public.
 
+**Nobody has to be somebody.** The first friend who tried this on 31 December 2026 was in no recording yet. He had to pick a player, picked the owner, and opened his own replays to get into the list, which cannot work because those stay in the browser. So the list ends with **My name is not here**, also in Settings, where it undoes a wrong choice. The app then works without a player, shows the replays he opens, and says how a name gets into the list. A new visit asks again, because the name may be there by then. Whoever has an upload link is not asked at all: the first replay says who it is, and the matches appear by themselves.
+
 New matches appear by themselves, and the page of the last match changes to the new one. That is what a player wants after a match. An older match or a replay on screen stays. Trouble with the connection is one line at the top, and goes away by itself. A match that does not load says so and is asked for again.
 
 - **The made-up match appears only without a server.** With one, it looked like a match of the player's own. Somebody without matches reads why, and can change the player.

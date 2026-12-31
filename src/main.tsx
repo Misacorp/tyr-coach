@@ -6,6 +6,7 @@ import { Join } from "./Join";
 import { online } from "./online";
 import { recall } from "./saved";
 import { SignIn } from "./SignIn";
+import { nobody, tab } from "./tab";
 import { hasCode, takeCode } from "./uploads";
 // A page opened as a file has no server behind it.
 const pool = location.protocol === "file:" ? undefined : online();
@@ -37,7 +38,9 @@ Promise.all([recall(), arrive()]).then(([saved, first]) => {
     return root.render(
       <Join code={code} name={first.is === "in" ? first.name : undefined} />,
     );
-  if (first?.is === "out" || first?.is === "new") {
+  // Somebody else may sign in here next.
+  if (first?.is === "out") tab.set(nobody);
+  if (first?.is === "out" || (first?.is === "new" && !tab.get(nobody))) {
     if (failed && !discord) history.replaceState(null, "", "/");
     return root.render(
       <SignIn fresh={first.is === "new"} failed={failed} joining={!!code} />,

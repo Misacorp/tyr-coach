@@ -5,22 +5,27 @@ import type { Answer, Pool } from "../online";
 export type Online = {
   pool: Pool;
   // What the first look found, or nothing if it failed.
-  first?: Extract<Answer, { is: "in" }>;
+  first?: Extract<Answer, { is: "in" | "new" }>;
 };
 const minute = 60_000;
 // After trouble it looks sooner, but not all browsers at once for long.
 const soon = 15_000;
+/** What the app knows from the server. */
+export type Hosted = ReturnType<typeof useOnline>;
 /** Use when matches that the server read should appear by themselves. */
 export function useOnline(online?: Online) {
   const pool = online?.pool;
   const [matches, update] = useState<Brief[]>(() => pool?.matches() ?? []);
-  const [name, call] = useState(online?.first?.name);
+  const first = online?.first?.is === "in" ? online.first : undefined;
+  const [name, call] = useState(first?.name);
+  // Signed in, but no player yet. A sender becomes one with the first replay.
+  const [nobody, lose] = useState(online?.first?.is === "new");
   const [trouble, say] = useState(
     online && !online.first ? msg.unreachable : "",
   );
   const [out, leave] = useState(false);
   // When own replays arrived lately that nobody could read.
-  const [unread, miss] = useState(online?.first?.unread ?? []);
+  const [unread, miss] = useState(first?.unread ?? []);
   const ask = useRef<() => Promise<boolean | undefined>>(undefined);
   useEffect(() => {
     if (!online) return;
@@ -42,9 +47,14 @@ export function useOnline(online?: Online) {
           failures = 0;
           say("");
           call(answer.name);
+          lose(false);
           miss(answer.unread);
           fresh = answer.fresh;
           if (fresh) update(online!.pool.matches());
+        } else if (answer.is === "new") {
+          failures = 0;
+          say("");
+          lose(true);
         } else {
           over = true;
           leave(true);
@@ -88,6 +98,9 @@ export function useOnline(online?: Online) {
   );
   return {
     name,
+    nobody,
+    // The server said who this is, or that it does not know.
+    known: !!name || nobody,
     matches,
     trouble,
     // Signed out, so nothing new will come.

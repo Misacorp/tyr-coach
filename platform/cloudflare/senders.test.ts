@@ -6,6 +6,7 @@ import { account } from "../../tests/recording.ts";
 import { fakeDatabase } from "../shared/fakes.ts";
 import { hashOf } from "../shared/key.ts";
 import { limits } from "../shared/limits.ts";
+import { header, pack } from "../shared/seats.ts";
 import { type Env, hosted } from "./hosted.ts";
 import { link as choose, remember, unreadOf } from "./pool.ts";
 import { seal } from "./session.ts";
@@ -22,7 +23,10 @@ async function setup() {
   const gone: string[] = [];
   const env = {
     DB,
-    REPORTS: { delete: async (key: string) => void gone.push(key) },
+    REPORTS: {
+      put: async () => {},
+      delete: async (key: string) => void gone.push(key),
+    },
     PACE: pace,
     BROWSE: pace,
     PEOPLE: JSON.stringify({
@@ -363,5 +367,81 @@ test("the light says whether the link of a player works", async () => {
     base.exec(again);
     await light("works", "Kitty");
   }
+  assert.deepEqual([...scans], [], "Reads a whole table");
+});
+
+test("nobody who sends replays has to say who they are", async () => {
+  const { env, make, keyOf, open, send, page, read, scans } = await setup();
+  await open();
+  const who = async (discord: string) => {
+    const answer = await page(discord, "GET", "/mine");
+    if (answer.status === 403) return;
+    return ((await answer.json()) as { name: string }).name;
+  };
+  /** The reader is done with a replay in which these two played. */
+  const report = async (discord: string, own: string, of = hash) => {
+    const m = { ...example, played: "2026-12-01T10:00:00" };
+    const seats = ["Cat", "Dan"].map((name, i) => ({
+      account: account(i + 1),
+      name,
+      id: "p" + (i + 1),
+      own: 1 as const,
+      brief: JSON.stringify({ ...briefOf(m), own: name === own }),
+    }));
+    const answer = await hosted(
+      new Request(server + "/reports/d-" + discord + "/" + of, {
+        method: "PUT",
+        body: "x",
+        headers: {
+          authorization: "Bearer reader-key",
+          "content-type": "application/gzip",
+          "content-length": "1",
+          [header]: await pack({ seats }),
+        },
+      }),
+      env,
+    );
+    assert.equal(answer.status, 201);
+  };
+  const key = await keyOf(await make(cat, "Cat", code));
+  assert.equal(await who(cat), undefined);
+  await send(key);
+  await report(cat, "Cat");
+  assert.equal(await who(cat), "Cat");
+  // Dan was in that match, so the name is enough, however it is written.
+  assert.equal(await who(dan), undefined);
+  const other = await keyOf(await make(dan, "dan", code));
+  assert.equal(await who(dan), "Dan");
+
+  // What a player chose stays, whatever they send.
+  assert.equal((await page(dan, "PUT", "/player/1")).status, 204);
+  await send(other, "b".repeat(64));
+  await report(dan, "Dan", "b".repeat(64));
+  await make(dan, "Dan");
+  assert.equal(await who(dan), "Cat");
+
+  // Nobody has to be a player, and another site cannot decide that.
+  const foreign = "https://b.example";
+  const away = (origin?: string) =>
+    page(dan, "DELETE", "/player", undefined, origin);
+  assert.equal((await away(foreign)).status, 405);
+  assert.equal((await page(dan, "GET", "/player")).status, 405);
+  assert.equal(await who(dan), "Cat");
+  assert.equal((await away()).status, 204);
+  assert.equal((await away()).status, 204);
+  assert.equal(await who(dan), undefined);
+  assert.equal(await who(cat), "Cat");
+
+  // With two of that name, the app has to ask.
+  await env.DB.prepare(
+    "INSERT INTO players (account, name, fold, seen) VALUES ('x', 'DAN', 'dan', 0)",
+  )
+    .bind()
+    .all();
+  await make(dan, "Dan");
+  assert.equal(await who(dan), undefined);
+  // Replays from a key of the owner say nothing about an account.
+  await read("ann", "c".repeat(64));
+  assert.equal(await who(dan), undefined);
   assert.deepEqual([...scans], [], "Reads a whole table");
 });

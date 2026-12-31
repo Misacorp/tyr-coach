@@ -96,7 +96,24 @@ test("somebody new comes with the join link and leaves with their own", async ({
     fullPage: true,
   });
   await page.getByRole("button", { name: "Open Tyr Coach" }).click();
-  await expect(page.getByText("Which player are you?")).toBeVisible();
+  // The first replay will say who this is, so nobody asks.
+  await expect(page.getByText(/^Your first match appears here/)).toBeVisible();
+  await expect(light).toHaveText(/^It works/);
+  await clean(page);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.screenshot({ path: "test-results/first-soon.png" });
+  // Then the app goes on by itself.
+  const status = await page.evaluate(async () => {
+    const [ada] = await (await fetch("/players?name=ada")).json();
+    return (await fetch("/player/" + ada.id, { method: "PUT" })).status;
+  });
+  expect(status).toBe(204);
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await expect(
+    page.getByRole("region", { name: "Report", exact: true }),
+  ).toBeVisible();
 });
 
 test("a join link that was replaced says so", async ({ page }) => {

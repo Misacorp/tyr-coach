@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { mockNow, mockPort } from "../playwright.config";
+import { example } from "../src/example";
 // Somebody signed in, with the real server behind the page. See docs/mock.md.
 test.use({ baseURL: "http://127.0.0.1:" + mockPort });
 async function enter(page: Page, as: string) {
@@ -774,4 +775,82 @@ test("only the replay in the open drawer plays", async ({ page }) => {
   await expect(home).toHaveText(under!);
   await page.keyboard.press("Escape");
   await expect(home).not.toHaveText(under!, { timeout: 4000 });
+});
+
+// A friend of the owner was stuck here on 31 December 2026: he had to be
+// somebody, was not in the list, and his own replays did not change that.
+test("somebody whom no recording knows can use the app", async ({ page }) => {
+  await enter(page, "new");
+  await page.getByRole("button", { name: /^Ada/ }).click();
+  const settings = page.getByRole("link", { name: "Settings" });
+  await settings.click();
+  await page.getByRole("button", { name: "Change player" }).click();
+  await page.getByRole("searchbox").fill("sub");
+  await expect(page.getByText(/^No player here/)).toBeVisible();
+  const away = page.getByRole("button", { name: "My name is not here" });
+  await clean(page);
+  await page.screenshot({ path: "test-results/not-here.png" });
+  await away.click();
+
+  // Nothing of the other player is left.
+  const none = page.getByRole("region", { name: "No matches yet" });
+  await expect(none).toContainText("when you send your own replays");
+  await clean(page);
+  await page.screenshot({ path: "test-results/nobody.png" });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "own.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        version: 2,
+        matches: [{ ...example, played: "2026-12-01T10:00:00" }],
+      }),
+    ),
+  });
+  await expect(
+    page.getByRole("region", { name: "Report", exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  await page.getByRole("link", { name: "Recent matches" }).first().click();
+  const view = page.getByRole("region", { name: "Recent matches" });
+  await expect(view.getByRole("listitem")).toHaveCount(1);
+  // Pages that ask the server for older matches have nothing to ask for.
+  await page.goto("/#/patterns");
+  await expect(page.getByRole("heading", { name: "Patterns" })).toHaveCount(2);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+
+  await settings.click();
+  await expect(page.getByText("Not chosen yet")).toBeVisible();
+  await expect(page.getByText(/stays in this browser/)).toBeVisible();
+  await expect(away).toHaveCount(0);
+  await expect(page.getByText("Your insights")).toHaveCount(0);
+  await clean(page);
+  await page.screenshot({ path: "test-results/settings-nobody.png" });
+  // Too few matches for the first list.
+  await page.getByRole("searchbox").fill("bea");
+  await page.getByRole("button", { name: /^Bea/ }).click();
+  await expect(
+    page.getByRole("region", { name: "Report", exact: true }),
+  ).toBeVisible();
+  await settings.click();
+  await expect(page.getByText("Bea", { exact: true })).toBeVisible();
+});
+test("a new visit asks again who somebody is", async ({ page, context }) => {
+  await enter(page, "new");
+  const ask = "Which player are you?";
+  await page.getByRole("button", { name: "My name is not here" }).click();
+  await expect(page.getByRole("link", { name: "Settings" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("link", { name: "Settings" })).toBeVisible();
+  const later = await context.newPage();
+  await later.goto("/");
+  await expect(later.getByRole("heading", { name: ask })).toBeVisible();
+  // Nor does the next person in this tab inherit the answer.
+  await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(
+    page.getByRole("link", { name: "Sign in with Discord" }),
+  ).toBeVisible();
+  await enter(page, "new");
+  await expect(page.getByRole("heading", { name: ask })).toBeVisible();
 });

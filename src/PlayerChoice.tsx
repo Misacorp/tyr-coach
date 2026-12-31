@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
 import { msg } from "./messages";
-import { bePlayer, findPlayers, type Player } from "./online";
+import { beNobody, bePlayer, findPlayers, type Player } from "./online";
 import { Button } from "./ui/Button";
 import { Search } from "./ui/Search";
 import s from "./settings.module.css";
 type Props = {
   // Back to the player from before, if there is one.
   keep?: () => void;
+  // Has said already that the name is not in the list.
+  nobody?: boolean;
 };
 /** Use when somebody who is signed in says which player they are. */
-export function PlayerChoice({ keep }: Props) {
+export function PlayerChoice({ keep, nobody }: Props) {
   const [name, type] = useState("");
   const [players, show] = useState<Player[]>();
   const [failed, fail] = useState(false);
@@ -35,10 +37,10 @@ export function PlayerChoice({ keep }: Props) {
       window.clearTimeout(timer);
     };
   }, [name, tries]);
-  async function choose(id: number) {
+  async function choose(id?: number) {
     wait(true);
     try {
-      await bePlayer(id);
+      await (id === undefined ? beNobody() : bePlayer(id));
       // Everything on the page belongs to the player from before.
       location.replace("/");
     } catch {
@@ -75,6 +77,11 @@ export function PlayerChoice({ keep }: Props) {
           </li>
         ))}
       </ul>
+      {!nobody && players && (
+        <Button disabled={busy} action={() => choose()}>
+          {msg.notHere}
+        </Button>
+      )}
       {keep && (
         <Button variant="quiet" action={keep}>
           {msg.keepPlayer}

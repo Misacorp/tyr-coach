@@ -59,7 +59,7 @@ The app is the content of `dist`. Cloudflare serves these files [without the Wor
 1. `/sign-in` sends the browser to [Discord](https://docs.discord.com/developers/topics/oauth2) and asks for `identify` only: no email and no servers. A cookie holds a random `state` and the PKCE secret, for ten minutes.
 2. `/signed-in` accepts only the browser that began. It asks Discord for the account number and forgets the token.
 3. The browser keeps the number, a date in 30 days and our signature, in a cookie that scripts cannot read. Nothing is stored on the server. **Sign out** deletes it, and the reports in the browser's cache.
-4. The first time, the app asks which player this is. `/players?name=` finds players by the beginning of their name, and `PUT /player/<number>` keeps the choice in D1. **Settings** changes it.
+4. The first time, the app asks which player this is. `/players?name=` finds players by the beginning of their name, and `PUT /player/<number>` keeps the choice in D1. **Settings** changes it. `DELETE /player` takes it back, for somebody who is not in the list.
 5. `/mine` lists the newest 60 of that player's matches, each with its summary. `?before=<date>` gives the 60 before, `&tank=` only those in one tank, `&from=<date>` and `&most=` more at once (at most 2,000), and `?after=<time>` what came in since. The app asks for that every minute while it is in view.
 6. `/mine/<sha256>?at=<time>` is one whole report. The app loads it when somebody opens the match, and keeps the last six.
 
@@ -84,6 +84,7 @@ One link for sending cannot serve several players: the key says for which player
 - 10 new links a day for one account and 100 for everybody. The limits for replays are the same as for other keys. Three players can fill the 900 MB for reports, so look at `joined` now and then.
 - Nobody checks the name. A replay without a player of that name becomes no report, and with one it is read as that player saw the match.
 - After a change of the name in the game, a player replaces the link in Settings.
+- **A sender need not choose a player.** A new link chooses the only player of that name, if there is one, and otherwise the first replay that is read does. Neither changes what a player chose.
 - **The light** is gray until an uploader first uses the link. Then the last replay that came since the link was made decides: green when it was read, red when it was not. It is also red while the server takes no replays, and for a blocked player. The server never hears from an uploader that is not running, so the light stays green then, with the date of the last replay.
 
 | The owner wants                                    | `npm run people -- "$FOLDER" ...`                              |

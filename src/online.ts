@@ -4,6 +4,7 @@ import { type Insight, isEmpty, type Words } from "./insight.ts";
 import { join, type Part } from "./merge.ts";
 import { parseReports, reportByteLimit, type Report } from "./report.ts";
 import { everything, type Page, pageSize, type Row } from "./rows.ts";
+import { nobody, tab } from "./tab.ts";
 
 // The matches that the server has for whoever is signed in. This module knows
 // its addresses, and nothing else in the app does.
@@ -45,6 +46,17 @@ export async function bePlayer(id: number, send: typeof fetch = fetch) {
   if (!answer.ok) throw Error("Server " + answer.status);
 }
 
+/** For somebody whose name is not in the list. It asks again in another tab,
+ * because they may be in it by then. */
+export async function beNobody(send: typeof fetch = fetch) {
+  const answer = await send("/player", {
+    method: "DELETE",
+    signal: patience(),
+  });
+  if (!answer.ok) throw Error("Server " + answer.status);
+  tab.set(nobody, "yes");
+}
+
 // Clocks and answers may overtake each other by this much.
 const overlap = 60_000;
 const few = 6;
@@ -59,7 +71,9 @@ export function online(send: typeof fetch = fetch, size = pageSize) {
   let last = 0,
     // Everything that began at or after this moment is known.
     down = "9",
-    ended = false;
+    ended = false,
+    // Signed in without a player, so the server has no matches for them.
+    nameless = false;
   const ask = (path: string, cache: RequestCache) =>
     send("/mine" + path, { cache, signal: patience() });
 
@@ -95,7 +109,8 @@ export function online(send: typeof fetch = fetch, size = pageSize) {
     );
     if (answer.status === 401) return { is: "out" };
     const json = /json/.test(answer.headers.get("content-type") ?? "");
-    if (answer.status === 403 && json) return { is: "new" };
+    nameless = answer.status === 403 && json;
+    if (nameless) return { is: "new" };
     if (answer.status === 404 || (answer.ok && !json)) return { is: "alone" };
     if (!answer.ok) throw Error("Server " + answer.status);
     const { name, now, matches, unread, ...rest } =
@@ -131,7 +146,7 @@ export function online(send: typeof fetch = fetch, size = pageSize) {
     return next.done;
   }
   async function olderThan(want: Want) {
-    if (ended) return;
+    if (ended || nameless) return;
     const from = typeof want === "number" ? beganIn(want) : "";
     if (from && from >= down) return;
     const most = want === "page" ? size : everything;
@@ -146,7 +161,7 @@ export function online(send: typeof fetch = fetch, size = pageSize) {
   /** Matches before this one in the same tank, newest first. They do not join
    * the others, because the matches between them are missing. */
   function before(b: Brief, most: number) {
-    if (!b.tank || !b.played) return Promise.resolve([]);
+    if (nameless || !b.tank || !b.played) return Promise.resolve([]);
     const key = b.played;
     if (!seen.has(key)) {
       const { tank, played } = b;
@@ -267,6 +282,6 @@ export function online(send: typeof fetch = fetch, size = pageSize) {
     before,
     report,
     matches: () => newest([...joined.values()]),
-    more: () => !ended,
+    more: () => !ended && !nameless,
   };
 }

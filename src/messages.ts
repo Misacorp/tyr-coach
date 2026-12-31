@@ -505,6 +505,13 @@ export const msg = {
     n === 0 ? "No match yet" : n === 1 ? "1 match" : n + " matches",
   nobody:
     "No player here has a name that begins like this. You appear after a match with somebody who records.",
+  notHere: "My name is not here",
+  notChosen: "Not chosen yet",
+  whyNobody:
+    "Your name joins the list after a match with somebody who records, or when you send your own replays. A replay that you open yourself stays in this browser.",
+  // For somebody with an upload link.
+  firstSoon:
+    "Your first match appears here by itself, about a minute after you play it.",
   noMatches: "No matches yet",
   whyNone: (name: string) =>
     "Nobody on a team with " +
@@ -763,6 +770,7 @@ export const msg = {
   aboutPlayer:
     "You see every match in which this player was on the team of somebody who records.",
   changePlayer: "Change player",
+  choosePlayer: "Choose player",
   account: "Discord",
   aboutAccount: "Your player stays linked when you sign out.",
   otherAccount: "Use another account",

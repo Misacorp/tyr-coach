@@ -12,6 +12,7 @@ import {
   matchesOf,
   playerOf,
   senderOf,
+  unlink,
   unreadOf,
 } from "./pool.ts";
 import { makeLink, senderOfAccount, sendingOf, takeBack } from "./senders.ts";
@@ -171,7 +172,7 @@ export async function viewer(
   const url = new URL(request.url);
   const { method } = request;
   const path =
-    /^\/(sign-in|signed-in|sign-out|activity|players|mine|mine\/([0-9a-f]{64})|player\/(\d{1,15})|insights|insights\/about\/([a-z]{2,20})|uploads|uploads\/(link|[0-9a-f]{64}))$/.exec(
+    /^\/(sign-in|signed-in|sign-out|activity|players|mine|mine\/([0-9a-f]{64})|player|player\/(\d{1,15})|insights|insights\/about\/([a-z]{2,20})|uploads|uploads\/(link|[0-9a-f]{64}))$/.exec(
       url.pathname,
     );
   if (!path) return;
@@ -196,11 +197,11 @@ export async function viewer(
     const right =
       chosen || about
         ? "PUT"
-        : upload
-          ? upload === "link"
-            ? "POST"
-            : "DELETE"
-          : "GET";
+        : upload === "link"
+          ? "POST"
+          : upload || page === "player"
+            ? "DELETE"
+            : "GET";
     if (method !== right || (right !== "GET" && !ours)) return reply(405);
   }
   if (page === "sign-in" || page === "signed-in" || page === "activity") {
@@ -221,6 +222,10 @@ export async function viewer(
   if (!id) return reply(401);
   if (!(await env.BROWSE.limit({ key: id })).success) return reply(429);
   if (chosen) return reply((await link(env.DB, id, +chosen)) ? 204 : 404);
+  if (page === "player") {
+    await unlink(env.DB, id);
+    return reply(204);
+  }
   if (page === "players") {
     const name = (url.searchParams.get("name") ?? "").slice(0, 128);
     return Response.json(await find(env.DB, name), { headers: base });

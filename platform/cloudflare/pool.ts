@@ -264,6 +264,9 @@ export const playerOf = (db: DB, discord: string) =>
     )
     .bind(discord)
     .first<{ id: number; name: string }>();
+/** From now on the account is no player. */
+export const unlink = (db: DB, discord: string) =>
+  db.prepare("DELETE FROM links WHERE discord = ?").bind(discord).all();
 /** False when there is no such player. */
 export async function link(db: DB, discord: string, player: number) {
   const { results } = await db

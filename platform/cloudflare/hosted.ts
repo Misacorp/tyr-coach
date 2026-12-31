@@ -7,7 +7,12 @@ import { header, unpack } from "../shared/seats.ts";
 import { count, dayOf, room } from "./count.ts";
 import { allInsights } from "./insights.ts";
 import { forget, remember } from "./pool.ts";
-import { manageSenders, nameOfSender, senderWith } from "./senders.ts";
+import {
+  manageSenders,
+  nameOfSender,
+  recognize,
+  senderWith,
+} from "./senders.ts";
 import { viewer } from "./viewer.ts";
 
 // Only what is used here of the runtime's own types.
@@ -157,6 +162,7 @@ async function answer(
     await env.REPORTS.put(person + "/" + hash, body);
     const size = body.byteLength;
     await remember(env.DB, seats, { person, hash, at, size });
+    await recognize(env.DB, person, seats);
     return reply(201);
   }
   const state = await request.text();

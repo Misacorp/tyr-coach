@@ -5,6 +5,7 @@ import { msg } from "./messages";
 import { Button } from "./ui/Button";
 import { UploadLight } from "./UploadLight";
 import { UploadLink } from "./UploadLink";
+import { nobody, tab } from "./tab";
 import { dropCode } from "./uploads";
 import s from "./settings.module.css";
 type Props = {
@@ -18,6 +19,8 @@ export function Join({ code, name }: Props) {
   const { link } = useSending(done);
   function leave() {
     dropCode();
+    // The first replay says who this is. Until then nobody finds them.
+    if (done) tab.set(nobody, "yes");
     location.replace("/");
   }
   return (

@@ -32,10 +32,7 @@ export function Settings({ hosted, insights }: Props) {
           <Button action={() => change(true)}>{msg.changePlayer}</Button>
         )}
       </section>
-      <section className={s.card}>
-        <h3>{msg.uploads}</h3>
-        <Uploads recorded={hosted.recorded} />
-      </section>
+      <Uploads recorded={hosted.recorded} />
       <section className={s.card}>
         <h3>{msg.yourInsights}</h3>
         <InsightList insights={insights} />

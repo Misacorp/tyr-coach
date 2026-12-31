@@ -52,6 +52,7 @@ export function UploadLink({ name = "", code, again, done }: Props) {
       say(msg.notCopied);
     }
   }
+  const [before, program, after] = msg.install;
   return (
     <div className={s.choice}>
       {link ? (
@@ -62,20 +63,26 @@ export function UploadLink({ name = "", code, again, done }: Props) {
             {copied ? msg.copied : msg.copy}
           </Button>
           <p>{msg.linkOnce}</p>
-          <ol>
-            {msg.steps.map((step) => (
-              <li key={step}>{step}</li>
-            ))}
-          </ol>
-          <Link variant="accent" href={uploader} outside>
-            {msg.getUploader}
-          </Link>
+          {again ? (
+            <p>{msg.connectAgain}</p>
+          ) : (
+            <ol>
+              <li>{msg.enableReplays}</li>
+              <li>
+                {before}
+                <Link variant="text" href={uploader} outside>
+                  {program}
+                </Link>
+                {after}
+              </li>
+              <li>{msg.connect}</li>
+            </ol>
+          )}
         </>
       ) : (
         <>
           <TextLine label={msg.joinName} value={player} change={type} />
-          <p>{msg.joinPublic}</p>
-          {again && <p>{msg.anotherWhy}</p>}
+          <p>{again ? msg.anotherWhy : msg.joinPublic}</p>
           <Button
             variant={again ? "regular" : "primary"}
             disabled={busy || !player.trim()}

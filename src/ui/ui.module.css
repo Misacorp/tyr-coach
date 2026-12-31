@@ -47,6 +47,10 @@
   color: var(--primary);
   transition: background-color var(--quick);
 }
+.text {
+  color: var(--primary);
+  text-decoration: underline;
+}
 .accent:hover {
   background: var(--raised);
 }

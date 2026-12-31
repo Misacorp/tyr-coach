@@ -251,7 +251,9 @@ New matches appear by themselves, and the page of the last match changes to the 
 
 **Settings** is alone at the bottom of the menu, below a line, by the owner's wish. It holds the player, a way to change it, their [upload link and what they sent](hosting.md#upload-links-that-players-make), everything they wrote, and **Sign out**. It is only there when somebody is signed in, because without a server there is nothing to set.
 
-**The join link** leads to one page in the style of the sign-in: the name in the game, one button, and then the upload link with four steps. It comes before the question which player this is, because nobody finds a new player before their first match. The upload link is shown once, so the press that leads to the uploader opens a new tab. The code leaves the address at once.
+**The join link** leads to one page in the style of the sign-in: the name in the game, one button, and then the upload link with three steps. It comes before the question which player this is, because nobody finds a new player before their first match. The upload link is shown once, so the press that leads to the uploader opens a new tab. The code leaves the address at once.
+
+**Your uploads** in Settings shows as little as it can (owner's choice of 31 December 2026). Without an upload link the card is not there. It lists only replays that could not be read, because the others are in Recent matches, and one press shows them for whoever wants to delete one. Replacing a link explains only how to connect it, because the uploader is there already.
 
 A replay that could not be read says so once, at the top, while it is newer than every match. The list keeps the line for a week. Before, such a match was missing without a word.
 

@@ -285,6 +285,8 @@ type Props = {
     | "badge"
     // The whole surrounding card reacts, while only the title is the link.
     | "cover"
+    // Words in a sentence.
+    | "text"
     | "column"
     | "mark";
   // Somebody still needs the page they are on.

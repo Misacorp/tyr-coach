@@ -17,6 +17,7 @@ export function Uploads({ recorded }: Props) {
   const [failed, fail] = useState(false);
   const [sure, ask] = useState("");
   const [making, make] = useState(false);
+  const [all, show] = useState(false);
   useEffect(() => {
     sending().then(know, () => fail(true));
   }, []);
@@ -38,13 +39,16 @@ export function Uploads({ recorded }: Props) {
       ? [msg.drove(b.tank ?? msg.unknownTank, mapName(b.map)), when(b)]
       : [sent];
   }
-  if (!now) return failed ? <p role="alert">{msg.notNow}</p> : null;
-  const { link, sent } = now;
+  const link = now?.link;
+  // Most players only read. They need not know that there is more.
+  if (!link && !failed) return null;
+  const sent = now?.sent ?? [];
+  // The others are in the list of matches.
+  const shown = all ? sent : sent.filter((one) => !one.read);
   return (
-    <>
-      {!link ? (
-        <p>{msg.notJoined}</p>
-      ) : link.blocked ? (
+    <section className={s.card}>
+      <h3>{msg.uploads}</h3>
+      {!link ? null : link.blocked ? (
         <p>{msg.uploadsOff}</p>
       ) : (
         <>
@@ -57,10 +61,9 @@ export function Uploads({ recorded }: Props) {
         </>
       )}
       {failed && <p role="alert">{msg.notNow}</p>}
-      {link && !sent.length && <p>{msg.noUploads}</p>}
-      {sent.length > 0 && (
+      {shown.length > 0 && (
         <ul className={s.sent}>
-          {sent.map((one) => (
+          {shown.map((one) => (
             <li key={one.hash}>
               <span>{titleOf(one).join(msg.separator)}</span>
               {sure === one.hash ? (
@@ -83,6 +86,11 @@ export function Uploads({ recorded }: Props) {
           ))}
         </ul>
       )}
-    </>
+      {sent.some((one) => one.read) && (
+        <Button variant="quiet" open={all} action={() => show(!all)}>
+          {all ? msg.hideSent : msg.showSent}
+        </Button>
+      )}
+    </section>
   );
 }

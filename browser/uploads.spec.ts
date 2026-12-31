@@ -34,9 +34,15 @@ test("somebody new comes with the join link and leaves with their own", async ({
   const link = page.getByLabel("Your upload link");
   await expect(link).toHaveValue(invite);
   await expect(link).toBeFocused();
+  // What it is for was said before.
+  await expect(page.getByText(/^A small Windows program/)).toHaveCount(0);
+  // The way on is in view without scrolling.
+  await expect(
+    page.getByRole("button", { name: "Open Tyr Coach" }),
+  ).toBeInViewport({ ratio: 1 });
   // It would be lost if this left the page.
   await expect(
-    page.getByRole("link", { name: "Get the uploader" }),
+    page.getByRole("link", { name: "the uploader" }),
   ).toHaveAttribute("target", "_blank");
   await page.getByRole("button", { name: "Copy" }).click();
   await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
@@ -78,8 +84,11 @@ test("the settings replace the link and take an upload back", async ({
 }) => {
   await page.clock.setFixedTime(mockNow);
   await page.goto("/sign-in?as=ada");
+  const asked = page.waitForResponse("**/uploads");
   await page.getByRole("link", { name: "Settings" }).click();
-  await expect(page.getByText(/ask the owner of Tyr Coach/)).toBeVisible();
+  await (await asked).finished();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await expect(page.getByText("Your uploads")).toHaveCount(0);
   await page.goto("/#join=made-up-code");
   await page.getByRole("button", { name: "Get my upload link" }).click();
   const link = page.getByLabel("Your upload link");
@@ -87,11 +96,14 @@ test("the settings replace the link and take an upload back", async ({
   await page.getByRole("button", { name: "Open Tyr Coach" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page.getByText(/sends replays of Ada\.$/)).toBeVisible();
-  await expect(page.getByText("Nothing sent yet.")).toBeVisible();
+  const more = page.getByRole("button", { name: "Show what you sent" });
+  await expect(more).toHaveCount(0);
   await page.getByRole("button", { name: "Replace the link" }).click();
   await page.getByRole("button", { name: "Make a new link" }).click();
   await expect(link).toHaveValue(invite);
   expect(await link.inputValue()).not.toBe(first);
+  await expect(page.getByText(/Connect with copied invite/)).toBeVisible();
+  await expect(page.getByText(/Enable Replays/)).toHaveCount(0);
 
   // What the uploader sends is not part of the mock, so play the list.
   const { matches } = await (await page.request.get("/mine")).json();
@@ -114,6 +126,9 @@ test("the settings replace the link and take an upload back", async ({
   const list = page
     .getByRole("region", { name: "Settings" })
     .getByRole("listitem");
+  await expect(list).toHaveText([/^Could not be read · Sent/]);
+  await page.screenshot({ path: "test-results/uploads-few.png" });
+  await more.click();
   await expect(list).toHaveText([/^\w+ on \w+/, /^Could not be read · Sent/]);
   const remove = list
     .first()
@@ -128,4 +143,5 @@ test("the settings replace the link and take an upload back", async ({
   await remove.click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(list).toHaveText([/^Could not be read/]);
+  await expect(more).toHaveCount(0);
 });

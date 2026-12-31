@@ -726,8 +726,6 @@ export const msg = {
     "The old link stops working at once. Do this if somebody else saw it, or if your name in the game changed.",
   badCode: "This join link does not work any more. Ask for a new one.",
   tooMany: "No more links today. Try again tomorrow.",
-  notJoined:
-    "To send your own replays, ask the owner of Tyr Coach for a join link.",
   uploadsOff: "The owner has turned your uploads off.",
   sendsAs: (name: string, made: string) =>
     "Your link from " + made + " sends replays of " + name + ".",
@@ -736,18 +734,19 @@ export const msg = {
   copy: "Copy",
   copied: "Copied",
   notCopied: "Copying did not work. Select the link and copy it.",
-  steps: [
-    "In Tyr, turn on Settings > Game > Enable Replays.",
-    "Install the uploader on your gaming PC and start it.",
-    "Copy your upload link on that PC.",
-    "Right-click the green icon next to the clock and choose “Connect with copied invite”.",
-  ],
-  getUploader: "Get the uploader",
+  enableReplays: "In Tyr, turn on Settings > Game > Enable Replays.",
+  // Around a link to it.
+  install: ["Install ", "the uploader", " on your gaming PC and start it."],
+  connect:
+    "Copy the link on that PC. Then right-click the green icon next to the clock and choose “Connect with copied invite”.",
+  connectAgain:
+    "Copy the link on your gaming PC. Then right-click the green icon next to the clock and choose “Connect with copied invite”.",
+  showSent: "Show what you sent",
+  hideSent: "Hide what you sent",
   joinDone: "Open Tyr Coach",
   joinDoneWhy:
     "Your matches appear about a minute after the first replay is sent.",
   notNowJoin: "Not now",
-  noUploads: "Nothing sent yet.",
   receivedAt: (when: string) => "Sent " + when,
   notRead: "Could not be read",
   takeBack: "Delete this upload",

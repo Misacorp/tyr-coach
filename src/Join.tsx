@@ -15,7 +15,7 @@ export function Join({ code, name }: Props) {
   return (
     <Door>
       <h2>{msg.joinTitle}</h2>
-      <p>{msg.joinWhy}</p>
+      {!done && <p>{msg.joinWhy}</p>}
       <UploadLink name={name} code={code} done={() => finish(true)} />
       {done && <p>{msg.joinDoneWhy}</p>}
       <Button

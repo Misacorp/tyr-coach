@@ -59,6 +59,7 @@
 }
 .choice ol {
   display: grid;
+  max-width: var(--plot);
   gap: var(--tight);
   margin: 0;
   padding-inline-start: var(--group);

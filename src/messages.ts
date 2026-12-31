@@ -519,7 +519,7 @@ export const msg = {
     " has sent a replay so far. A match appears here by itself, about a minute after somebody who records has played it.",
   tryAgain: "Try again",
   signInAgain: "Sign in",
-  keepPlayer: "Keep the player",
+  cancel: "Cancel",
   stillIn: "That did not work, so you are still signed in. Try again.",
   notNow: "That did not work. Try again in a moment.",
   missed: (when: string) =>

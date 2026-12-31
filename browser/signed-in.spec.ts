@@ -784,7 +784,11 @@ test("somebody whom no recording knows can use the app", async ({ page }) => {
   await page.getByRole("button", { name: /^Ada/ }).click();
   const settings = page.getByRole("link", { name: "Settings" });
   await settings.click();
-  await page.getByRole("button", { name: "Change player" }).click();
+  const change = page.getByRole("button", { name: "Change player" });
+  await change.click();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByText("Ada", { exact: true })).toBeVisible();
+  await change.click();
   await page.getByRole("searchbox").fill("sub");
   await expect(page.getByText(/^No player here/)).toBeVisible();
   const away = page.getByRole("button", { name: "My name is not here" });

@@ -84,7 +84,7 @@ export function PlayerChoice({ keep, nobody }: Props) {
       )}
       {keep && (
         <Button variant="quiet" action={keep}>
-          {msg.keepPlayer}
+          {msg.cancel}
         </Button>
       )}
     </div>

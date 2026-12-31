@@ -1,13 +1,16 @@
-/* A map and its side in one box, with a line between the parts. */
+/* A map and its side in one box, with a line between the two. */
 .joined,
 .maps > div {
   display: flex;
   min-width: 0;
   background: var(--raised);
 }
+/* The ring needs little room around it. */
 .joined > button + button,
 .maps button + button {
-  border-left-color: var(--line);
+  min-width: 0;
+  width: var(--page);
+  padding: 0;
 }
 /* Like every other button in the line, whatever picture is in it. */
 .joined > button {
@@ -17,6 +20,7 @@
 .joined > button:first-child {
   min-width: 0;
   padding-left: 0;
+  border-right-color: var(--line);
 }
 .joined > button:first-child > :first-child {
   flex: none;
@@ -39,7 +43,7 @@
 .maps button:first-child {
   flex: 1;
   min-width: var(--roster);
-  border-color: transparent;
+  border-color: transparent var(--line) transparent transparent;
 }
 .maps .chosen {
   color: var(--primary);
@@ -52,7 +56,7 @@
     grid-template-columns: 1fr;
   }
   .maps button + button {
-    width: var(--bar);
+    width: var(--touch);
   }
   .maps button:first-child {
     min-width: 0;

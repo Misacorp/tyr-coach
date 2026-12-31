@@ -40,10 +40,12 @@
   grid-template-columns: 1fr 1fr;
   gap: var(--tight);
 }
-/* The whole tank, without anything that fades. Some tiles are 118 wide. */
+/* The whole tank with room on every side, and nothing that fades. */
 .tank img {
-  width: 42%;
-  max-width: var(--rail);
+  box-sizing: border-box;
+  width: 46%;
+  max-width: var(--bar);
+  padding: var(--tight) var(--control);
   object-fit: contain;
   mask-image: none;
 }

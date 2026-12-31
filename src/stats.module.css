@@ -23,11 +23,9 @@
   padding-left: 0;
   text-align: left;
 }
-/* Its sign stands above the edge of the pictures. */
-.table thead th:first-child button {
-  margin-left: calc(-1 * var(--control));
-}
+/* The row of the chosen tank has a color, so its picture needs room. */
 .table th > div {
+  padding-left: var(--control);
   display: flex;
   align-items: center;
   gap: var(--control);

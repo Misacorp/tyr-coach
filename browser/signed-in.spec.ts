@@ -143,6 +143,26 @@ test("every start from one side of a map plays at once", async ({ page }) => {
   await picker.click();
   await maps.getByRole("button", { name: "Ravine", exact: true }).click();
   await expect(page).toHaveURL(/openings\?map=Ravine&from=south$/);
+  // No tank touches the edge of its tile, and the icon for all is no bigger.
+  await view.getByRole("button", { name: "All tanks Tank" }).click();
+  await expect(tanks).toBeVisible();
+  const [icon, ...room] = await tanks.getByRole("option").evaluateAll((all) =>
+    all.map((tile) => {
+      const inside = tile.firstElementChild!;
+      const style = getComputedStyle(inside);
+      return inside.matches("img")
+        ? Math.min(
+            parseFloat(style.paddingLeft),
+            parseFloat(style.paddingRight),
+            parseFloat(style.paddingTop),
+          )
+        : inside.getBoundingClientRect().height;
+    }),
+  );
+  expect(icon).toBeLessThanOrEqual(24);
+  expect(room.length).toBeGreaterThan(1);
+  expect(Math.min(...room)).toBeGreaterThanOrEqual(4);
+  await page.keyboard.press("Escape");
   for (const [width, height] of [
     [1280, 720],
     [1024, 600],

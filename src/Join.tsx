@@ -6,7 +6,7 @@ import { Button } from "./ui/Button";
 import { UploadLight } from "./UploadLight";
 import { UploadLink } from "./UploadLink";
 import { nobody, tab } from "./tab";
-import { dropCode } from "./uploads";
+import { dropCode } from "./sending";
 import s from "./settings.module.css";
 type Props = {
   code: string;

@@ -1,5 +1,5 @@
 import { msg, stamp } from "./messages";
-import type { Light } from "./uploads";
+import type { Light } from "./sending";
 import s from "./settings.module.css";
 type Props = { light: Light };
 /** Use when a player wants to know whether their replays arrive. */

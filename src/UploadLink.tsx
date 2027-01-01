@@ -3,7 +3,7 @@ import { msg } from "./messages";
 import { Button } from "./ui/Button";
 import { Link } from "./ui/Link";
 import { TextLine } from "./ui/TextLine";
-import { dropCode, makeLink, uploader } from "./uploads";
+import { dropCode, makeLink, uploader } from "./sending";
 import s from "./settings.module.css";
 type Props = {
   // The player on screen, if the server knows one.

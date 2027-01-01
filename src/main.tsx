@@ -7,7 +7,7 @@ import { online } from "./online";
 import { recall } from "./saved";
 import { SignIn } from "./SignIn";
 import { nobody, tab } from "./tab";
-import { hasCode, takeCode } from "./uploads";
+import { hasCode, takeCode } from "./sending";
 // A page opened as a file has no server behind it.
 const pool = location.protocol === "file:" ? undefined : online();
 const discord = pool && inDiscord(location.search) ? greet() : undefined;

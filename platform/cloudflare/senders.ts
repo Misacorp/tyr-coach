@@ -2,7 +2,7 @@
 // they need the join link of the owner. See docs/hosting.md.
 import type { Brief } from "../../src/brief.ts";
 import { visible } from "../../src/insight.ts";
-import type { Sending } from "../../src/uploads.ts";
+import type { Sending } from "../../src/sending.ts";
 import { hashOf, newKey } from "../shared/key.ts";
 import { limits } from "../shared/limits.ts";
 import type { Seats } from "../shared/seats.ts";

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { type Sending, sending } from "../uploads";
+import { type Sending, sending } from "../sending";
 const soon = 10_000;
 const minute = 60_000;
 /** Use when a page says whether the player's own upload link works. */
